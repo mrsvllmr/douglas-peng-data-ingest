@@ -1,0 +1,185 @@
+site_name: DataHub (SNFL) Documentation
+site_url: !ENV SITE_URL
+use_directory_urls: False
+
+nav:
+  - Home: index.md
+  - Data Modelling:
+      - What is a CDW?: modelling/enterprise_data_model.md
+      - STAGING-Layer: modelling/stg.md
+      - DATALAKE-Layer: modelling/dl.md
+      - CORE DATA WAREHOUSE-Layer: modelling/cdw.md
+      - DATA MARTS-Layer: modelling/dm.md
+      - ASSETS - Order data: modelling/data_asset__order_data/order_data.md
+  - Style Guides:
+      - dbt: style_guides/dbt.md
+      - SQL: style_guides/sql.md
+      - YAML: style_guides/yaml.md
+      - Python: style_guides/python.md
+  - How Tos:
+      - How To Create A Pull Request: howto/pr.md
+      - How To Set Up Dev Environment: howto/setup.md
+      - How To Create A New Prefect Flow: howto/flow.md
+      - How To Build A Dimensional Model: howto/kimball.md
+      - How to Create A Snowflake User: howto/snfl.md
+  - DevOps:
+      - Git Workflow: devops/git.md
+      - Environments: devops/envs.md
+      - RBAC: devops/rbac.md
+      - Dynamic Data Masking/PII: devops/masking.md
+      - Data Testing: devops/data_testing.md
+      - CI/CD: devops/ci_cd.md
+      - Prefect: devops/prefect.md
+      - Documentation: devops/mkdocs.md
+  - Integrations:
+      - Adobe Analytics: integrations/adobe_analytics.md
+      - DB2: integrations/db2.md
+      - FTP: integrations/ftp.md
+  - Other Concepts:
+      - Standard Integration Pattern: other/sip.md
+  - Legacy:
+      - Getting Started: legacy/getting_started.md
+      - Installation & Configuration: legacy/install_and_config.md
+      - Development Guidelines: legacy/dev_guidelines.md
+      - dbt Profile Config: legacy/profile_config.md
+  - Elementary: https://witty-pond-03a16a603.5.azurestaticapps.net
+  - dbt Docs: https://blue-plant-043239703.5.azurestaticapps.net
+  - Employee Guides:
+      - Quickstart guide for new employees: employee_guides/guide_employee.md
+      - Teamlead guide for new employees: employee_guides/guide_employee_tl.md
+
+theme:
+  name: material
+  icon:
+    repo: material/microsoft-azure-devops
+
+  # Adding template override config
+  custom_dir: docs/overrides
+
+  # Colors
+  palette:
+    # Palette toggle for light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: douglas
+      primary: custom
+      toggle:
+        icon: material/lightbulb
+        name: Switch to dark mode
+
+    # Palette toggle for dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      toggle:
+        icon: material/lightbulb-outline
+        name: Switch to light mode
+
+  # Logo & Icons
+  logo: assets/douglas_logo.png
+  favicon: assets/douglas_icon.png
+
+  # Features
+  features:
+    # Instant Loading
+    - navigation.instant
+
+    # Anchor Tracking
+    - navigation.tracking
+
+    # Navigation Tabs
+    - navigation.tabs
+    - navigation.tabs.sticky
+
+    # Navigation Sections
+    - navigation.sections
+
+    # Section Index Pages
+    - navigation.indexes
+
+    # Navigation Path
+    - navigation.path
+
+    # Anchor Following
+    - toc.follow
+
+    # Back-to-top button
+    - navigation.top
+
+    # Search suggestions
+    - search.suggest
+
+    # Search highlighting
+    - search.highlight
+
+    # Search sharing
+    - search.share
+
+    # Header
+    - header.autohide
+
+    # Code actions
+    - content.action.view
+
+    # Navigation footer
+    - navigation.footer
+
+    # Dismiss Announce
+    - announce.dismiss
+
+    # Content code annotate
+    - content.code.annotate
+
+    # Content code copy
+    - content.code.copy
+
+extra_css:
+  - stylesheets/extra.css
+
+# Plugins
+plugins:
+  - search
+  - tags:
+      tags_file: tags.md
+
+# Repository information
+repo_url: https://dev.azure.com/dglecom/DataHub/_git/Dbt
+repo_name: dglecom/DataHub/Dbt
+edit_uri: edit/prod/docs/
+
+# Markdown extensions
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - pymdownx.critic
+  - pymdownx.caret
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.tilde
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - toc:
+      permalink: true
+      title: On this page
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

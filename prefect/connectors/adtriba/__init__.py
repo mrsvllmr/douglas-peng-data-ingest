@@ -1,0 +1,1 @@
+"""Adtriba prefect connector."""

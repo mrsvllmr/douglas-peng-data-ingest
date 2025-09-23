@@ -1,0 +1,64 @@
+"""Main function to upload from Snowflake to Azure Blob Storage."""
+from config import Config
+from uploader import AzureBlobFileUploader
+
+from prefect import flow, task
+
+
+@flow
+def snowflake_to_azure_blob( # noqa: PLR0913
+        prefect_snowflake_block: str,
+        source_database: str,
+        source_schema: str,
+        source_table: str,
+        target_environment: str,
+        header: list[str] | None,
+        file_name: str,
+        file_path: str,
+        *,
+        debug_mode: bool = False,
+)-> None:
+    """Transfer given Snowflake table to Azure Blob as csv file.
+
+    Args:
+        prefect_snowflake_block (str): Name of block to use to connect to snowflake.
+        source_database (str): Snowflake database name.
+        source_schema (str): Snowflake schema name.
+        source_table (str): Snowflake table/view name.
+        target_environment (str): Environment of the blob (S1, P1, etc.).
+        header (List[str] | None): List of header columns, if None no Header is written
+        file_name (str): Name to save the dataset.
+        file_path (str): Path to save the dataset.
+        debug_mode (bool, optional): Activating DEBUG mode. Defaults to False.
+
+    """
+    config = Config(
+        prefect_snowflake_block=prefect_snowflake_block,
+        source_database=source_database,
+        source_schema=source_schema,
+        source_table=source_table,
+        target_environment=target_environment,
+        header=header,
+        file_name=file_name,
+        file_path=file_path,
+        debug_mode=debug_mode,
+    )
+    transfer_snowflake_source_to_azure_blob(config)
+
+
+@task(
+    name="Transfer Data from Snowflake to Azure Blob",
+    task_run_name="{config.source_table}",
+)
+def transfer_snowflake_source_to_azure_blob(
+        config: Config,
+)-> None:
+    """Extract data from Snowflake and loads them into Azure Blob Storage.
+
+    Args:
+        config (Config): Configuration of the Prefect Flow execution to
+            extract data from Snowflake to Azure Blob Storage.
+
+    """
+    uploader = AzureBlobFileUploader(config)
+    uploader.create_and_upload_file()

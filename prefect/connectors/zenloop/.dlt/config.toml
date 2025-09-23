@@ -1,0 +1,4 @@
+[data_writer]
+file_max_items=100000
+file_max_bytes=10000000
+buffer_max_items=200000

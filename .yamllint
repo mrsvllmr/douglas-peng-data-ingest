@@ -1,0 +1,73 @@
+---
+# mostly default configuration with an additional rule für warning on line length
+# rules documentation can be found here: https://yamllint.readthedocs.io/en/stable/rules.html#module-yamllint.rules.brackets
+yaml-files:
+  - '*.yaml'
+  - '*.yml'
+  - '.yamllint'
+
+rules:
+  # disable the use of braces (instead use flow mappings/indented key value pairs)
+  braces: disable
+  # disable the use of brackets (instead use indented flow sequeneces)
+  brackets: disable
+  # use this rule to control the number of spaces before and after colons (:)
+  colons:
+    max-spaces-before: 0
+    max-spaces-after: 1
+  # use this rule to control the number of spaces before and after commas (,)
+  commas:
+    max-spaces-before: 0
+    min-spaces-after: 1
+    max-spaces-after: 1
+  # use this rule to control the position and formatting of comments
+  comments:
+    require-starting-space: true
+    ignore-shebangs: true
+    min-spaces-from-content: 2
+    level: warning
+  # use this rule to force comments to be indented like content
+  comments-indentation:
+    level: warning
+  # use this rule to require or forbid the use of document end marker (...)
+  document-end: disable
+  # use this rule to require or forbid the use of document start marker (---)
+  document-start: disable
+  # use this rule to set a maximal number of allowed consecutive blank lines
+  empty-lines:
+    max: 2
+    max-start: 0
+    max-end: 0
+  # use this rule to prevent nodes with empty content, that implicitly result in null values
+  empty-values: disable
+  # use this rule to control the number of spaces after hyphens (-)
+  hyphens:
+    max-spaces-after: 1
+  # use this rule to control the indentation
+  indentation:
+    spaces: consistent
+    indent-sequences: true
+    check-multi-line-strings: false
+  # use this rule to prevent multiple entries with the same key in mappings
+  key-duplicates: enable
+  # use this rule to enforce alphabetical ordering of keys in mappings
+  key-ordering: disable
+  # use this rule to require a new line character (\n) at the end of files
+  new-line-at-end-of-file: enable
+  # use this rule to force the type of new line characters
+  new-lines: disable
+  # use this rule to prevent values with octal numbers
+  octal-values: disable
+  # use this rule to forbid any string values that are not quoted, or to prevent quoted strings without needing it
+  quoted-strings: disable
+  # use this rule to forbid trailing spaces at the end of lines
+  trailing-spaces: enable
+  # use this rule to forbid non-explicitly typed truthy values other than allowed ones
+  truthy:
+    allowed-values: ['true', 'false']
+    check-keys: true
+    level: warning
+  # 140 chars should be enough, but don't fail if a line is longer
+  line-length:
+    max: 140
+    level: warning

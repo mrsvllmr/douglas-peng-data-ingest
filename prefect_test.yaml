@@ -1,0 +1,421 @@
+name: Dbt
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x ./prefect/get_env.sh
+        ./prefect/get_env.sh
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: prefectacr.azurecr.io/datahub-dbt-prefect
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/Dockerfile
+      platform: linux/amd64
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/Dbt/
+
+definitions:
+  work_pools:
+    standard_work_pool: &standard_work_pool
+      name: docker
+      work_queue_name: fastlane
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+        volume: "{{ get-dlt-dir.stdout }}"
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 4
+      collision_strategy: "ENQUEUE"
+
+  parameters:
+    adobe_analytics_parameters: &adobe_analytics_parameters
+      updated_at_column_name:
+      end_date: "2025-03-21"
+      prefect_snowflake_block: snowflake-adobe-analytics-connector-dev
+      container_name: adobe-data-feed
+      internal_stage_name: ADOBE_ANALYTICS_DATA_FEEDS
+      file_format_name: ADOBE_ANALYTICS_DATA_FEEDS
+      encryption_type: SNOWFLAKE_SSE
+      internal_stage_comment: Adobe Analytics Data Feeds
+      debug_mode: True
+    solr_order_metrics_parameters: &solr_order_metrics_parameters
+      prefect_snowflake_block: snowflake-solr-metrics-connector-qa
+      source_database: DATA_SUPPLY_QA
+      source_schema: SEARCH
+      header:
+        [
+          "storeUid",
+          "productCode",
+          "salesLongTerm",
+          "turnoverLongTerm",
+          "salesMidTerm",
+          "turnoverMidTerm",
+          "salesShortTerm",
+          "turnoverShortTerm",
+        ]
+      file_path: productMetrics
+      debug_mode: False
+  schedules:
+    adobe_analytics_schedules: &adobe_analytics_schedules
+      - cron: "0 4 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  configuration:
+    standard_config: &standard_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "test"
+      work_pool: *standard_work_pool
+
+deployments:
+  #########################################
+  #                                       #
+  #         Prefect Flow Testing          #
+  #                                       #
+  #########################################
+
+  - name: test_dbt_flow
+    <<: *standard_config
+    description: Integration test deployment of dbt_flow.py
+    entrypoint: prefect/flows/dbt_flow.py:dbt_flow
+    parameters:
+      dbt_cmd:
+        - dbt deps
+        - dbt debug
+      dbt_target: qa
+      job_artifact_dirs:
+        - target
+        - logs
+      slack_channel:
+      user_ids:
+    schedules:
+      - cron: "15 9 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_copy_adobe_analytics_datafeeds
+    <<: *standard_config
+    description: Integration test deployment of Adobe Analytics data feeds extraction
+    entrypoint: prefect/connectors/adobe_analytics/main.py:copy_adobe_analytics_datafeeds
+    parameters:
+      <<: *adobe_analytics_parameters
+      feed_name: parfumerie.dgl.onl.eur.at.prod
+      start_date: "2025-03-20"
+    schedules: *adobe_analytics_schedules
+
+  - name: test_copy_to_blob
+    <<: *standard_config
+    description: Copy Solr Order Metrics data from Snowflake to Blobstorage
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *solr_order_metrics_parameters
+      source_table: SEARCH__SOLR_PROPERTY_SALES
+      target_environment: S1
+      file_name: variants.csv
+    schedules:
+      - cron: "30 10 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_load_tagetik_data
+    <<: *standard_config
+    description: Integration test deployment of Tagetik data feeds extraction
+    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    parameters:
+      database_codes:
+        ACCOUNT_DIMENSION: "000021"
+        ACCOUNT_HIERARCHY: "000018"
+        CATEGORY_DIMENSION: "000023"
+        CATEGORY_GROUPING: "000022"
+        CHANNEL_DIMENSION: "000031"
+        CHANNEL_HIERARCHY: "000027"
+        CURRENCY_DIMENSION: "000024"
+        ENTITY_DIMENSION: "000034"
+        ENTITY_HIERARCHY: "000033"
+        PERIOD_DIMENSION: "000037"
+        PRODUCT_DIMENSION: "000032"
+        PRODUCT_HIERARCHY: "000028"
+        SCENARIO_DIMENSION: "000035"
+        SCENARIO_GROUPING: "000036"
+        SCENARIO_PERIOD: "000038"
+        SEGMENT_DIMENSION: "000030"
+        SEGMENT_HIERARCHY: "000026"
+        UNIT_CENTER_DIMENSION: "000029"
+        UNIT_CENTER_HIERARCHY: "000025"
+        ACTIVE_POOL_THREAD_1: "000009"
+        ACTIVE_POOL_THREAD_2: "000010"
+        ACTIVE_POOL_THREAD_3: "000011"
+        ACTIVE_POOL_THREAD_4: "000012"
+        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+      base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
+      database_id: "DEV_TGK_DOUGLAS_001"
+      workspace_code: "006"
+      target_database: "stg_dev"
+      prefect_snowflake_block: "snowflake-tagetik-connector-dev"
+      debug_mode: True
+    schedules:
+      - cron: "0 12 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_snowflake_to_funnel
+    <<: *standard_config
+    description: Integration test deployment of Snowlake to Funnel data extraction
+    entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
+    parameters:
+      prefect_snowflake_block: snowflake-send-costs-to-funnel-prd
+      debug_mode: 1
+    schedules:
+      - cron: 0 1 * * 3
+        timezone: Europe/Berlin
+        active: false
+
+  - name: test_copy_message_broker
+    <<: *standard_config
+    description: Integration test deployment of message broker data extraction
+    entrypoint: prefect/connectors/message_broker/main.py:copy_message_broker_messages
+    parameters:
+      table_name: INTEGRATION_TEST__MESSAGE_BROKER__CARDS
+      message_path: Cards
+      storage_integration: GCS_STORAGE_INTEGRATION
+      external_stage: EXTERNAL_STAGE__MESSAGE_BROKER
+      file_format: FILE_FORMAT__MESSAGE_BROKER
+      gcs_bucket_name: gcs://bkt-dgl-p-assets-crm-snowflake-integration-prd/
+      prefect_snowflake_block: snowflake-message-broker-connector-dev
+      is_integration_test: true
+      copy_into_options:
+        MATCH_BY_COLUMN_NAME: "CASE_INSENSITIVE"
+        ON_ERROR: "ABORT_STATEMENT"
+        LOAD_UNCERTAIN_FILES: "FALSE"
+        RETURN_FAILED_ONLY: "FALSE"
+        PURGE: "FALSE"
+        FORCE: "FALSE"
+    schedules:
+      - cron: "15 9 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_snowflake_to_adtriba
+    version: "{{ $EXECUTION_ENV }}"
+    tags:
+      - "test"
+    description: Integration test deployment of Snowflake to Adtriba conversion data extraction
+    entrypoint: prefect/connectors/adtriba/main.py:snowflake_to_adtriba_all
+    parameters:
+      prefect_snowflake_block: snowflake-adtriba-connector-dev
+      debug_mode: 1
+    work_pool: *standard_work_pool
+    schedules:
+      - cron: "0 12 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_copy_bigquery_emarsys
+    <<: *standard_config
+    description: Integration test deployment of BigQuery Emarsys data extraction
+    entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: bigquery_emarsys_de
+        dataset_name: bigquery_emarsys_de
+        env: DEV
+        bigquery_config:
+          project_id: sap-od-emadglprodde
+          tables:
+            - table_name: Direct_Mail_Campaigns_Optilyz
+              write_disposition: append
+              cursor_field: loaded_at
+            - table_name: Direct_Mail_Not_Send
+              write_disposition: replace
+            - table_name: revenue_attribution
+              write_disposition: append
+              cursor_field: loaded_at
+            - table_name: push_campaigns
+              write_disposition: append
+              cursor_field: loaded_at
+              table_backend: sqlalchemy
+            - table_name: automation_node_executions
+              write_disposition: append
+              cursor_field: partitiontime
+              initial_value: "2024-01-01T00:00:00Z"
+              end_value: "2024-01-01T23:59:59Z"
+              is_high_cardinality_cursor: true
+          bigquery_source_block: bigquery-emarsys-de-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-de-connector-dev
+        refresh_mode: null
+        dev_mode: true
+        integration_test_mode: true
+    schedules:
+      - cron: "30 1 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_dgl_anon
+    <<: *standard_config
+    description: "Integration test for the data anonymization workflow"
+    entrypoint: "prefect/dglanon/flow.py:dgl_anon_flow"
+    parameters:
+      environment: pr
+      test_database: "development"
+      test_schema: "dbt_dglanon"
+      test_warehouse: "development"
+      sample: true
+    schedules:
+      - cron: "0 7 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_copy_adobe_analytics_datafeeds_dlt
+    <<: *standard_config
+    description: "Load Adobe Analytics data from GCS to Snowflake"
+    entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
+    parameters:
+      config:
+        env: DEV
+        tenant_id: parfumerie.dgl.onl.eur.at.prod
+        dataset_name: adobe_analytics_dlt
+        refresh_mode: null
+        dev_mode: true
+        integration_test_mode: true
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-datahub
+          file_path: adobe_analytics/PROD
+          initial_value: "2025-09-01T00:00:00.00-00:00"
+          end_value: "2025-09-01T23:59:59.00-00:00"
+          service_account_block_name: gcs-adobe-analytics-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-adobe-analytics-dlt-connector-dev
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
+    schedule:
+      - cron: "30 1 * * *"
+
+  - name: test_zenloop_to_snowflake
+    <<: *standard_config
+    description: Integrate test deployment copy Zenloop data to Snowflake
+    entrypoint: prefect/connectors/zenloop/main.py:load_zenloop_data_to_snowflake
+    parameters:
+      zenloop_surveys:
+        TnpRNFptWmhOemd0TVRFMk1DMDBNekExTFRsaVkyTXROVGhrTVRBNE1qZ3lZekJq:
+          table: answers_DE_staging
+          survey_name: DE - STORE - CHECKOUT
+        WTJZNU5qbGlOamN0WVdRM1ppMDBOREV3TFRrMU1UTXRPRGxsWmpSa1pqZGxNR1po:
+          table: answers_NL_staging
+          survey_name: NL - STORE - CHECKOUT
+        Tm1SaVlUUmxNMll0WWpSaU1pMDBORGRtTFRoalpUWXRNRGRsTURRMVlXRXdNelEx:
+          table: answers_AT_staging
+          survey_name: AT - STORE - CHECKOUT
+        TmpJeFlUaGxPVGt0WVRjMU1DMDBOVGt6TFRnMk16Y3RORE15WldFNE56Y3hNRE5p:
+          table: answers_CH_DE_staging
+          survey_name: CH_DE - STORE - CHECKOUT
+        WW1SbFlqZG1OR0l0WWpGa09TMDBOV0V3TFdJNU9XWXROMk00TVRRM01ETm1aalJr:
+          table: answers_PL_staging
+          survey_name: PL - STORE - CHECKOUT
+      base_url: "https://api.zenloop.com/v1/surveys/"
+      zenloop_database: stg_dev
+      full_refresh: false
+      debug_mode: true
+    schedules:
+      - cron: "0 1 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_copy_adobe_analytics_datafeeds_device_class_dlt
+    <<: *standard_config
+    description: "Load Adobe Analytics device class data from GCS to Snowflake"
+    entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
+    parameters:
+      config:
+        env: DEV
+        dataset_name: adobe_analytics_dlt
+        process_device_class: true
+        refresh_mode: null
+        dev_mode: true
+        integration_test_mode: true
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-datahub
+          file_path: adobe_analytics/PROD
+          file_glob: AT_-_Device_Classes.zip
+          service_account_block_name: gcs-adobe-analytics-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-adobe-analytics-dlt-connector-dev
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
+    schedule:
+      - cron: "30 1 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: test_message_broker_dlt
+    <<: *standard_config
+    description: Ingest messages from Message Broker topics into Snowflake
+    entrypoint: prefect/connectors/message_broker_dlt/main.py:copy_message_broker_to_snowflake
+    parameters:
+      config:
+        dataset_name: message_broker_dlt
+        env: DEV
+        dev_mode: true
+        integration_test_mode: true
+        messages_types:
+          - Profiles
+          - Cards
+          - Customers
+          - Cancellations
+          - SmcInteractions
+          - SmcCampaigns
+          - PurchaseMappings
+          - Aggregations
+          - TestResults
+          - Members
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-crm-snowflake-integration-prd
+          initial_value: "2025-09-01T00:00:00.00-00:00"
+          end_value: "2025-09-01T00:10:00.00-00:00"
+          service_account_block_name: gcs-message-broker-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-message-broker-dlt-connector-dev
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
+    schedule:
+      - cron: "30 1 * * *"
+        timezone: "Europe/Berlin"
+        active: false

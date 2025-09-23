@@ -1,0 +1,564 @@
+name: Continous Delivery – QA Environment
+trigger:
+  batch: false
+  branches:
+    include:
+      - qa
+
+lockBehavior: sequential
+
+pool:
+  vmImage: "ubuntu-latest"
+
+variables:
+  - group: build_concurrency_lock
+  - group: vg-prefect-static-web-app-deployment
+  - group: titan-credentials
+  - group: vg-prefect-slack-webhooks
+  - group: vg-prefect-deployment
+  - group: snowflake-dbt-credentials
+  - name: storage-account-name
+    value: datahubdbtartefacts
+  - name: storage-account-container
+    value: qa-dbt-artefacts
+  - group: ecom-blob-snowflake-export
+  - group: vg-prefect-bigquery-emarsys
+  - group: vg-prefect-gcs-adobe-analytics
+  - group: vg-prefect-gcs-message-broker
+
+jobs:
+  - job: build_runner
+    displayName: 🛠 Build Docker image for DevOps runner
+    steps:
+      - checkout: self
+        persistCredentials: "true"
+        fetchDepth: "0"
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          CHANGED_IMAGE_FILES=($(git diff --name-only HEAD HEAD~1 -- '.azure-pipelines/config/Dockerfile' 'pyproject.toml'))
+          echo "##vso[task.setvariable variable=changedImageFiles]${CHANGED_IMAGE_FILES[@]}"
+        displayName: 🔀 Check for changes to Docker image
+
+      - task: Docker@2
+        inputs:
+          containerRegistry: prefectacr-docker-registry-sc-azure-pipelines
+          repository: datahub-devops-runner
+          command: "buildAndPush"
+          buildContext: .
+          Dockerfile: .azure-pipelines/config/Dockerfile
+          tags: |
+            qa
+        condition: ne(variables.changedImageFiles, '')
+        displayName: 🏗️️ Build Docker image for DevOps runner
+
+  - job: dbt_compile
+    dependsOn:
+      - build_runner
+      - dbt_run
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: 📦 Compile dbt project & upload artifacts
+    steps:
+      - checkout: self
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          mkdir -p ~/.dbt
+          cp .azure-pipelines/config/profiles.yml ~/.dbt/profiles.yml
+        displayName: 👤 Create profile for dbt
+
+      - script: |
+          dbt deps
+        env:
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 👨‍🔧 Install dbt packages
+
+      - script: |
+          dbt compile --target qa
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 📦 Compile dbt project
+
+      - task: ArchiveFiles@2
+        target: host
+        inputs:
+          rootFolderOrFile: $(System.DefaultWorkingDirectory)/target
+          archiveType: "zip"
+          archiveFile: target.zip
+        displayName: 🔩 Archive dbt artifact files as .zip folder
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(storage-account-name) $(storage-account-container)"
+          inlineScript: |
+            az storage blob upload --account-name $1 --container-name $2 --file target.zip --overwrite
+        displayName: ⬆️ Upload dbt artifacts for `qa` branch
+
+      - task: PublishPipelineArtifact@1
+        target: host
+        inputs:
+          targetPath: $(System.DefaultWorkingDirectory)/target
+          artifact: $(System.JobAttempt)-dbt-target-dir-compile
+        condition: always()
+        displayName: ⏫ Publish `/target` directory as pipeline artifact
+
+      - task: PublishPipelineArtifact@1
+        target: host
+        inputs:
+          targetPath: $(System.DefaultWorkingDirectory)/logs
+          artifact: $(System.JobAttempt)-dbt-logs-compile
+        condition: always()
+        displayName: ⏫ Publish `/logs` directory as pipeline artifact
+
+  - job: dbt_run
+    dependsOn: build_runner
+    pool: "Self-hosted Azure VM Linux agents"
+    timeoutInMinutes: 1440
+    cancelTimeoutInMinutes: 2
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: 🏃‍♂️ Run and test only new/modified models in dbt (Slim CI)
+
+    steps:
+      - checkout: self
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          echo "ℹ️ Commit message: $(Build.SourceVersionMessage)"
+          pr_number=$(echo "$(Build.SourceVersionMessage)" | grep -oE 'Merged PR [0-9]{5}' | sed 's/[^0-9]*//g')
+
+          if [[ "$pr_number" =~ ^[0-9]{5}$ ]]; then
+              echo "🏷️ Extracted PR number: $pr_number"
+              echo "##vso[task.setvariable variable=prNumber;isoutput=true]$pr_number"
+          else
+              echo "[ERROR]: ❌ Extracted number is not a five-digit integer. Hint: Does your Merge Commit Msg include the PR number?" >&2
+              exit 1
+          fi
+        name: get_pr_number
+        displayName: 🪄 Get PR number from merged branch
+
+      - script: |
+          echo $(get_pr_number.prNumber)
+          PR_LABELS="$(curl --silent -u azdo:$SYSTEM_ACCESSTOKEN \
+          $(System.CollectionUri)_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(get_pr_number.prNumber)/labels?api-version=5.1)"
+
+          echo $PR_LABELS
+          echo "##vso[task.setvariable variable=pr_labels]${PR_LABELS}"
+        target: host
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        displayName: 🏷️ Extract pull request labels
+
+      # Parse the JSON and check if "full-refresh" and "retry" exist in any "name" field
+      - script: |
+          if echo "$PR_LABELS" | jq -e '.value[] | select(.name == "full-refresh")' > /dev/null; then
+              echo "##vso[task.setvariable variable=is_full_refresh]--full-refresh"
+              echo "ℹ️ Modified models will be fully refreshed."
+          else
+              echo "##vso[task.setvariable variable=is_full_refresh]"
+              echo "ℹ️ Modified models will be incrementally refreshed."
+          fi
+
+          if echo "$PR_LABELS" | jq -e '.value[] | select(.name == "retry")' > /dev/null; then
+              echo "##vso[task.setvariable variable=is_retry]true"
+              echo "ℹ️ Failed models will be automatically retried."
+          else
+              echo "##vso[task.setvariable variable=is_retry]false"
+              echo "ℹ️ Failed models won't be automatically retried."
+          fi
+        target: host
+        displayName: ♻️ Conditionally set --full-refresh flag and execute `dbt retry`
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(storage-account-container) $(storage-account-name)"
+          inlineScript: |
+            az storage blob download-batch -s $1 -d . --account-name $2
+        displayName: ⬇️ Download dbt artifacts for QA branch
+
+      - task: ExtractFiles@1
+        target: host
+        inputs:
+          archiveFilePatterns: target.zip
+          destinationFolder: ./dbt-artifacts
+        displayName: 🔩 Uncompress zipped dbt artifact files
+
+      - script: |
+          mkdir -p ~/.dbt
+          cp .azure-pipelines/config/profiles.yml ~/.dbt/profiles.yml
+        displayName: 👤 Create profile for dbt
+
+      - script: |
+          dbt deps --target qa
+        env:
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 👨‍🔧 Install dbt packages
+
+      # - script: |
+      #     dbt --warn-error parse
+      #   env:
+      #     DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+      #   displayName: 🔦 Parse and validate dbt project
+
+      - script: |
+          dbt debug --target qa
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 🔎 Debug connection to Snowflake
+
+      - script: |
+          dbt seed --target qa $(is_full_refresh)
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 🔖 Seed CSVs as Snowflake tables
+
+      - script: |
+          dbt run-operation create_row_access_policy --args '{"resource_type": "models"}' --target qa
+          dbt run-operation create_row_access_policy --args '{"resource_type": "sources"}' --target qa
+          dbt run-operation create_masking_policy --args '{"resource_type": "models"}' --target qa
+          dbt run-operation create_masking_policy --args '{"resource_type": "sources"}' --target qa
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 🛠️ Create Row Access Policy
+
+      - script: |
+          if [ "$(is_retry)" == "true" ]; then
+              echo "ℹ️ `dbt retry` is active. This run will be successful regardless of whether the exit code is non-zero."
+              dbt run --select "state:modified" --state ./dbt-artifacts/target/ --target qa $(is_full_refresh)
+              echo "##vso[task.complete result=Succeeded;]"
+          else
+              dbt run --select "state:modified" --state ./dbt-artifacts/target/ --target qa $(is_full_refresh)
+          fi
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 🏃‍♂️ Run only new/modified models in dbt
+
+      - script: |
+          dbt retry
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+          DBT_FULL_REFRESH: true
+        condition: eq(variables['is_retry'], 'true')
+        displayName: 🔄 Retry failed models in full-refresh mode
+
+      - task: PublishPipelineArtifact@1
+        target: host
+        inputs:
+          targetPath: $(System.DefaultWorkingDirectory)/target
+          artifact: $(System.JobAttempt)-dbt-target-dir-run
+        condition: always()
+        displayName: ⏫ Publish `/target` directory as pipeline artifact
+
+      - task: PublishPipelineArtifact@1
+        target: host
+        inputs:
+          targetPath: $(System.DefaultWorkingDirectory)/logs
+          artifact: $(System.JobAttempt)-dbt-logs-run
+        condition: always()
+        displayName: ⏫ Publish `/logs` directory as pipeline artifact
+
+  - job: prefect_deploy
+    dependsOn: dbt_compile
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: 🚀 Deploying Flows to Prefect QA environment
+    steps:
+      - checkout: self
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+        displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg) $(prefectnsg)"
+          inlineScript: |
+            HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+            az network nsg rule create \
+              --resource-group $1 \
+              --nsg-name $2 \
+              --name AllowAzurePipelinesHostedRunnerQA$(git rev-parse --short=3 HEAD) \
+              --priority $(( RANDOM % 101 + 1100 )) \
+              --direction Inbound \
+              --access Allow \
+              --protocol '*' \
+              --source-address-prefixes $HOSTED_AGENT_IP/32 \
+              --source-port-ranges '*' \
+              --destination-address-prefixes '*' \
+              --destination-port-ranges 4200 \
+              --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (QA $(git rev-parse --short=3 HEAD))"
+        displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+      - script: |
+          python prefect/blocks.py
+        env:
+          PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
+          PREFECT_ACR_USER: $(prefectacruser)
+          PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+          PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
+          PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
+          GOOGLE_MAPS_API_KEY: $(GOOGLE_MAPS_API_KEY)
+          AZURE_DEVOPS_PAT: $(azure_devops_pat)
+          ADMDW_DB2_PASSWORD: $(ADMDW_DB2_PASSWORD)
+          TAGETIK_API_KEY_DEV: $(TAGETIK_API_KEY_DEV)
+          TAGETIK_API_KEY_PROD: $(TAGETIK_API_KEY_PROD)
+          ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
+          AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN)
+          AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN)
+          SMTP_PASSWORD_FUNNEL: $(SMTP_PASSWORD_FUNNEL)
+          BIGQUERY_EMARSYS_AT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_AT_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_BE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_BE_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_CH_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CH_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_CZ_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CZ_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_DE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_DE_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_ES_PRIVATE_KEY: $(BIGQUERY_EMARSYS_ES_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_FR_PRIVATE_KEY: $(BIGQUERY_EMARSYS_FR_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_IT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_IT_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_LT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_LT_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_NL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_NL_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_PL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_PL_PRIVATE_KEY)
+          BIGQUERY_EMARSYS_SK_PRIVATE_KEY: $(BIGQUERY_EMARSYS_SK_PRIVATE_KEY)
+          GCS_ADOBE_ANALYTICS_PRIVATE_KEY: $(GCS_ADOBE_ANALYTICS_PRIVATE_KEY)
+          ADTRIBA_S3_KEY_ID: $(ADTRIBA_S3_KEY_ID)
+          ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
+          GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
+          ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
+        timeoutInMinutes: 10
+        retryCountOnTaskFailure: 2
+        displayName: 🔑 Set credentials for Prefect Blocks
+
+      - script: |
+          prefect --no-prompt deploy --all --prefect-file ./prefect_qa.yaml
+        env:
+          EXECUTION_ENV: "qa"
+        timeoutInMinutes: 30
+        retryCountOnTaskFailure: 2
+        displayName: ⏫ Deploy Flows to Prefect QA environment
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg) $(prefectnsg)"
+          inlineScript: |
+            az network nsg rule delete \
+              --resource-group $1 \
+              --nsg-name $2 \
+              --name AllowAzurePipelinesHostedRunnerQA$(git rev-parse --short=3 HEAD)
+        condition: always()
+        displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
+
+  - job: delete_pr_schema
+    dependsOn: dbt_compile
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: 🗑️ Drop (old) pull request schema
+    steps:
+      - checkout: self
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          mkdir -p ~/.dbt
+          cp .azure-pipelines/config/profiles.yml ~/.dbt/profiles.yml
+        displayName: 👤 Create profile for dbt
+
+      - script: |
+          dbt deps
+        env:
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 👨‍🔧 Install dbt packages
+
+      - script: |
+          echo "ℹ️ Commit message: $(Build.SourceVersionMessage)"
+          pr_number=$(echo "$(Build.SourceVersionMessage)" | grep -oE 'Merged PR [0-9]{5}' | sed 's/[^0-9]*//g')
+
+          if [[ "$pr_number" =~ ^[0-9]{5}$ ]]; then
+              echo "🏷️ Extracted PR number: $pr_number"
+              echo "##vso[task.setvariable variable=prNumber;isoutput=true]$pr_number"
+          else
+              echo "[ERROR]: ❌ Extracted number is not a five-digit integer. Hint: Does your Merge Commit Msg include the PR number?" >&2
+              exit 1
+          fi
+        name: get_pr_number
+        displayName: 🪄 Get PR number from merged branch
+
+      - script: |
+          dbt run-operation drop_target_schema_if_exists --target pr
+        env:
+          SYSTEM_PULLREQUEST_PULLREQUESTID: $(get_pr_number.prNumber)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 🗑️ Drop schema of merged pull request
+
+  - job: publish_mkdocs
+    dependsOn: build_runner
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: 📖 Publish MkDocs content to Azure Static Web App (QA)
+    steps:
+      - checkout: self
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          mkdocs build --strict
+        displayName: 🏗️ Build Mkdocs artifacts
+
+      # ! This looks very hacky and is indeed a workaround. For further information see:
+      # ! https://stackoverflow.com/a/73466991
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "douglas-datahub-mkdocs-prd b5193c2f-c12e-47d5-94a1-eb5596d05325"
+          inlineScript: |
+            output=$(az staticwebapp secrets list --name $1 --subscription $2 | jq .properties.apiKey)
+
+            deployment_token=`sed -e 's/^"//' -e 's/"$//' <<<"$output"`
+
+            echo "##vso[task.setvariable variable=mkDocsStaticWebAppDeploymentToken; isOutput=true]$deployment_token"
+        displayName: "🔑 Get SWA deployment token"
+
+      - task: AzureStaticWebApp@0
+        target: host
+        inputs:
+          app_location: "site"
+          config_file_location: .azure-pipelines/config
+          deployment_environment: qa
+          skip_app_build: true
+          skip_api_build: true
+          is_static_export: true
+          azure_static_web_apps_api_token: "$(mkDocsStaticWebAppDeploymentToken)"
+        displayName: 📤 Publish MkDocs content to SWA `QA` environment
+
+  - job: publish_dbt_docs
+    dependsOn: build_runner
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: 📙 Publish dbt documentation content to Azure Static Web App (QA)
+    steps:
+      - checkout: self
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          mkdir -p ~/.dbt
+          cp .azure-pipelines/config/profiles.yml ~/.dbt/profiles.yml
+        displayName: 👤 Create profile for dbt
+
+      - script: |
+          dbt deps
+        env:
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 👨‍🔧 Install dbt packages
+
+      - script: |
+          dbt docs generate --target qa
+        env:
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY)
+          AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(AZURE_DEVOPS_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+          DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        displayName: 📓 Generate dbt documentation
+
+      # ! This looks very hacky and is indeed a workaround. For further information see:
+      # ! https://stackoverflow.com/a/73466991
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "douglas-datahub-dbtdocs b5193c2f-c12e-47d5-94a1-eb5596d05325"
+          inlineScript: |
+            output=$(az staticwebapp secrets list --name $1 --subscription $2 | jq .properties.apiKey)
+
+            deployment_token=`sed -e 's/^"//' -e 's/"$//' <<<"$output"`
+
+            echo "##vso[task.setvariable variable=dbtDocsStaticWebAppDeploymentToken; isOutput=true]$deployment_token"
+        displayName: 🔑 Get SWA deployment token
+
+      - task: AzureStaticWebApp@0
+        target: host
+        inputs:
+          app_location: "target"
+          config_file_location: .azure-pipelines/config
+          deployment_environment: qa
+          skip_app_build: true
+          skip_api_build: true
+          is_static_export: true
+          azure_static_web_apps_api_token: "$(dbtDocsStaticWebAppDeploymentToken)"
+        displayName: 📤 Publish dbt docs content to SWA `QA` environment
+
+  - job: titan_apply
+    dependsOn: build_runner
+    container:
+      image: prefectacr.azurecr.io/datahub-devops-runner:qa
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    displayName: ⚡︝ Apply changes to Snowflake infrastructure
+    steps:
+      - checkout: self
+        persistCredentials: "true"
+        fetchDepth: "0"
+        displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+      - script: |
+          CHANGED_TITAN_FILES=($(git diff --name-only HEAD HEAD~1 -- 'titan/'))
+          echo "##vso[task.setvariable variable=changedTitanFiles]${CHANGED_TITAN_FILES[@]}"
+        displayName: 🔀 Check for changes to Titan files
+
+      - task: DownloadSecureFile@1
+        target: host
+        name: titan_rsa_key
+        inputs:
+          secureFile: 'titan_rsa_key.p8'
+        displayName: '⬇️ Download Snowflake Private Key for Titan user'
+
+      - script: |
+          titan apply --config ./titan/
+        env:
+          SNOWFLAKE_AUTHENTICATOR: SNOWFLAKE_JWT
+          SNOWFLAKE_ACCOUNT: $(TITAN_SNOWFLAKE_ACCOUNT)
+          SNOWFLAKE_USER: $(TITAN_SNOWFLAKE_USER)
+          SNOWFLAKE_PRIVATE_KEY_PATH: $(titan_rsa_key.secureFilePath)
+          PRIVATE_KEY_PASSPHRASE: $(TITAN_SNOWFLAKE_PRIVATE_KEY_FILE_PWD)
+          SNOWFLAKE_ROLE: $(TITAN_SNOWFLAKE_ROLE)
+          TITAN_VAR_AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID_SECRET)
+          TITAN_VAR_AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY_SECRET)
+        condition: ne(variables.changedTitanFiles, '')
+        displayName: ⚡️ Apply changes to Snowflake infrastructure

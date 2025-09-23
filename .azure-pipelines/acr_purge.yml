@@ -1,0 +1,67 @@
+name: Purge old images from an Azure container registry
+
+trigger: none
+schedules:
+  - cron: 0 9 * * 0
+    displayName: Every Sunday at 9:00 AM.
+    always: true
+    branches:
+      include:
+        - prod
+
+pool:
+  vmImage: "ubuntu-latest"
+
+jobs:
+  - job: acr_purge
+    displayName: 🚮 Purge old images from an Azure container registry
+    steps:
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            az acr run --registry prefectacr --cmd 'acr purge -r prefectacr -f "datahub-dbt-prefect:^qa.*" --ago 30d --keep 2' /dev/null
+        displayName: 🚮 Purge old QA images from an Azure container registry 'datahub-dbt-prefect'
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            az acr run --registry prefectacr --cmd 'acr purge -r prefectacr -f "datahub-dbt-prefect:^prod.*" --ago 90d --keep 2' /dev/null
+        displayName: 🚮 Purge old PROD images from an Azure container registry 'datahub-dbt-prefect'
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            az acr run --registry prefectacr --cmd 'acr purge -r prefectacr -f "datahub-dbt-prefect:^test.*" --ago 14d' /dev/null
+        displayName: 🚮 Purge old TEST images from an Azure container registry 'datahub-dbt-prefect'
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            az acr run --registry prefectacr --cmd 'acr purge -r prefectacr -f "datahub-dbt-prefect:^dev.*" --ago 14d' /dev/null
+        displayName: 🚮 Purge old DEV images from an Azure container registry 'datahub-dbt-prefect'
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            az acr run --registry prefectacr --cmd 'acr purge -r prefectacr -f "datahub-devops-runner:^\d.*" --ago 45d' /dev/null
+        displayName: 🚮 Purge old PR images from an Azure container registry 'datahub-devops-runner'

@@ -1,0 +1,56 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python Debugger: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "envFile": "${workspaceFolder}/.env",
+            "justMyCode": false
+        },
+        {
+            "name": "Python Debugger: titan-core",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/.venv/bin/titan",
+            "args": [
+                "export",
+                "--resource=user",
+                "--out=./titan/users.yml",
+                "--format=yml"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env",
+            "justMyCode": false
+        },
+        {
+            "name": "Python Debugger: Prefect Entrypoint",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/prefect/connectors/adobe_analytics_dlt/local_debug_entrypoint.py",
+            "console": "integratedTerminal",
+            "envFile": "${workspaceFolder}/.env",
+            "justMyCode": true
+        },
+        {
+            "name": "Python Debugger: dbt-checkpoint",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/.venv/bin/pre-commit",
+            "args": [
+                "run",
+                "--files",
+                "models/02_dl/adtriba/dl_adtriba__customer_journey_clv.sql",
+                "--config",
+                "${workspaceFolder}/.azure-pipelines/config/.dbt-checkpoint.yml"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env",
+            "justMyCode": false
+        }
+    ]
+}

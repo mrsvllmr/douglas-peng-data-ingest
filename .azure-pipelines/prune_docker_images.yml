@@ -1,0 +1,116 @@
+name: ♻️ Prune Docker images from Azure VMs
+trigger: none
+schedules:
+  - cron: 0 20 * * *
+    displayName: Everyday at 20:00 PM UTC
+    always: true
+    branches:
+      include:
+        - prod
+
+pool:
+  vmImage: "ubuntu-latest"
+
+variables:
+  - group: vg-prefect-deployment
+
+jobs:
+  - job: prune_docker_images_prefectservervm
+    displayName: ♻️ Prune Docker images from Azure VMs (prefectServerVM)
+    steps:
+      - task: AzureCLI@2
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg) $(prefectnsg)"
+          inlineScript: |
+            HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+            az network nsg rule create \
+              --resource-group $1 \
+              --nsg-name $2 \
+              --name AllowAzurePipelinesHostedRunnerPruneDockerImages \
+              --priority 1000 \
+              --direction Inbound \
+              --access Allow \
+              --protocol TCP \
+              --source-address-prefixes $HOSTED_AGENT_IP/32 \
+              --source-port-ranges '*' \
+              --destination-address-prefixes '*' \
+              --destination-port-ranges 22 \
+              --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PruneDockerImages)"
+        displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+      - task: SSH@0
+        inputs:
+          sshEndpoint: sc-ssh-azurevm-prefectserver
+          runOptions: 'inline'
+          inline: |
+            docker system prune -af
+          readyTimeout: '120000'
+
+        displayName: ♻️ Prune Docker images from Azure VMs
+
+      - task: AzureCLI@2
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg) $(prefectnsg)"
+          inlineScript: |
+            az network nsg rule delete \
+              --resource-group $1 \
+              --nsg-name $2 \
+              --name AllowAzurePipelinesHostedRunnerPruneDockerImages
+        condition: always()
+        displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
+
+  - job: prune_docker_images_azuredevopslinuxagentvm
+    displayName: ♻️ Prune Docker images from Azure VMs (azureDevOpsLinuxAgentVM)
+    steps:
+      - task: AzureCLI@2
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg)"
+          inlineScript: |
+            HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+            az network nsg rule create \
+              --resource-group $1 \
+              --nsg-name azureDevOpsLinuxAgentVM-nsg \
+              --name AllowAzurePipelinesHostedRunnerPruneDockerImages \
+              --priority 1001 \
+              --direction Inbound \
+              --access Allow \
+              --protocol TCP \
+              --source-address-prefixes $HOSTED_AGENT_IP/32 \
+              --source-port-ranges '*' \
+              --destination-address-prefixes '*' \
+              --destination-port-ranges 22 \
+              --description "Allow Azure Pipelines Hosted Agent to connect to azureDevOpsLinuxAgentVM (PruneDockerImages)"
+        displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+      - task: SSH@0
+        inputs:
+          sshEndpoint: sc-ssh-azurevm-selfhostedrunner
+          runOptions: 'inline'
+          inline: |
+            docker system prune -af
+          readyTimeout: '120000'
+
+        displayName: ♻️ Prune Docker images from Azure VMs
+
+      - task: AzureCLI@2
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg)"
+          inlineScript: |
+            az network nsg rule delete \
+              --resource-group $1 \
+              --nsg-name azureDevOpsLinuxAgentVM-nsg \
+              --name AllowAzurePipelinesHostedRunnerPruneDockerImages
+        condition: always()
+        displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
