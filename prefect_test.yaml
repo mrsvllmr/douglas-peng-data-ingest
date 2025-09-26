@@ -93,31 +93,6 @@ definitions:
       work_pool: *standard_work_pool
 
 deployments:
-  #########################################
-  #                                       #
-  #         Prefect Flow Testing          #
-  #                                       #
-  #########################################
-
-  - name: test_dbt_flow
-    <<: *standard_config
-    description: Integration test deployment of dbt_flow.py
-    entrypoint: prefect/flows/dbt_flow.py:dbt_flow
-    parameters:
-      dbt_cmd:
-        - dbt deps
-        - dbt debug
-      dbt_target: qa
-      job_artifact_dirs:
-        - target
-        - logs
-      slack_channel:
-      user_ids:
-    schedules:
-      - cron: "15 9 * * *"
-        timezone: "Europe/Berlin"
-        active: false
-
   - name: test_copy_adobe_analytics_datafeeds
     <<: *standard_config
     description: Integration test deployment of Adobe Analytics data feeds extraction
@@ -277,21 +252,6 @@ deployments:
         integration_test_mode: true
     schedules:
       - cron: "30 1 * * *"
-        timezone: "Europe/Berlin"
-        active: false
-
-  - name: test_dgl_anon
-    <<: *standard_config
-    description: "Integration test for the data anonymization workflow"
-    entrypoint: "prefect/dglanon/flow.py:dgl_anon_flow"
-    parameters:
-      environment: pr
-      test_database: "development"
-      test_schema: "dbt_dglanon"
-      test_warehouse: "development"
-      sample: true
-    schedules:
-      - cron: "0 7 * * *"
         timezone: "Europe/Berlin"
         active: false
 

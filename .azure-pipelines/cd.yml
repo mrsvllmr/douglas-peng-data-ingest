@@ -1,0 +1,205 @@
+name: Continuous Delivery – Release to PROD environment
+trigger: none
+
+pool:
+  vmImage: "ubuntu-latest"
+
+variables:
+  - group: vg-prefect-static-web-app-deployment
+  - group: vg-prefect-slack-webhooks
+  - group: vg-prefect-deployment
+  - group: snowflake-dbt-credentials
+  - name: storage-account-name
+    value: datahubdbtartefacts
+  - name: storage-account-container
+    value: prd-dbt-artefacts
+  - group: ecom-blob-snowflake-export
+  - group: vg-prefect-bigquery-emarsys
+  - group: vg-prefect-gcs-adobe-analytics
+  - group: vg-prefect-gcs-message-broker
+
+parameters:
+- name: git_tag
+  displayName: Git Tag
+  type: string
+  default: Please set a git tag for this deployment.
+
+- name: release_name
+  displayName: Release Name
+  type: string
+  default: Please set a release name for this deployment.
+
+stages:
+- stage: pre_deployment_checks
+  displayName: 🧐 Pre-Deployment checks
+  jobs:
+    - job: tag_release
+      displayName: 🏷️ Tag and push release with version number "${{ parameters.git_tag }}"
+      steps:
+        - checkout: self
+          persistCredentials: true
+          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+        - script: |
+            git config --global user.email "azure-pipelines@example.com"
+            git config --global user.name "Azure Pipelines"
+            git tag -a ${{ parameters.git_tag }} -m "Release ${{ parameters.git_tag }} – ${{ parameters.release_name }}"
+            git push origin ${{ parameters.git_tag }}
+          displayName: 🏷️ Tag and push release with version number "${{ parameters.git_tag }}"
+
+- stage: deployment
+  dependsOn: pre_deployment_checks
+  displayName: 🚀 Release to Production environment
+  jobs:
+    - job: wait_for_deployment_approval
+      pool: server
+      displayName: ⌛ Wait for approval for Production deployment
+      timeoutInMinutes: 1440
+      steps:
+        - task: ManualValidation@1
+          inputs:
+            notifyUsers: |
+              [DataHub]\Production-Deployment-Approvers
+            approvers: |
+              [DataHub]\Production-Deployment-Approvers
+            instructions: Please review Production deployment – Release $(Build.BuildNumber)
+            onTimeout: 'reject'
+          timeoutInMinutes: 1440
+          displayName: 📧 Notify approvers of release candidate
+
+    - job: prefect_deploy
+      container:
+        image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+        endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      displayName: 🚀 Deploying Flows to Prefect PROD environment
+      steps:
+        - checkout: self
+          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+        - script: |
+            prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+          displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+
+        - task: AzureCLI@2
+          target: host
+          inputs:
+            azureSubscription: arm-sc-azure-pipelines
+            scriptType: bash
+            scriptLocation: inlineScript
+            arguments: "$(prefectrg) $(prefectnsg)"
+            inlineScript: |
+              HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+              az network nsg rule create \
+                --resource-group $1 \
+                --nsg-name $2 \
+                --name AllowAzurePipelinesHostedRunnerPROD$(git rev-parse --short=3 HEAD) \
+                --priority $(( RANDOM % 101 + 1100 )) \
+                --direction Inbound \
+                --access Allow \
+                --protocol '*' \
+                --source-address-prefixes $HOSTED_AGENT_IP/32 \
+                --source-port-ranges '*' \
+                --destination-address-prefixes '*' \
+                --destination-port-ranges 4200 \
+                --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PROD $(git rev-parse --short=3 HEAD))"
+          displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+        - script: |
+            python prefect/blocks.py
+          env:
+            PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
+            PREFECT_ACR_USER: $(prefectacruser)
+            PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+            PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
+            PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+            AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
+            AZURE_DEVOPS_PAT: $(azure_devops_pat)
+            ADMDW_DB2_PASSWORD: $(ADMDW_DB2_PASSWORD)
+            GOOGLE_MAPS_API_KEY: $(GOOGLE_MAPS_API_KEY)
+            TAGETIK_API_KEY_DEV: $(TAGETIK_API_KEY_DEV)
+            TAGETIK_API_KEY_PROD: $(TAGETIK_API_KEY_PROD)
+            ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
+            AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN)
+            AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN)
+            SMTP_PASSWORD_FUNNEL: $(SMTP_PASSWORD_FUNNEL)
+            BIGQUERY_EMARSYS_AT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_AT_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_BE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_BE_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_CH_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CH_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_CZ_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CZ_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_DE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_DE_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_ES_PRIVATE_KEY: $(BIGQUERY_EMARSYS_ES_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_FR_PRIVATE_KEY: $(BIGQUERY_EMARSYS_FR_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_IT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_IT_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_LT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_LT_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_NL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_NL_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_PL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_PL_PRIVATE_KEY)
+            BIGQUERY_EMARSYS_SK_PRIVATE_KEY: $(BIGQUERY_EMARSYS_SK_PRIVATE_KEY)
+            GCS_ADOBE_ANALYTICS_PRIVATE_KEY: $(GCS_ADOBE_ANALYTICS_PRIVATE_KEY)
+            ADTRIBA_S3_KEY_ID: $(ADTRIBA_S3_KEY_ID)
+            ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
+            GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
+            ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
+          timeoutInMinutes: 10
+          retryCountOnTaskFailure: 2
+          displayName: 🔑 Set credentials for Prefect Blocks
+
+        - script: |
+            prefect --no-prompt deploy --all --prefect-file ./prefect_prod.yaml
+          env:
+            EXECUTION_ENV: "prod"
+          timeoutInMinutes: 30
+          retryCountOnTaskFailure: 2
+          displayName: ⏫ Deploy Flows to Prefect PROD environment
+
+        - task: AzureCLI@2
+          target: host
+          inputs:
+            azureSubscription: arm-sc-azure-pipelines
+            scriptType: bash
+            scriptLocation: inlineScript
+            arguments: "$(prefectrg) $(prefectnsg)"
+            inlineScript: |
+              az network nsg rule delete \
+                --resource-group $1 \
+                --nsg-name $2 \
+                --name AllowAzurePipelinesHostedRunnerPROD$(git rev-parse --short=3 HEAD)
+          condition: always()
+          displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
+
+    # TODO: Enable again once Prefect only MkDocs site is ready to be published
+    # - job: publish_mkdocs
+    #   container:
+    #     image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+    #     endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    #   displayName: 📖 Publish MkDocs content to Azure Static Web App (PROD)
+    #   steps:
+    #     - checkout: self
+    #       displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+    #     # ! This looks very hacky and is indeed a workaround. For further information see:
+    #     # ! https://stackoverflow.com/a/73466991
+    #     - task: AzureCLI@2
+    #       target: host
+    #       inputs:
+    #         azureSubscription: arm-sc-azure-pipelines
+    #         scriptType: bash
+    #         scriptLocation: inlineScript
+    #         arguments: "douglas-datahub-mkdocs-prd b5193c2f-c12e-47d5-94a1-eb5596d05325"
+    #         inlineScript: |
+    #           output=$(az staticwebapp secrets list --name $1 --subscription $2 | jq .properties.apiKey)
+
+    #           deployment_token=`sed -e 's/^"//' -e 's/"$//' <<<"$output"`
+
+    #           echo "##vso[task.setvariable variable=mkDocsStaticWebAppDeploymentToken; isOutput=true]$deployment_token"
+    #       displayName: "🔑 Get SWA deployment token"
+
+    #     - task: AzureStaticWebApp@0
+    #       target: host
+    #       inputs:
+    #         app_location: "site"
+    #         config_file_location: .azure-pipelines/config
+    #         skip_app_build: true
+    #         skip_api_build: true
+    #         is_static_export: true
+    #         azure_static_web_apps_api_token: $(mkDocsStaticWebAppDeploymentToken)
+    #       displayName: 📤 Publish MkDocs content to SWA `PROD` environment

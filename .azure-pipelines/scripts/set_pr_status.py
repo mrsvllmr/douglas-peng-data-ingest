@@ -40,6 +40,19 @@ class QAPipelineNotCompletedError(Exception):
         super().__init__(f"QA pipeline is not completed. Current status: {status}")
 
 
+class PipelineRunError(Exception):
+    """Exception raised when there is an error retrieving pipeline run status."""
+
+    def __init__(self, message: str) -> None:
+        """Initialize with error message.
+
+        Args:
+            message: The error message
+
+        """
+        super().__init__(message)
+
+
 @dataclass
 class AzureDevOpsConfig:
     """Configuration for Azure DevOps API calls."""
@@ -75,7 +88,7 @@ class AzureDevOpsConfig:
         repository_id = os.environ.get("BUILD_REPOSITORY_ID", None)
         pull_request_id = os.environ.get("SYSTEM_PULLREQUEST_PULLREQUESTID", None)
         iteration_id = os.environ.get("SYSTEM_PULLREQUEST_PULLREQUESTITERATION", None)
-        pipeline_id = 990
+        pipeline_id = 1223
 
         return cls(
             organization=organization_name,
@@ -112,7 +125,11 @@ def get_latest_pipeline_run_status(
         config: Azure DevOps configuration
 
     Returns:
-        Dict containing url, run_id, status, and result of the latest pipeline run
+        Dict containing run_id, status, and result of the latest pipeline run
+
+    Raises:
+        PipelineRunError: When there is an error fetching pipeline runs
+        requests.exceptions.RequestException: When the HTTP request fails
 
     """
     url = (
@@ -130,15 +147,16 @@ def get_latest_pipeline_run_status(
                 f"Failed to fetch pipeline runs ({response.status_code}): "
                 f"{response.text}"
             )
-            logger.error(error_msg)
-            return {"error": error_msg}
+            logger.exception(error_msg)
+            raise PipelineRunError(error_msg)
 
         data = response.json()
         runs = data.get("value", [])
 
         if not runs:
-            logger.warning("No runs found for pipeline.")
-            return {"error": "No runs found for pipeline."}
+            error_msg = "No runs found for pipeline."
+            logger.exception(error_msg)
+            raise PipelineRunError(error_msg)
 
         latest_run = runs[0]
         return {
@@ -146,9 +164,10 @@ def get_latest_pipeline_run_status(
             "status": latest_run.get("state"),
             "result": latest_run.get("result"),
         }
-    except requests.exceptions.RequestException:
+    except requests.exceptions.RequestException as e:
         logger.exception("Request failed")
-        return {"error": "Request failed"}
+        error_msg = f"Request failed: {e!s}"
+        raise PipelineRunError(error_msg) from e
 
 
 def post_pr_status(config: AzureDevOpsConfig, status: dict[str, Any]) -> bool:
@@ -228,25 +247,33 @@ def main() -> None:
     config = AzureDevOpsConfig.from_env()
     config.log_config()
 
-    run_status = get_latest_pipeline_run_status(config)
+    try:
+        run_status = get_latest_pipeline_run_status(config)
 
-    if run_status["status"] == "completed":
-        logger.info("Pipeline run is completed, posting PR status update.")
-        result = post_pr_status(config, run_status)
+        if run_status["status"] == "completed":
+            logger.info("Pipeline run is completed, posting PR status update.")
+            result = post_pr_status(config, run_status)
 
-        if result:
-            logger.info("PR status update successfully posted")
-            sys.exit(0)
+            if result:
+                logger.info("PR status update successfully posted")
+                sys.exit(0)
+            else:
+                logger.error("Failed to post PR status update")
+                sys.exit(1)
         else:
-            logger.error("Failed to post PR status update")
-            sys.exit(1)
-    else:
-        logger.warning(
-            "QA pipeline run status is '%s', not posting PR status. "
-            "Script will retry in 5 minutes.",
-            run_status.get("status", "unknown"),
+            status = run_status.get("status", "unknown")
+            logger.warning(
+                "QA pipeline run status is '%s', not posting PR status. "
+                "Script will retry in 5 minutes.",
+                status,
+            )
+            raise QAPipelineNotCompletedError(status)
+
+    except PipelineRunError:
+        logger.exception(
+            "Pipeline error occurred. Script will retry in 5 minutes.",
         )
-        raise QAPipelineNotCompletedError(run_status.get("status", "unknown"))
+        raise
 
 
 if __name__ == "__main__":

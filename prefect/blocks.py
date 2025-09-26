@@ -6,7 +6,6 @@ import os
 
 from connectors.adtriba.blocks import S3CredentialsBlock
 from connectors.funnel.blocks import SmtpCredentialsBlock
-from prefect_dbt.cli.configs import SnowflakeTargetConfigs
 from prefect_docker import DockerRegistryCredentials
 from prefect_gcp import GcpCredentials
 from prefect_snowflake.credentials import SnowflakeCredentials
@@ -39,76 +38,6 @@ def decode_private_key(env_var: str) -> str | None:
     logger.warning("%s environment variable is not set.", env_var)
     return None
 
-
-################################################
-#                                              #
-#       SNOWFLAKE Quality Assurance (QA)       #
-#                                              #
-################################################
-
-snowflake_credentials_dbt_qa = SnowflakeCredentials(
-    user="PREFECT",
-    private_key=decode_private_key("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
-    private_key_passphrase=os.environ.get("PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"),
-    account="ub50861.west-europe.azure",
-    role="S_QA_DBT",
-)
-
-snowflake_connector_dbt_qa = SnowflakeConnector(
-    schema_="QA_ERROR",
-    database="DL_QA",
-    warehouse="TRANSFORMER_QA",
-    credentials=snowflake_credentials_dbt_qa,
-)
-
-snowflake_target_configs_dbt_qa = SnowflakeTargetConfigs(
-    connector=snowflake_connector_dbt_qa,
-    schema="QA_ERROR",
-    threads=32,
-    extras={"retry_on_database_errors": True, "query_tag": "prefect-flow-qa"},
-)
-
-snowflake_credentials_dbt_qa.save(name="snowflake-credentials-dbt-qa", overwrite=True)
-snowflake_connector_dbt_qa.save(name="snowflake-connector-dbt-qa", overwrite=True)
-snowflake_target_configs_dbt_qa.save(
-    name="dbt-prefect-target-config-qa",
-    overwrite=True,
-)
-
-################################################
-#                                              #
-#          SNOWFLAKE Production (PRD)          #
-#                                              #
-################################################
-
-snowflake_credentials_dbt_prd = SnowflakeCredentials(
-    user="PREFECT",
-    private_key=decode_private_key("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
-    private_key_passphrase=os.environ.get("PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"),
-    account="ub50861.west-europe.azure",
-    role="S_PRD_DBT",
-)
-
-snowflake_connector_dbt_prd = SnowflakeConnector(
-    schema_="PRD_ERROR",
-    database="DL_PRD",
-    warehouse="TRANSFORMER_PRD",
-    credentials=snowflake_credentials_dbt_prd,
-)
-
-snowflake_target_configs_dbt_prd = SnowflakeTargetConfigs(
-    connector=snowflake_connector_dbt_prd,
-    schema="PRD_ERROR",
-    threads=32,
-    extras={"retry_on_database_errors": True, "query_tag": "prefect-flow-prd"},
-)
-
-snowflake_credentials_dbt_prd.save(name="snowflake-credentials-dbt-prd", overwrite=True)
-snowflake_connector_dbt_prd.save(name="snowflake-connector-dbt-prd", overwrite=True)
-snowflake_target_configs_dbt_prd.save(
-    name="dbt-prefect-target-config-prd",
-    overwrite=True,
-)
 
 ################################################
 #                                              #
@@ -751,15 +680,6 @@ tagetik_api_key.save(name="tagetik-api-key-dev", overwrite=True)
 tagetik_api_key = Secret(value=SecretStr(os.environ.get("TAGETIK_API_KEY_PROD")))
 
 tagetik_api_key.save(name="tagetik-api-key-prod", overwrite=True)
-
-dbt_env_secret_personal_access_token = Secret(
-    value=SecretStr(os.environ.get("DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN")),
-)
-
-dbt_env_secret_personal_access_token.save(
-    name="dbt-env-secret-personal-access-token",
-    overwrite=True,
-)
 
 zenloop_api_key = Secret(value=SecretStr(os.environ.get("ZENLOOP_API_KEY")))
 

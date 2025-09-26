@@ -1,0 +1,330 @@
+name: Pull Request Checks
+trigger: none
+
+pool:
+  vmImage: "ubuntu-latest"
+
+variables:
+  - group: snowflake-dbt-credentials
+  - group: vg-prefect-slack-webhooks
+  - group: vg-prefect-deployment
+  - group: ecom-blob-snowflake-export
+  - group: vg-prefect-bigquery-emarsys
+  - group: vg-prefect-gcs-adobe-analytics
+  - group: vg-prefect-gcs-message-broker
+
+
+jobs:
+- job: update_pr_status
+  displayName: 📣 Update Pull Request Status
+  steps:
+    - checkout: self
+      persistCredentials: true
+      displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.11'
+        addToPath: true
+      displayName: 🐍 Setup Python
+
+    - script: |
+        python -m pip install --upgrade pip
+        pip install requests==2.32.5 tenacity==9.1.2
+      displayName: 📦 Install dependencies
+
+    - script: |
+        python .azure-pipelines/scripts/set_pr_status.py
+      env:
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      condition: and(succeeded(), ne(variables['System.PullRequest.PullRequestId'], ''))
+      displayName: 🚀 Post PR status update
+
+- job: build_runner
+  displayName: 🛠 Build Docker image for PENG DevOps runner
+  steps:
+    - checkout: self
+      persistCredentials: "true"
+      fetchDepth: "0"
+      displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+    - script: |
+          mapfile -t CHANGED_FILES < <(git diff --name-only origin/main HEAD | sort -u)
+
+          echo "🔀 Changed files in this PR:"
+          for file in "${CHANGED_FILES[@]}"; do
+            echo "$file"
+          done
+
+          TAG="main"
+          for file in "${CHANGED_FILES[@]}"; do
+            if [[ "$file" == ".azure-pipelines/config/Dockerfile" || "$file" == "pyproject.toml" ]]; then
+              TAG="$(System.PullRequest.PullRequestId)"
+              break
+            fi
+          done
+
+          echo "##vso[task.setvariable variable=runnerTag;isoutput=true]$TAG"
+          echo "ℹ️ Set Docker image tag to $TAG."
+      name: set_tag
+      displayName: 🏷️ Set image tag depending on changes important to the Hosted Runner
+
+    - task: Docker@2
+      inputs:
+        containerRegistry: prefectacr-docker-registry-sc-azure-pipelines
+        repository: datahub-peng-devops-runner
+        command: "buildAndPush"
+        buildContext: .
+        Dockerfile: .azure-pipelines/config/Dockerfile
+        tags: |
+          $(set_tag.runnerTag)
+      condition: ne(variables['set_tag.runnerTag'], 'main')
+      displayName: 🏗️ Build Docker image for PENG DevOps runner
+
+- job: check_pr_naming
+  displayName: 📇 Check for branch/PR naming compliance
+  steps:
+    - checkout: self
+      displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+    - script: |
+        PR_TITLE="$(curl --silent -u azdo:$SYSTEM_ACCESSTOKEN \
+        $(System.CollectionUri)_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(System.PullRequest.PullRequestId)?api-version=5.1 \
+        | jq -r .title)"
+
+        echo "##vso[task.setvariable variable=pr_title]${PR_TITLE}"
+      env:
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      displayName: 🎶 Extract pull request title
+
+    - script: |
+        pattern='\[SNFL-[0-9]{4}\]( \[!SH\])? [A-Z].*'
+        input="$(pr_title)"
+        echo "🎶 Title of the pull request: $(pr_title)"
+
+        if [[ $input =~ $pattern ]]; then
+            echo "✅ The PR title matches the naming rules for features."
+        else
+            echo "❌ The PR title does not match the naming rules for features."
+            exit 1
+        fi
+      displayName: 🔍 Check for PR title naming compliance
+
+    - script: |
+        pattern='^refs\/heads\/SNFL-[0-9]{4}-?'
+        input="$(system.pullRequest.sourceBranch)"
+        echo "🎶 Name of the branch: $(system.pullRequest.sourceBranch)"
+
+        if [[ $input =~ $pattern ]]; then
+            echo "✅ The branch name matches the naming rules for features."
+        else
+            echo "❌ The branch name does not match the naming rules for features."
+            exit 1
+        fi
+      displayName: 🔍 Check for branch naming compliance
+
+- job: yamllint
+  dependsOn: build_runner
+  container:
+    image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+    endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+  variables:
+    runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+  displayName: 🕵 Ensure good YAML syntax and catch errors
+  steps:
+    - checkout: self
+      persistCredentials: "true"
+      fetchDepth: "0"
+      displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+    - script: |
+        CHANGED_YAML_FILES=($(git diff --name-only --diff-filter=ACMR origin/main HEAD -- '*.yaml' '*.yml' | sort | uniq))
+        echo "##vso[task.setvariable variable=changedYamlFiles]${CHANGED_YAML_FILES[@]}"
+      displayName: 🔀 Get new/modified .YAML files between branches
+
+    - script: |
+        echo "🖍️ Linting the following path: $(changedYamlFiles)"
+        yamllint -d relaxed $(changedYamlFiles)
+      condition: ne(variables.changedYamlFiles, '')
+      displayName: 🖍️ Lint YAML files with yamllint
+
+- job: ruff
+  dependsOn: build_runner
+  container:
+    image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+    endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+  variables:
+    runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+  displayName: 🕵️ Ensure good Python syntax and catch errors
+  steps:
+    - checkout: self
+      persistCredentials: "true"
+      fetchDepth: "0"
+      displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+    - script: |
+        CHANGED_PYTHON_FILES=($(git diff --name-only --diff-filter=ACMR origin/main HEAD -- '*.py' | sort | uniq))
+        echo "##vso[task.setvariable variable=changedPythonFiles]${CHANGED_PYTHON_FILES[@]}"
+      displayName: 🔀 Get new/modified .py files between branches
+
+    - script: |
+        echo "🖍️ Linting the following path: $(changedPythonFiles)"
+        echo "ℹ️ Execution ruff in version $(ruff --version)."
+        ruff check $(changedPythonFiles) \
+          --config pyproject.toml \
+          --unsafe-fixes \
+          --output-format azure \
+          --verbose
+      condition: ne(variables.changedPythonFiles, '')
+      displayName: 🖍️ Lint Python files with ruff
+
+- job: validate_mkdocs
+  dependsOn: build_runner
+  container:
+    image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+    endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+  variables:
+    runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+  displayName: 📖 Validate MkDocs content with `--strict` mode
+  steps:
+    - checkout: self
+      displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+    - script: |
+        mkdocs build --strict
+      displayName: 📘 Build and validate Mkdocs artifacts
+
+- job: prefect_testing
+  dependsOn: build_runner
+  timeoutInMinutes: 720
+  container:
+    image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+    endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+  variables:
+    runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+  displayName: 🧪 Testing flows in Prefect test environment
+  steps:
+    - checkout: self
+      displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+    - script: |
+        prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+      displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+
+    - task: AzureCLI@2
+      target: host
+      inputs:
+        azureSubscription: arm-sc-azure-pipelines
+        scriptType: bash
+        scriptLocation: inlineScript
+        arguments: "$(prefectrg) $(prefectnsg)"
+        inlineScript: |
+          HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+          az network nsg rule create \
+            --resource-group $1 \
+            --nsg-name $2 \
+            --name AllowAzurePipelinesHostedRunnerPr$(system.pullRequest.pullRequestId) \
+            --priority $(( RANDOM % 101 + 1100 )) \
+            --direction Inbound \
+            --access Allow \
+            --protocol '*' \
+            --source-address-prefixes $HOSTED_AGENT_IP/32 \
+            --source-port-ranges '*' \
+            --destination-address-prefixes '*' \
+            --destination-port-ranges 4200 \
+            --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PR $(system.pullRequest.pullRequestId))"
+      displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+    - script: |
+        python prefect/blocks.py
+      env:
+        PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
+        PREFECT_ACR_USER: $(prefectacruser)
+        PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+        PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
+        PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+        AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
+        GOOGLE_MAPS_API_KEY: $(GOOGLE_MAPS_API_KEY)
+        AZURE_DEVOPS_PAT: $(azure_devops_pat)
+        DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
+        ADMDW_DB2_PASSWORD: $(ADMDW_DB2_PASSWORD)
+        ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
+        TAGETIK_API_KEY: $(TAGETIK_API_KEY)
+        AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN)
+        AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN)
+        BIGQUERY_EMARSYS_AT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_AT_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_BE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_BE_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_CH_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CH_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_CZ_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CZ_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_DE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_DE_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_ES_PRIVATE_KEY: $(BIGQUERY_EMARSYS_ES_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_FR_PRIVATE_KEY: $(BIGQUERY_EMARSYS_FR_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_IT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_IT_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_LT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_LT_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_NL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_NL_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_PL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_PL_PRIVATE_KEY)
+        BIGQUERY_EMARSYS_SK_PRIVATE_KEY: $(BIGQUERY_EMARSYS_SK_PRIVATE_KEY)
+        GCS_ADOBE_ANALYTICS_PRIVATE_KEY: $(GCS_ADOBE_ANALYTICS_PRIVATE_KEY)
+        SMTP_PASSWORD_FUNNEL: $(SMTP_PASSWORD_FUNNEL)
+        ADTRIBA_S3_KEY_ID: $(ADTRIBA_S3_KEY_ID)
+        ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
+        GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
+        ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
+      timeoutInMinutes: 10
+      retryCountOnTaskFailure: 2
+      displayName: 🔑 Set credentials for Prefect Blocks
+
+    - script: |
+        prefect --no-prompt deploy -n 'test_*' --prefect-file ./prefect_test.yaml
+      env:
+        EXECUTION_ENV: "test"
+      timeoutInMinutes: 30
+      retryCountOnTaskFailure: 2
+      displayName: ⏫ Deploy integration test flows to Prefect test environment
+
+    # ! It's not possible to use a pattern syntax for the flow name in the `prefect deployment run` command.
+    # ! Therefore, we have to run the flows one by one. This is a workaround until the feature is implemented.
+    - script: |
+        declare -A commands
+        commands["test_message_broker_dlt"]="prefect deployment run 'copy-message-broker-to-snowflake/test_message_broker_dlt' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_copy_adobe_analytics_datafeeds"]="prefect deployment run 'copy-adobe-analytics-datafeeds/test_copy_adobe_analytics_datafeeds' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_copy_adobe_analytics_datafeeds_dlt"]="prefect deployment run 'copy-adobe-analytics-datafeeds-to-snowflake/test_copy_adobe_analytics_datafeeds_dlt' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_copy_adobe_analytics_datafeeds_device_class_dlt"]="prefect deployment run 'copy-adobe-analytics-datafeeds-to-snowflake/test_copy_adobe_analytics_datafeeds_device_class_dlt' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_load_tagetik_data"]="prefect deployment run 'load-tagetik-data-to-snowflake/test_load_tagetik_data' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_copy_to_blob"]="prefect deployment run 'snowflake-to-azure-blob/test_copy_to_blob' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_snowflake_to_funnel"]="prefect deployment run 'snowflake-to-funnel/test_snowflake_to_funnel' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_copy_message_broker"]="prefect deployment run 'copy-message-broker-messages/test_copy_message_broker' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_copy_bigquery_emarsys"]="prefect deployment run 'copy_bigquery_emarsys_to_snowflake/test_copy_bigquery_emarsys' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_zenloop_to_snowflake"]="prefect deployment run 'load_zenloop_data_to_snowflake/test_zenloop_to_snowflake' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        # TODO: reactivate when access to Emarsys BigQuery is (re-)established commands["test_copy_bigquery_emarsys"]="prefect deployment run 'copy_bigquery_emarsys_to_snowflake/test_copy_bigquery_emarsys' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        commands["test_snowflake_to_adtriba"]="prefect deployment run 'snowflake-to-adtriba-all/test_snowflake_to_adtriba' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 1200"
+        for name in "${!commands[@]}"; do
+          cmd="${commands[$name]}"
+          echo "ℹ️ Running '$name': $cmd"
+          output=$(eval "$cmd")
+          echo "💡 Output: $output"
+          if echo "$output" | grep -q "Flow run finished successfully in 'Completed'"; then
+            echo "##[debug]✅ Integration test for Prefect deployment '$name' successful."
+          else
+            echo "##vso[task.logissue type=error]❌ Integration test for Prefect deployment '$name' failed."
+            exit 1
+          fi
+        done
+      timeoutInMinutes: 90
+      retryCountOnTaskFailure: 1
+      displayName: 🧪 Run integration test flows in Prefect test environment
+
+    - task: AzureCLI@2
+      target: host
+      inputs:
+        azureSubscription: arm-sc-azure-pipelines
+        scriptType: bash
+        scriptLocation: inlineScript
+        arguments: "$(prefectrg) $(prefectnsg)"
+        inlineScript: |
+          az network nsg rule delete \
+            --resource-group $1 \
+            --nsg-name $2 \
+            --name AllowAzurePipelinesHostedRunnerPr$(system.pullRequest.pullRequestId)
+      condition: always()
+      displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
