@@ -11,7 +11,7 @@ pool:
   vmImage: "ubuntu-latest"
 
 variables:
-  - group: build_concurrency_lock
+  - group: lock-ci-peng-data-ingest-framework
   - group: vg-prefect-static-web-app-deployment
   - group: vg-prefect-slack-webhooks
   - group: vg-prefect-deployment
