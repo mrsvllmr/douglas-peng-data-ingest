@@ -1,10 +1,12 @@
 """Main flow to run the tagetik connector in Prefect."""
+import json
 import os
+import urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 import dlt
-import requests
 from config import Config
 from dlt.pipeline.pipeline import Pipeline
 from prefect_snowflake import SnowflakeConnector
@@ -91,10 +93,12 @@ def create_url_with_added_millisecond(
     formatted_timestamp = timestamp_with_added_millisecond.strftime(
         "%Y-%m-%dT%H:%M:%S.%fZ",
     )
-    url = (
-        url + data_source_code + "?" + "$filter = TGK_DATEUPD gt " + formatted_timestamp
-    )
+    filter_str = f"$filter=TGK_DATEUPD gt {formatted_timestamp}"
+    encoded_filter = urllib.parse.quote(filter_str, safe="=$,")
+    url = f"{url}{data_source_code}?{encoded_filter}"
+
     return url      # noqa: RET504
+
 
 
 @task(name="Get the data from the Tagetik Rest API")
@@ -143,21 +147,18 @@ def get_tagetik_data(
         )
     else:
         url = base_url + data_source_code + "()"
+    logger.info(url)
+    req = Request(url=url, headers=api_header) #noqa: S310
 
-    # currently the fact table is still stored in another workspace in tagetik, here the
-    # workspace id for the url is exchanged
-    fact_table_source_code = ["000009", "000010", "000011", "000012"]
-    if data_source_code in fact_table_source_code:
-        final_url = url.replace("006", "PBI")
-    else:
-        final_url = url
-
-    with requests.Session() as session:
-        response = session.get(final_url, headers=api_header, timeout=3600)
-        response.raise_for_status()
-        data = response.json()
-        if not data.get("value"):
-            logger.info("No new data found in the API response")
+    with urlopen(req) as response: #noqa: S310
+        if response.status != 200:  # noqa: PLR2004
+            logger.error("Request failed %s", response.status)
+            return []
+        response_bytes = response.read()
+        response_str = response_bytes.decode("utf-8")
+        data = json.loads(response_str)
+        if not data.get("value", []):
+            logger.info("No new data found in the API repsonse")
         return data.get("value", [])
 
 
@@ -165,8 +166,8 @@ def get_tagetik_data(
 def load_data_to_snowflake(
     source_data: dict,
     destination_table_name: str,
-    source_code: str,
     pipeline: Pipeline,
+    write_disposition: str,
 ) -> None:
     """Load data into a Snowflake database using the dlt library.
 
@@ -177,8 +178,8 @@ def load_data_to_snowflake(
     Args:
         source_data (dict): The data to load into Snowflake.
         destination_table_name (str): The name of the destination table in Snowflake.
-        source_code (str): The data source code, used to identify fact tables.
         pipeline (Pipeline): The dlt pipeline instance used for loading the data.
+        write_disposition (str): write disposition for the dlt pipeline
 
     Returns:
         None
@@ -187,34 +188,17 @@ def load_data_to_snowflake(
     logger = get_run_logger()
     logger.info("Data will be loaded into the %s table", destination_table_name,
 )
-    fact_table_source_code = ["000009", "000010", "000011", "000012"]
-
-    if source_code in fact_table_source_code:
-        load_info = pipeline.run(
-            data=source_data,
-            table_name="TAGETIK_FACT_TABLE",
-            write_disposition="append",
-        )
-    # This endpoint must be fully refreshed for the time being,
-    # as it does not yet contain a timestamp
-    elif source_code == "000041":
-        load_info = pipeline.run(
-            data=source_data,
-            table_name=destination_table_name,
-            write_disposition="replace",
-        )
-    else:
-        load_info = pipeline.run(
-            data=source_data,
-            table_name=destination_table_name,
-            write_disposition="append",
-        )
+    load_info = pipeline.run(
+        data=source_data,
+        table_name=destination_table_name,
+        write_disposition=write_disposition,
+    )
 
     logger.info(load_info)
 
 
 @flow
-def load_tagetik_data_to_snowflake(     # noqa: PLR0913
+def load_tagetik_data_to_snowflake(  # noqa: C901, PLR0912, PLR0913, PLR0915
     database_codes: dict,
     base_url: str,
     database_id: str,
@@ -265,58 +249,99 @@ def load_tagetik_data_to_snowflake(     # noqa: PLR0913
         target_schema = target_schema + "_TEST"
 
     try:
-        # These source codes represent the four datasets of the fact table
-        # They should all use the same latest timestamp to prevent data inconsisrencies.
-        # is not executed in debug mode
-        if not debug_mode:
-            fact_table_source_codes = {"000009", "000010", "000011", "000012"}
-            shared_fact_table_timestamp = get_latest_timestamp_from_table(
-                table_name="TAGETIK_FACT_TABLE",
-                database=target_database,
-                schema=target_schema,
-                prefect_snowflake_block=prefect_snowflake_block,
-            )
-
         pipeline = dlt.pipeline(
-            pipeline_name="tagetik_pipeline",
+            pipeline_name="tagetik_pipeline_second_test",
             destination="snowflake",
             dataset_name=target_schema,
         )
 
-        for table_name, source_code in database_codes.items():
+        for table_name, table_config in database_codes.items():
             try:
-                # this endpoint currently has no timestamp within the data
-                if debug_mode or source_code == "000041":
-                    latest_timestamp_from_table = None
-                elif source_code in fact_table_source_codes:
-                    latest_timestamp_from_table = shared_fact_table_timestamp
-                else:
-                    latest_timestamp_from_table = get_latest_timestamp_from_table(
-                        table_name=table_name,
-                        database=target_database,
-                        schema=target_schema,
-                        prefect_snowflake_block=prefect_snowflake_block,
+                if "code" in table_config:
+                    table_code = table_config["code"]
+                    write_disposition = table_config["write_disposition"]
+                    timestamp_field = table_config["timestamp_field"]
+                    logger.info(write_disposition)
+                    if timestamp_field != "None":
+                        latest_timestamp_from_table = (
+                            get_latest_timestamp_from_table(
+                                table_name=table_name,
+                                database=target_database,
+                                schema=target_schema,
+                                prefect_snowflake_block=prefect_snowflake_block,
+                            )
+                        )
+                    else:
+                        latest_timestamp_from_table = None
+
+                    tagetik_source_data = get_tagetik_data(
+                        base_url=api_url,
+                        api_header=api_header,
+                        data_source_code=table_code,
+                        latest_timestamp=latest_timestamp_from_table,
+                        debug_mode=debug_mode,
                     )
 
-                tagetik_source_data = get_tagetik_data(
-                    base_url=api_url,
-                    api_header=api_header,
-                    data_source_code=source_code,
-                    latest_timestamp=latest_timestamp_from_table,
-                    debug_mode=debug_mode,
-                )
+                    if tagetik_source_data:
+                        logger.info(
+                            "New data for %s. Loading to Snowflake.",
+                            table_name,
+                        )
+                        load_data_to_snowflake(
+                            tagetik_source_data, table_name,
+                            pipeline, write_disposition,
+                        )
+                    else:
+                        logger.info(
+                            "No new data for table %s. Skipping loading.", table_name,
+                        )
 
-                if tagetik_source_data:
-                    logger.info(
-                        "New data for %s. Loading to Snowflake.", table_name,
-                    )
-                    load_data_to_snowflake(
-                        tagetik_source_data, table_name, source_code, pipeline,
-                    )
+                elif "codes" in table_config:
+                    for datasource_obj in table_config["codes"]:
+                        table_code = datasource_obj["code"]
+                        write_disposition = datasource_obj["write_disposition"]
+                        timestamp_field = table_config["timestamp_field"]
+                        if timestamp_field != "None":
+                            latest_timestamp_from_table = (
+                                get_latest_timestamp_from_table(
+                                    table_name=table_name,
+                                    database=target_database,
+                                    schema=target_schema,
+                                    prefect_snowflake_block=prefect_snowflake_block,
+                                )
+                            )
+                        else:
+                            latest_timestamp_from_table = None
+
+                            tagetik_source_data = get_tagetik_data(
+                                base_url=api_url,
+                                api_header=api_header,
+                                data_source_code=table_code,
+                                latest_timestamp=latest_timestamp_from_table,
+                                debug_mode=debug_mode,
+                            )
+
+                            if tagetik_source_data:
+                                logger.info(
+                                    "New data for %s. Loading to Snowflake.",
+                                    table_name,
+                                )
+                                load_data_to_snowflake(
+                                    tagetik_source_data,
+                                    table_name,
+                                    pipeline,
+                                    write_disposition,
+                                )
+                            else:
+                                logger.info(
+                                    "No new data for table %s. Skipping loading.",
+                                    table_name,
+                                )
                 else:
-                    logger.info(
-                        "No new data for table %s. Skipping loading.", table_name,
-                    )
+                    logger.error("Incorrect parameter structure for table '%s': "
+                    "Neither 'code' nor 'codes' found. This table will be skipped."
+                    , table_name)
+                    continue
 
             except RuntimeError:
                 logger.exception("Error occured for table %s.", table_name)
