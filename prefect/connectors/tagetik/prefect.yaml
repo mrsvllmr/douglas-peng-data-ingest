@@ -98,7 +98,10 @@ deployments:
     entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
     parameters:
       database_codes:
-        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+        TAGETIK_PROFIT_CONTRIBUTION:
+          code: "000041"
+          timestamp_field: None
+          write_disposition: "replace"
       base_url: "https://douglas-prod.api.saastagetik.com/api-key/aih/data/v1"
       database_id: "PROD_TGK_DOUGLAS_001"
       workspace_code: "006"
@@ -122,30 +125,95 @@ deployments:
     entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
     parameters:
       database_codes:
-        ACCOUNT_DIMENSION: "000021"
-        ACCOUNT_HIERARCHY: "000018"
-        CATEGORY_DIMENSION: "000023"
-        CATEGORY_GROUPING: "000022"
-        CHANNEL_DIMENSION: "000031"
-        CHANNEL_HIERARCHY: "000027"
-        CURRENCY_DIMENSION: "000024"
-        ENTITY_DIMENSION: "000034"
-        ENTITY_HIERARCHY: "000033"
-        PERIOD_DIMENSION: "000037"
-        PRODUCT_DIMENSION: "000032"
-        PRODUCT_HIERARCHY: "000028"
-        SCENARIO_DIMENSION: "000035"
-        SCENARIO_GROUPING: "000036"
-        SCENARIO_PERIOD: "000038"
-        SEGMENT_DIMENSION: "000030"
-        SEGMENT_HIERARCHY: "000026"
-        UNIT_CENTER_DIMENSION: "000029"
-        UNIT_CENTER_HIERARCHY: "000025"
-        ACTIVE_POOL_THREAD_1: "000009"
-        ACTIVE_POOL_THREAD_2: "000010"
-        ACTIVE_POOL_THREAD_3: "000011"
-        ACTIVE_POOL_THREAD_4: "000012"
-        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+        ACCOUNT_DIMENSION:
+          code: "000021"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        ACCOUNT_HIERARCHY:
+          code: "000018"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CATEGORY_DIMENSION:
+          code: "000023"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CATEGORY_GROUPING:
+          code: "000022"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CHANNEL_DIMENSION:
+          code: "000031"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CHANNEL_HIERARCHY:
+          code: "000027"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CURRENCY_DIMENSION:
+          code: "000024"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        ENTITY_DIMENSION:
+          code: "000034"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        ENTITY_HIERARCHY:
+          code: "000033"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        PERIOD_DIMENSION:
+          code: "000037"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        PRODUCT_DIMENSION:
+          code: "000032"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        PRODUCT_HIERARCHY:
+          code: "000028"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SCENARIO_DIMENSION:
+          code: "000035"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SCENARIO_GROUPING:
+          code: "000036"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SCENARIO_PERIOD:
+          code: "000038"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SEGMENT_DIMENSION:
+          code: "000030"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SEGMENT_HIERARCHY:
+          code: "000026"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        UNIT_CENTER_DIMENSION:
+          code: "000029"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        UNIT_CENTER_HIERARCHY:
+          code: "000025"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        TAGETIK_PROFIT_CONTRIBUTION:
+          code: "000041"
+          timestamp_field: None
+          write_disposition: "replace"
+        MEC_REPORTING:
+          codes:
+            - code: "000009"
+              write_disposition: "replace"
+            - code: "000010"
+              write_disposition: "append"
+            - code: "000011"
+              write_disposition: "append"
+          timestamp_field: None
       base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
       database_id: "DEV_TGK_DOUGLAS_001"
       workspace_code: "006"
@@ -169,30 +237,95 @@ deployments:
     entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
     parameters:
       database_codes:
-        ACCOUNT_DIMENSION: "000021"
-        ACCOUNT_HIERARCHY: "000018"
-        CATEGORY_DIMENSION: "000023"
-        CATEGORY_GROUPING: "000022"
-        CHANNEL_DIMENSION: "000031"
-        CHANNEL_HIERARCHY: "000027"
-        CURRENCY_DIMENSION: "000024"
-        ENTITY_DIMENSION: "000034"
-        ENTITY_HIERARCHY: "000033"
-        PERIOD_DIMENSION: "000037"
-        PRODUCT_DIMENSION: "000032"
-        PRODUCT_HIERARCHY: "000028"
-        SCENARIO_DIMENSION: "000035"
-        SCENARIO_GROUPING: "000036"
-        SCENARIO_PERIOD: "000038"
-        SEGMENT_DIMENSION: "000030"
-        SEGMENT_HIERARCHY: "000026"
-        UNIT_CENTER_DIMENSION: "000029"
-        UNIT_CENTER_HIERARCHY: "000025"
-        ACTIVE_POOL_THREAD_1: "000009"
-        ACTIVE_POOL_THREAD_2: "000010"
-        ACTIVE_POOL_THREAD_3: "000011"
-        ACTIVE_POOL_THREAD_4: "000012"
-        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+        ACCOUNT_DIMENSION:
+          code: "000021"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        ACCOUNT_HIERARCHY:
+          code: "000018"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CATEGORY_DIMENSION:
+          code: "000023"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CATEGORY_GROUPING:
+          code: "000022"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CHANNEL_DIMENSION:
+          code: "000031"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CHANNEL_HIERARCHY:
+          code: "000027"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        CURRENCY_DIMENSION:
+          code: "000024"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        ENTITY_DIMENSION:
+          code: "000034"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        ENTITY_HIERARCHY:
+          code: "000033"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        PERIOD_DIMENSION:
+          code: "000037"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        PRODUCT_DIMENSION:
+          code: "000032"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        PRODUCT_HIERARCHY:
+          code: "000028"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SCENARIO_DIMENSION:
+          code: "000035"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SCENARIO_GROUPING:
+          code: "000036"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SCENARIO_PERIOD:
+          code: "000038"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SEGMENT_DIMENSION:
+          code: "000030"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        SEGMENT_HIERARCHY:
+          code: "000026"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        UNIT_CENTER_DIMENSION:
+          code: "000029"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        UNIT_CENTER_HIERARCHY:
+          code: "000025"
+          timestamp_field: "TGK_DATEUPD"
+          write_disposition: "append"
+        TAGETIK_PROFIT_CONTRIBUTION:
+          code: "000041"
+          timestamp_field: None
+          write_disposition: "replace"
+        MEC_REPORTING:
+          codes:
+            - code: "000009"
+              write_disposition: "replace"
+            - code: "000010"
+              write_disposition: "append"
+            - code: "000011"
+              write_disposition: "append"
+          timestamp_field: None
       base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
       database_id: "DEV_TGK_DOUGLAS_001"
       workspace_code: "006"
