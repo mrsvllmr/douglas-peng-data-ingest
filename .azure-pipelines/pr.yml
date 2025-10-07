@@ -230,6 +230,7 @@ jobs:
   variables:
     runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
   displayName: 🥁 Prepare Prefect integration test execution
+  condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
   steps:
     - checkout: self
       displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
@@ -330,6 +331,7 @@ jobs:
   variables:
     runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
   displayName: 🧪 Testing connector…
+  condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
   steps:
     - checkout: self
       fetchDepth: "0"
