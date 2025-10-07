@@ -552,6 +552,33 @@ deployments:
         tenant_id: parfumerie.pd.onl.eur.deen.prod
     schedules: *adobe_analytics_dlt_prod_schedules
 
+  # Device Class specific deployment
+  - name: copy_adobe_analytics_device_class_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Copy Adobe Analytics device class data from GCS to Snowflake
+    entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
+    parameters:
+      config:
+        env: PROD
+        dataset_name: adobe_analytics_dlt
+        process_device_class: true
+        refresh_mode: null
+        dev_mode: false
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-datahub
+          file_path: adobe_analytics/PROD
+          file_glob: AT_-_Device_Classes.zip
+          service_account_block_name: gcs-adobe-analytics-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-adobe-analytics-dlt-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
+    schedules: *adobe_analytics_dlt_prod_schedules
+
   #########################################
   #                                       #
   #     QUALITY ASSURANCE Deployments     #
@@ -974,6 +1001,33 @@ deployments:
       config:
         <<: *adobe_analytics_dlt_qa_parameters
         tenant_id: parfumerie.pd.onl.eur.deen.prod
+    schedules: *adobe_analytics_dlt_qa_schedules
+
+  # Device Class specific deployments
+  - name: copy_adobe_analytics_device_class_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Copy Adobe Analytics device class data from GCS to Snowflake
+    entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
+    parameters:
+      config:
+        env: QA
+        dataset_name: adobe_analytics_dlt
+        process_device_class: true
+        refresh_mode: null
+        dev_mode: false
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-datahub
+          file_path: adobe_analytics/PROD
+          file_glob: AT_-_Device_Classes.zip
+          service_account_block_name: gcs-adobe-analytics-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-adobe-analytics-dlt-connector-dev
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
     schedules: *adobe_analytics_dlt_qa_schedules
 
   #########################################
