@@ -1,11 +1,11 @@
-from typing import List
-from prefect_snowflake.database import SnowflakeConnection
 from geocoding import Address
+from prefect_snowflake.database import SnowflakeConnection
 
-def load_addresses(conn: SnowflakeConnection, env_info: dict[str, str]) -> List[Address]:
 
-    """
-    Loads addresses from a Snowflake database table where latitude and longitude are missing
+def load_addresses(
+    conn: SnowflakeConnection, env_info: dict[str, str]
+) -> list[Address]:
+    """Loads addresses from a Snowflake database table where latitude and longitude are missing
 
     Args:
         conn (object): The database connection object
@@ -16,6 +16,7 @@ def load_addresses(conn: SnowflakeConnection, env_info: dict[str, str]) -> List[
 
     Raises:
         Exception: If there is an error executing the query
+
     """
     database = env_info["database"]
     schema = env_info["schema"]
@@ -32,4 +33,7 @@ def load_addresses(conn: SnowflakeConnection, env_info: dict[str, str]) -> List[
     except Exception as e:
         raise Exception("Failed to execute query") from e
 
-    return [Address(country_nr=row[0], company_nr=row[1], store_nr=row[2], infos=row[3]) for row in rows]
+    return [
+        Address(country_nr=row[0], company_nr=row[1], store_nr=row[2], infos=row[3])
+        for row in rows
+    ]

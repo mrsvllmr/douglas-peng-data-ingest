@@ -11,8 +11,8 @@ from prefect import flow, get_run_logger, task
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(SCRIPT_DIR))
 
-from adobe_analytics.config import Config
-from adobe_analytics.loader import AdobeAnalyticsFeedLoader
+from adobe_analytics_gen1.config import Config
+from adobe_analytics_gen1.loader import AdobeAnalyticsFeedLoader
 
 
 @flow(retries=1, retry_delay_seconds=300)

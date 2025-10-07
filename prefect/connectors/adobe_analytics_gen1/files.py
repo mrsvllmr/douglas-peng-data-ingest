@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
-from adobe_analytics.config import Config
+from adobe_analytics_gen1.config import Config
 from azure.storage.blob import BlobServiceClient
 from azure.core.exceptions import ResourceNotFoundError
 
@@ -119,10 +119,7 @@ class ManifestFile(AdobeAnalyticsFeedFile):
         self.logger.debug(f"{repr(self)} has been created.")
 
     def __repr__(self) -> str:
-        return (
-            f"Manifest('File name: {self.file_name}', "
-            f"'Feed date: {self.feed_date}')"
-        )
+        return f"Manifest('File name: {self.file_name}', 'Feed date: {self.feed_date}')"
 
     @staticmethod
     def get_manifest_filename(feed_name: str, feed_date: date) -> str:
@@ -537,9 +534,10 @@ class SupportingFile(AdobeAnalyticsFeedFile):
         if not self.file_name == "column_headers.tsv":
             temp_file_path = f"{self.file_path.parent}/{self.file_path.stem}-tmp{self.file_path.suffix}"
 
-            with open(self.file_path, "rt", encoding="ISO-8859-1") as datafile, open(
-                temp_file_path, "wt"
-            ) as temp_file:
+            with (
+                open(self.file_path, "rt", encoding="ISO-8859-1") as datafile,
+                open(temp_file_path, "wt") as temp_file,
+            ):
                 temp_file.write(self.column_headers + "\n")
 
                 for line in datafile:

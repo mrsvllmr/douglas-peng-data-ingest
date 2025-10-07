@@ -18,34 +18,6 @@ dev = [
     "prefect-sqlalchemy==0.5.2",
     "prefect-gcp[bigquery]==0.6.6",
 ]
-prefect = [
-    "azure-identity==1.16.0",
-    "azure-storage-blob~=12.23",
-    "dbt-core==1.8.9",
-    "dbt-snowflake==1.8.4",
-    "dlt[snowflake,filesystem,sql-database, parquet]~=1.12.3",
-    "ibm-db-sa>=0.3.7",
-    "ibm-db~=3.2.3",
-    "slack-sdk~=3.33",
-    "snowflake-connector-python>=2.0.0",
-    "tabulate~=0.9.0",
-    "toml~=0.10.2",
-    "typing-extensions~=4.12.2",
-    "paramiko~=3.5.0",
-    "pandas~=2.2.0",
-    "pydantic==2.11.2",
-    "prefect==3.3.7",
-    "prefect-shell==0.3.1",
-    "prefect-dbt[snowflake]==0.6.2",
-    "prefect-docker==0.6.2",
-    "prefect-sqlalchemy==0.5.2",
-    "sqlalchemy-bigquery[bqstorage]>=1.14.0",
-    "pyarrow>=17.0.0",
-    "prefect-gcp[bigquery]==0.6.6",
-    "psutil==7.0.0",
-    "boto3==1.38.10",
-    "gcsfs>=2025.5.1",
-]
 azure-pipelines = [
     "ruff==0.11.5",
     "yamllint==1.35",
@@ -56,7 +28,89 @@ azure-pipelines = [
     "prefect-docker==0.6.2",
     "prefect-sqlalchemy==0.5.2",
     "prefect-gcp[bigquery]==0.6.6",
+    "gitpython==3.1.45",
 ]
+
+###############################
+#                             #
+#     Connector specific      #
+#      dependency groups      #
+#                             #
+###############################
+
+message_broker_dlt = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "prefect-gcp[bigquery]==0.6.6",
+    "dlt[snowflake,filesystem]~=1.12.3",
+    "gcsfs>=2025.5.1",
+]
+message_broker_gen1 = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "tabulate==0.9.0",
+]
+adobe_analytics_dlt = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "dlt[snowflake,filesystem]~=1.12.3",
+    "prefect-gcp==0.6.6",
+    "pyarrow==21.0.0",
+    "pandas==2.2.0",
+    "gcsfs>=2025.5.1",
+]
+bigquery_emarsys = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "dlt[snowflake]~=1.12.3",
+    "prefect-gcp==0.6.6",
+    "sqlalchemy-bigquery[bqstorage]==1.14.0",
+    "numpy>=1.26.0",
+]
+adobe_analytics_gen1 = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "azure-storage-blob~=12.23",
+    "tabulate==0.9.0",
+]
+tagetik = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "dlt[snowflake]~=1.12.3",
+]
+zenloop = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "dlt[snowflake]~=1.12.3",
+]
+funnel = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "pandas==2.2.0"]
+adtriba = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "pandas==2.2.0",
+    "pyarrow>=17.0.0",
+]
+adjust = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "snowflake-connector-python[pandas]==3.17.4",
+]
+azure_blob = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "azure-storage-blob~=12.23",
+    "pandas==2.2.0",
+]
+db2 = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "prefect-sqlalchemy==0.5.2",
+    "dlt[snowflake]~=1.12.3",
+    "ibm-db-sa>=0.3.7",
+    "ibm-db~=3.2.3",
+]
+ftp = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "paramiko~=3.5.0"]
+geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5"]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.

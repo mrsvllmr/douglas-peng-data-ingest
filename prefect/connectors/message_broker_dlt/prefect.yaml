@@ -1,0 +1,208 @@
+#########################################
+#                                       #
+#        MESSAGE BROKER MESSAGES        #
+#           (powered by dlt)            #
+#                                       #
+#########################################
+
+name: Dbt
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x ./prefect/get_env.sh
+        ./prefect/get_env.sh
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: prefectacr.azurecr.io/datahub-peng-dif-message-broker-dlt
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/message_broker_dlt/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: message_broker_dlt
+        CONNECTOR_NAME: message_broker_dlt
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/message_broker_dlt/
+
+definitions:
+  work_pools:
+    base_pool: &base_pool
+      name: docker
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+        volume: "{{ get-dlt-dir.stdout }}"
+
+    production_work_pool: &production_work_pool
+      <<: *base_pool
+      work_queue_name: production
+
+    qa_work_pool: &qa_work_pool
+      <<: *base_pool
+      work_queue_name: quality-assurance
+
+    integration_test_work_pool: &integration_test_work_pool
+      <<: *base_pool
+      work_queue_name: fastlane
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+deployments:
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: message_broker_dlt_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topics into Snowflake
+    entrypoint: prefect/connectors/message_broker_dlt/main.py:copy_message_broker_to_snowflake
+    parameters:
+      config:
+        dataset_name: message_broker_dlt
+        env: PROD
+        messages_types:
+          - Profiles
+          - Cards
+          - Customers
+          - Cancellations
+          - SmcInteractions
+          - SmcCampaigns
+          - PurchaseMappings
+          - Aggregations
+          - TestResults
+          - Members
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-crm-snowflake-integration-prd
+          initial_value: "2025-09-01T00:00:00.00-00:00"
+          service_account_block_name: gcs-message-broker-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-message-broker-dlt-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
+    schedules:
+      - cron: "30 1 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: message_broker_dlt_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topics into Snowflake
+    entrypoint: prefect/connectors/message_broker_dlt/main.py:copy_message_broker_to_snowflake
+    parameters:
+      config:
+        dataset_name: message_broker_dlt
+        env: QA
+        messages_types:
+          - Profiles
+          - Cards
+          - Customers
+          - Cancellations
+          - SmcInteractions
+          - SmcCampaigns
+          - PurchaseMappings
+          - Aggregations
+          - TestResults
+          - Members
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-crm-snowflake-integration-prd
+          initial_value: "2025-09-01T00:00:00.00-00:00"
+          service_account_block_name: gcs-message-broker-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-message-broker-dlt-connector-dev
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append
+    schedules:
+      - cron: "0 22 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_message_broker_dlt
+    <<: *standard_config
+    work_pool: *integration_test_work_pool
+    description: Ingest messages from Message Broker topics into Snowflake
+    entrypoint: prefect/connectors/message_broker_dlt/main.py:copy_message_broker_to_snowflake
+    parameters:
+      config:
+        dataset_name: message_broker_dlt
+        env: DEV
+        dev_mode: true
+        integration_test_mode: true
+        messages_types:
+          - Profiles
+          - Cards
+          - Customers
+          - Cancellations
+          - SmcInteractions
+          - SmcCampaigns
+          - PurchaseMappings
+          - Aggregations
+          - TestResults
+          - Members
+        gcs_config:
+          bucket_name: bkt-dgl-p-assets-crm-snowflake-integration-prd
+          initial_value: "2025-09-01T00:00:00.00-00:00"
+          end_value: "2025-09-01T00:10:00.00-00:00"
+          service_account_block_name: gcs-message-broker-connector-prd
+        snowflake_config:
+          snowflake_block_name: snowflake-message-broker-dlt-connector-dev
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+          write_disposition: append

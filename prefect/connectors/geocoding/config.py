@@ -1,8 +1,8 @@
-from prefect_snowflake.database import SnowflakeConnector, SnowflakeConnection
+from prefect_snowflake.database import SnowflakeConnection, SnowflakeConnector
+
 
 def get_snowflake_connection(environment: str) -> SnowflakeConnection:
-    """
-    Establishes a connection to a Snowflake database
+    """Establishes a connection to a Snowflake database
 
     Args:
         environment (str): The environment name, either "DM_DATASHARING_QA", "DM_DATASHARING_PRD", or "DEVELOPMENT"
@@ -12,6 +12,7 @@ def get_snowflake_connection(environment: str) -> SnowflakeConnection:
 
     Raises:
         ValueError: If the provided environment is not supported
+
     """
     if environment == "DM_DATASHARING_QA":
         connector_block_name = "snowflake-connector-dbt-qa"

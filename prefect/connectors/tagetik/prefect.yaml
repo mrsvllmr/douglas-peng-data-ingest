@@ -1,0 +1,198 @@
+########################
+#                      #
+#        Tagetik       #
+#   (powered by dlt)   #
+#                      #
+########################
+
+name: Dbt
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x ./prefect/get_env.sh
+        ./prefect/get_env.sh
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: prefectacr.azurecr.io/datahub-peng-dif-tagetik
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/tagetik/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: tagetik
+        CONNECTOR_NAME: tagetik
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/tagetik/
+
+definitions:
+  work_pools:
+    base_pool: &base_pool
+      name: docker
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+        volume: "{{ get-dlt-dir.stdout }}"
+
+    production_work_pool: &production_work_pool
+      <<: *base_pool
+      work_queue_name: production
+
+    qa_work_pool: &qa_work_pool
+      <<: *base_pool
+      work_queue_name: quality-assurance
+
+    integration_test_work_pool: &integration_test_work_pool
+      <<: *base_pool
+      work_queue_name: fastlane
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+deployments:
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: tagetik_to_snowflake_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Copy Tagetik data to Snowflake
+    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    parameters:
+      database_codes:
+        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+      base_url: "https://douglas-prod.api.saastagetik.com/api-key/aih/data/v1"
+      database_id: "PROD_TGK_DOUGLAS_001"
+      workspace_code: "006"
+      target_database: "stg_prd"
+      prefect_snowflake_block: "snowflake-tagetik-connector-prd"
+      debug_mode: False
+    schedules:
+      - cron: "0 12 * * *"
+        timezone: "Europe/Berlin"
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: tagetik_to_snowflake_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Copy Tagetik data to Snowflake
+    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    parameters:
+      database_codes:
+        ACCOUNT_DIMENSION: "000021"
+        ACCOUNT_HIERARCHY: "000018"
+        CATEGORY_DIMENSION: "000023"
+        CATEGORY_GROUPING: "000022"
+        CHANNEL_DIMENSION: "000031"
+        CHANNEL_HIERARCHY: "000027"
+        CURRENCY_DIMENSION: "000024"
+        ENTITY_DIMENSION: "000034"
+        ENTITY_HIERARCHY: "000033"
+        PERIOD_DIMENSION: "000037"
+        PRODUCT_DIMENSION: "000032"
+        PRODUCT_HIERARCHY: "000028"
+        SCENARIO_DIMENSION: "000035"
+        SCENARIO_GROUPING: "000036"
+        SCENARIO_PERIOD: "000038"
+        SEGMENT_DIMENSION: "000030"
+        SEGMENT_HIERARCHY: "000026"
+        UNIT_CENTER_DIMENSION: "000029"
+        UNIT_CENTER_HIERARCHY: "000025"
+        ACTIVE_POOL_THREAD_1: "000009"
+        ACTIVE_POOL_THREAD_2: "000010"
+        ACTIVE_POOL_THREAD_3: "000011"
+        ACTIVE_POOL_THREAD_4: "000012"
+        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+      base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
+      database_id: "DEV_TGK_DOUGLAS_001"
+      workspace_code: "006"
+      target_database: "stg_dev"
+      prefect_snowflake_block: "snowflake-tagetik-connector-dev"
+      debug_mode: False
+    schedules:
+      - cron: "0 12 * * *"
+        timezone: "Europe/Berlin"
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_tagetik
+    <<: *standard_config
+    work_pool: *integration_test_work_pool
+    description: Integration test deployment of Tagetik data feeds extraction
+    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    parameters:
+      database_codes:
+        ACCOUNT_DIMENSION: "000021"
+        ACCOUNT_HIERARCHY: "000018"
+        CATEGORY_DIMENSION: "000023"
+        CATEGORY_GROUPING: "000022"
+        CHANNEL_DIMENSION: "000031"
+        CHANNEL_HIERARCHY: "000027"
+        CURRENCY_DIMENSION: "000024"
+        ENTITY_DIMENSION: "000034"
+        ENTITY_HIERARCHY: "000033"
+        PERIOD_DIMENSION: "000037"
+        PRODUCT_DIMENSION: "000032"
+        PRODUCT_HIERARCHY: "000028"
+        SCENARIO_DIMENSION: "000035"
+        SCENARIO_GROUPING: "000036"
+        SCENARIO_PERIOD: "000038"
+        SEGMENT_DIMENSION: "000030"
+        SEGMENT_HIERARCHY: "000026"
+        UNIT_CENTER_DIMENSION: "000029"
+        UNIT_CENTER_HIERARCHY: "000025"
+        ACTIVE_POOL_THREAD_1: "000009"
+        ACTIVE_POOL_THREAD_2: "000010"
+        ACTIVE_POOL_THREAD_3: "000011"
+        ACTIVE_POOL_THREAD_4: "000012"
+        TAGETIK_PROFIT_CONTRIBUTION: "000041"
+      base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
+      database_id: "DEV_TGK_DOUGLAS_001"
+      workspace_code: "006"
+      target_database: "stg_dev"
+      prefect_snowflake_block: "snowflake-tagetik-connector-dev"
+      debug_mode: True

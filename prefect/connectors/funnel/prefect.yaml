@@ -1,0 +1,127 @@
+########################
+#                      #
+#        Funnel        #
+#                      #
+########################
+
+name: Dbt
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x ./prefect/get_env.sh
+        ./prefect/get_env.sh
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: prefectacr.azurecr.io/datahub-peng-dif-funnel
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/funnel/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: funnel
+        CONNECTOR_NAME: funnel
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/funnel/
+
+definitions:
+  work_pools:
+    base_pool: &base_pool
+      name: docker
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+
+    production_work_pool: &production_work_pool
+      <<: *base_pool
+      work_queue_name: production
+
+    qa_work_pool: &qa_work_pool
+      <<: *base_pool
+      work_queue_name: quality-assurance
+
+    integration_test_work_pool: &integration_test_work_pool
+      <<: *base_pool
+      work_queue_name: fastlane
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  schedules:
+    snfl_funnel_schedules: &snfl_funnel_schedules
+      - cron: 0 1 * * 3
+        timezone: Europe/Berlin
+        active: true
+
+deployments:
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: snowflake_to_funnel_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Copy SEO Cost data from Snowflake to funnel
+    entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
+    parameters:
+      prefect_snowflake_block: snowflake-send-costs-to-funnel-prd
+      debug_mode: 0
+    schedules: *snfl_funnel_schedules
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: snowflake_to_funnel_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Copy SEO Cost data from Snowflake to funnel
+    entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
+    parameters:
+      prefect_snowflake_block: snowflake-send-costs-to-funnel-prd
+      debug_mode: 1
+    schedules: *snfl_funnel_schedules
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_funnel
+    <<: *standard_config
+    work_pool: *integration_test_work_pool
+    description: Integration test deployment of Snowlake to Funnel data extraction
+    entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
+    parameters:
+      prefect_snowflake_block: snowflake-send-costs-to-funnel-prd
+      debug_mode: 1

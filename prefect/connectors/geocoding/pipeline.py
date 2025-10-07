@@ -1,18 +1,20 @@
-from prefect import flow
-from data_load import load_addresses
-from geocoding import process_addresses
-from data_save import save_geocoding_results
 from config import get_snowflake_connection
+from data_load import load_addresses
+from data_save import save_geocoding_results
+from geocoding import process_addresses
+
+from prefect import flow
+
 
 def resolve_environment(environment: str) -> dict:
-    """
-    Resolves the database, schema, and table based on the environment
+    """Resolves the database, schema, and table based on the environment
 
     Args:
         environment (str): The environment name, either "DM_DATASHARING_QA" or "DM_DATASHARING_PRD"
 
     Returns:
         dict: A dictionary containing the database, schema, and table names
+
     """
     if environment == "DM_DATASHARING_QA":
         return {
@@ -20,25 +22,24 @@ def resolve_environment(environment: str) -> dict:
             "schema": "ORGANIZATION",
             "table": "DIM_STORE_GEO_COORDINATES",
         }
-    elif environment == "DM_DATASHARING_PRD":
+    if environment == "DM_DATASHARING_PRD":
         return {
             "database": "DM_DATASHARING_PRD",
             "schema": "ORGANIZATION",
             "table": "DIM_STORE_GEO_COORDINATES",
         }
-    elif environment == "DEVELOPMENT":
+    if environment == "DEVELOPMENT":
         return {
             "database": "DEVELOPMENT",
             "schema": "DBT_SCINAR",
             "table": "DIM_STORE_GEO_COORDINATES",
         }
-    else:
-        raise ValueError(f"Unsupported environment: {environment}")
+    raise ValueError(f"Unsupported environment: {environment}")
+
 
 @flow
 def geocoding_pipeline(environment: str, custom_env_info=None):
-    """
-    Executes the geocoding pipeline.
+    """Executes the geocoding pipeline.
 
     Args:
         environment (str): The environment name (ignored if custom_env_info is provided)
@@ -46,6 +47,7 @@ def geocoding_pipeline(environment: str, custom_env_info=None):
 
     Returns:
         None
+
     """
     # Use custom environment info if provided, otherwise resolve from environment
     env_info = custom_env_info or resolve_environment(environment)

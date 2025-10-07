@@ -1,10 +1,11 @@
 import requests
+
 from prefect import task
+
 
 @task(retries=3, retry_delay_seconds=10)
 def fetch_geocoding_data(address: str, api_key: str) -> dict:
-    """
-    Fetches geocoding data for a given address using the Google Maps API.
+    """Fetches geocoding data for a given address using the Google Maps API.
 
     Args:
         address (str): The address for which geocoding data is to be fetched.
@@ -12,17 +13,17 @@ def fetch_geocoding_data(address: str, api_key: str) -> dict:
 
     Returns:
         dict: A dictionary containing latitude and longitude, or error details in case of failure.
+
     """
     url = f"https://maps.googleapis.com/maps/api/geocode/json?address={address}&key={api_key}"
-    
+
     try:
         response = requests.get(url, timeout=20)
         response.raise_for_status()
         data = response.json()
-        if "results" in data and data["results"]:
+        if data.get("results"):
             location = data["results"][0]["geometry"]["location"]
             return {"lat": location["lat"], "lng": location["lng"]}
-        else:
-            return {"error": "no_results"}
+        return {"error": "no_results"}
     except requests.exceptions.RequestException as e:
         return {"error": "request_failed", "details": str(e)}

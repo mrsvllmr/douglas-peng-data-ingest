@@ -1,10 +1,11 @@
-from typing import List
-from prefect_snowflake.database import SnowflakeConnection
 from geocoding import Address
+from prefect_snowflake.database import SnowflakeConnection
 
-def save_geocoding_results(conn: SnowflakeConnection, results: List[Address], env_info: dict[str, str]) -> None:
-    """
-    Saves geocoding results back to a Snowflake database
+
+def save_geocoding_results(
+    conn: SnowflakeConnection, results: list[Address], env_info: dict[str, str]
+) -> None:
+    """Saves geocoding results back to a Snowflake database
 
     Args:
         conn (object): The database connection object
@@ -13,6 +14,7 @@ def save_geocoding_results(conn: SnowflakeConnection, results: List[Address], en
 
     Raises:
         Exception: If there is an error executing the query
+
     """
     database = env_info["database"]
     schema = env_info["schema"]

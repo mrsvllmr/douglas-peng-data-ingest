@@ -1,10 +1,9 @@
-import logging
 from dataclasses import dataclass
-from typing import List
-from api import fetch_geocoding_data
-from prefect.blocks.system import Secret
-from prefect import get_run_logger
 
+from api import fetch_geocoding_data
+
+from prefect import get_run_logger
+from prefect.blocks.system import Secret
 
 
 @dataclass
@@ -22,17 +21,16 @@ class GeocodingResult:
     lat: float
     lng: float
 
-def process_addresses(addresses: List[Address]) -> List[GeocodingResult]:
-    """
-    Processes a list of addresses by fetching geocoding data for each
+def process_addresses(addresses: list[Address]) -> list[GeocodingResult]:
+    """Processes a list of addresses by fetching geocoding data for each
 
     Args:
         addresses (list of Address): A list of Address objects
 
     Returns:
         list of GeocodingResult: A list of GeocodingResult objects, including latitude and longitude
-    """
 
+    """
     # Load the API key
     s = Secret.load("google-maps-api-key")
     API_KEY = s.get()
@@ -56,7 +54,7 @@ def process_addresses(addresses: List[Address]) -> List[GeocodingResult]:
             company_nr=address.company_nr,
             store_nr=address.store_nr,
             lat=geo_data["lat"],
-            lng=geo_data["lng"]
+            lng=geo_data["lng"],
         ))
-    
+
     return results

@@ -1,0 +1,375 @@
+#########################################
+#                                       #
+#        MESSAGE BROKER MESSAGES        #
+#           (powered by dlt)            #
+#                                       #
+#########################################
+
+name: Dbt
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x ./prefect/get_env.sh
+        ./prefect/get_env.sh
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: prefectacr.azurecr.io/datahub-peng-dif-message-broker-gen1
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/message_broker_gen1/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: message_broker_gen1
+        CONNECTOR_NAME: message_broker_gen1
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/message_broker_gen1/
+
+definitions:
+  work_pools:
+    base_pool: &base_pool
+      name: docker
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+
+    production_work_pool: &production_work_pool
+      <<: *base_pool
+      work_queue_name: production
+
+    qa_work_pool: &qa_work_pool
+      <<: *base_pool
+      work_queue_name: quality-assurance
+
+    integration_test_work_pool: &integration_test_work_pool
+      <<: *base_pool
+      work_queue_name: fastlane
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  parameters:
+    message_broker_qa_parameters: &message_broker_qa_parameters
+      storage_integration: GCS_STORAGE_INTEGRATION
+      external_stage: EXTERNAL_STAGE__MESSAGE_BROKER
+      file_format: FILE_FORMAT__MESSAGE_BROKER
+      gcs_bucket_name: gcs://bkt-dgl-p-assets-crm-snowflake-integration-prd/
+      prefect_snowflake_block: snowflake-message-broker-connector-dev
+      is_integration_test: false
+      copy_into_options:
+        MATCH_BY_COLUMN_NAME: "CASE_INSENSITIVE"
+        ON_ERROR: "ABORT_STATEMENT"
+        LOAD_UNCERTAIN_FILES: "FALSE"
+        RETURN_FAILED_ONLY: "FALSE"
+        PURGE: "FALSE"
+        FORCE: "FALSE"
+    message_broker_prod_parameters: &message_broker_prod_parameters
+      storage_integration: GCS_STORAGE_INTEGRATION
+      external_stage: EXTERNAL_STAGE__MESSAGE_BROKER
+      file_format: FILE_FORMAT__MESSAGE_BROKER
+      gcs_bucket_name: gcs://bkt-dgl-p-assets-crm-snowflake-integration-prd/
+      prefect_snowflake_block: snowflake-message-broker-connector-prd
+      is_integration_test: false
+      copy_into_options:
+        MATCH_BY_COLUMN_NAME: "CASE_INSENSITIVE"
+        ON_ERROR: "ABORT_STATEMENT"
+        LOAD_UNCERTAIN_FILES: "FALSE"
+        RETURN_FAILED_ONLY: "FALSE"
+        PURGE: "FALSE"
+        FORCE: "FALSE"
+
+  schedules:
+    message_broker_qa_schedules: &message_broker_qa_schedules
+      - cron: "0 16 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+    message_broker_prod_schedules: &message_broker_prod_schedules
+      - cron: "0 2 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
+deployments:
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: message_broker_smcinteractions_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'SmcInteractions' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: SMCINTERACTIONS
+      message_path: SmcInteractions
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_smccampaigns_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'SmcCampaigns' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: SMCCAMPAIGNS
+      message_path: SmcCampaigns
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_transaction_personalization_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'PurchaseMappings' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: TRANSACTION_PERSONALIZATION
+      message_path: PurchaseMappings
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_profiles_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'Profiles' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: PROFILES
+      message_path: Profiles
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_customers_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'Customers' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: CUSTOMERS
+      message_path: Customers
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_cards_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'Cards' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: CARDS
+      message_path: Cards
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_cancellations_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'Cancellations' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: CANCELLATIONS
+      message_path: Cancellations
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_aggregations_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'Aggregations' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: AGGREGATIONS
+      message_path: Aggregations
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_testresults_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'TestResults' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: TESTRESULTS
+      message_path: TestResults
+    schedules: *message_broker_prod_schedules
+
+  - name: message_broker_members_prd
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Ingest messages from Message Broker topic 'Members' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_prod_parameters
+      table_name: MEMBERS
+      message_path: Members
+    schedules: *message_broker_prod_schedules
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: message_broker_smcinteractions_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'SmcInteractions' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: SMCINTERACTIONS
+      message_path: SmcInteractions
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_smccampaigns_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'SmcCampaigns' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: SMCCAMPAIGNS
+      message_path: SmcCampaigns
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_transaction_personalization_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'PurchaseMappings' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: TRANSACTION_PERSONALIZATION
+      message_path: PurchaseMappings
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_profiles_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'Profiles' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: PROFILES
+      message_path: Profiles
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_customers_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'Customers' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: CUSTOMERS
+      message_path: Customers
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_cards_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'Cards' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: CARDS
+      message_path: Cards
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_cancellations_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'Cancellations' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: CANCELLATIONS
+      message_path: Cancellations
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_aggregations_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'Aggregations' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: AGGREGATIONS
+      message_path: Aggregations
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_testresults_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'TestResults' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: TESTRESULTS
+      message_path: TestResults
+    schedules: *message_broker_qa_schedules
+
+  - name: message_broker_members_qa
+    <<: *standard_config
+    work_pool: *qa_work_pool
+    description: Ingest messages from Message Broker topic 'Members' into Snowflake
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      <<: *message_broker_qa_parameters
+      table_name: MEMBERS
+      message_path: Members
+    schedules: *message_broker_qa_schedules
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_message_broker_gen1
+    <<: *standard_config
+    work_pool: *integration_test_work_pool
+    description: Integration test deployment of message broker data extraction
+    entrypoint: prefect/connectors/message_broker_gen1/main.py:copy_message_broker_messages
+    parameters:
+      table_name: INTEGRATION_TEST__MESSAGE_BROKER__CARDS
+      message_path: Cards
+      storage_integration: GCS_STORAGE_INTEGRATION
+      external_stage: EXTERNAL_STAGE__MESSAGE_BROKER
+      file_format: FILE_FORMAT__MESSAGE_BROKER
+      gcs_bucket_name: gcs://bkt-dgl-p-assets-crm-snowflake-integration-prd/
+      prefect_snowflake_block: snowflake-message-broker-connector-dev
+      is_integration_test: true
+      copy_into_options:
+        MATCH_BY_COLUMN_NAME: "CASE_INSENSITIVE"
+        ON_ERROR: "ABORT_STATEMENT"
+        LOAD_UNCERTAIN_FILES: "FALSE"
+        RETURN_FAILED_ONLY: "FALSE"
+        PURGE: "FALSE"
+        FORCE: "FALSE"

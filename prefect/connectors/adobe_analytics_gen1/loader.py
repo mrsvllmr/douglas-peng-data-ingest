@@ -6,8 +6,8 @@ from datetime import date
 from pathlib import Path
 from typing import List, NamedTuple, Tuple
 
-from adobe_analytics.config import Config
-from adobe_analytics.files import DataFile, ManifestFile, SupportingFile
+from adobe_analytics_gen1.config import Config
+from adobe_analytics_gen1.files import DataFile, ManifestFile, SupportingFile
 from prefect_snowflake import SnowflakeConnector
 from snowflake.connector.cursor import SnowflakeCursor
 from tabulate import tabulate
@@ -140,7 +140,7 @@ class AdobeAnalyticsFeedLoader:
 
         with SnowflakeConnector.load(self._config.prefect_snowflake_block) as conn:
             conn.execute(
-                (f"CREATE SCHEMA IF NOT EXISTS " f"{conn.database}.{conn.schema_};")
+                (f"CREATE SCHEMA IF NOT EXISTS {conn.database}.{conn.schema_};")
             )
             conn.execute((f"USE {conn.database}.{conn.schema_};"))
         self.logger.info(f"Created Snowflake schema{conn.schema_}.")
@@ -262,10 +262,7 @@ class AdobeAnalyticsFeedLoader:
 
         with SnowflakeConnector.load(self._config.prefect_snowflake_block) as conn:
             conn.execute(
-                (
-                    f'CREATE TABLE IF NOT EXISTS "{file.table_name}" '
-                    f"(\n{columns_sql}\n);"
-                )
+                (f'CREATE TABLE IF NOT EXISTS "{file.table_name}" (\n{columns_sql}\n);')
             )
         self.logger.info(f"Successfully created Snowflake table {file.table_name}.")
 
@@ -305,7 +302,7 @@ class AdobeAnalyticsFeedLoader:
             sql_cmd = f"""
                 COPY INTO {snfl_connector.database}.{snfl_connector.schema_}.{table_name}
                 FROM @{self._config.internal_stage_name}
-                FILES = ({', '.join(file_names)})
+                FILES = ({", ".join(file_names)})
                 FILE_FORMAT = (FORMAT_NAME = '{self._config.file_format_name}')
                 MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
                 ON_ERROR = ABORT_STATEMENT
@@ -439,7 +436,7 @@ class AdobeAnalyticsFeedLoader:
             Snowflake query.
         """
         table_data = [result_row._asdict() for result_row in result_object]
-        self.logger.info(f'\n{tabulate(table_data, headers="keys", tablefmt="pretty")}')
+        self.logger.info(f"\n{tabulate(table_data, headers='keys', tablefmt='pretty')}")
 
     def _save_result_object_as_artifact(self):
         """Saves Snowflake query result from COPY INTO execution as Prefect artifact.
