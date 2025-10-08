@@ -117,13 +117,16 @@ definitions:
       debug_mode: False
 
 deployments:
+  # ! Deployments have to be named with suffix _qa, _prd, or _prod or
+  # ! prefixed with test_ to pass validation!
+
   #########################################
   #                                       #
   #        PRODUCTION Deployments         #
   #                                       #
   #########################################
 
-  - name: copy_solr_metrics_variants_to_p1
+  - name: copy_solr_metrics_variants_to_p1_prod
     <<: *standard_config
     work_pool: *production_work_pool
     description: Copy Solr Order Metrics data from Snowflake to Blobstorage
@@ -138,7 +141,7 @@ deployments:
         timezone: "Europe/Berlin"
         active: true
 
-  - name: copy_solr_metrics_masters_to_p1
+  - name: copy_solr_metrics_masters_to_p1_prod
     <<: *standard_config
     work_pool: *production_work_pool
     description: Copy Solr Order Metrics data from Snowflake to Blobstorage
@@ -159,7 +162,7 @@ deployments:
   #                                       #
   #########################################
 
-  - name: copy_solr_metrics_variants_to_s1
+  - name: copy_solr_metrics_variants_to_s1_qa
     <<: *standard_config
     work_pool: *qa_work_pool
     description: Copy Solr Order Metrics data from Snowflake to Blobstorage
@@ -174,7 +177,7 @@ deployments:
         timezone: "Europe/Berlin"
         active: true
 
-  - name: copy_solr_metrics_masters_to_s1
+  - name: copy_solr_metrics_masters_to_s1_qa
     <<: *standard_config
     work_pool: *qa_work_pool
     description: Copy Solr Order Metrics data from Snowflake to Blobstorage

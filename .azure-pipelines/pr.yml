@@ -197,6 +197,35 @@ stages:
           mkdocs build --strict
         displayName: 📘 Build and validate Mkdocs artifacts
 
+  - job: validate_prefect_deployments
+    dependsOn: build_runner
+    container:
+      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    variables:
+      runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+    displayName: 📇 Validate Prefect deployment naming conventions
+    steps:
+      - checkout: self
+        persistCredentials: "true"
+        fetchDepth: "0"
+        displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+      - script: |
+          CHANGED_PREFECT_FILES=($(git diff --name-only --diff-filter=ACMR origin/main HEAD -- '**/prefect.yaml' | sort | uniq))
+          echo "##vso[task.setvariable variable=changedPrefectFiles]${CHANGED_PREFECT_FILES[@]}"
+        displayName: 🔀 Get new/modified prefect.yaml files between branches
+
+      - script: |
+          if [ -n "$(changedPrefectFiles)" ]; then
+            echo "🔍 Checking deployment names in the following files: $(changedPrefectFiles)"
+            python .azure-pipelines/scripts/validate_prefect_deployment_names.py $(changedPrefectFiles)
+          else
+            echo "ℹ️ No prefect.yaml files were modified in this PR."
+          fi
+        condition: ne(variables.changedPrefectFiles, '')
+        displayName: 📇 Validate Prefect deployment names
+
   - job: connector_changes
     dependsOn: build_runner
     container:

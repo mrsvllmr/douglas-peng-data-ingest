@@ -128,6 +128,9 @@ definitions:
         active: true
 
 deployments:
+  # ! Deployments have to be named with suffix _qa, _prd, or _prod or
+  # ! prefixed with test_ to pass validation!
+
   #########################################
   #                                       #
   #        PRODUCTION Deployments         #
