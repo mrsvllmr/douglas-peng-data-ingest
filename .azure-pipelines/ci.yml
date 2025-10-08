@@ -41,7 +41,7 @@ stages:
           - task: Docker@2
             inputs:
               containerRegistry: prefectacr-docker-registry-sc-azure-pipelines
-              repository: datahub-peng-devops-runner
+              repository: datahub-peng-dif-devops-runner
               command: "buildAndPush"
               buildContext: .
               Dockerfile: .azure-pipelines/config/Dockerfile
@@ -53,7 +53,7 @@ stages:
       - job: connector_changes
         dependsOn: build_runner
         container:
-          image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+          image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
           endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
         displayName: 🔍 Detect connector changes
         steps:
@@ -74,7 +74,7 @@ stages:
           - build_runner
           - connector_changes
         container:
-          image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+          image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
           endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
         displayName: 🥁 Prepare Prefect integration test execution
         condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
@@ -173,7 +173,7 @@ stages:
         strategy:
           matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         container:
-          image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+          image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
           endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
         displayName: 🚀 Deploy Prefect connector to QA environment…
         condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
@@ -240,7 +240,7 @@ stages:
       # - job: publish_mkdocs
       #   dependsOn: build_runner
       #   container:
-      #     image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+      #     image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
       #     endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
       #   displayName: 📖 Publish MkDocs content to Azure Static Web App (QA)
       #   steps:

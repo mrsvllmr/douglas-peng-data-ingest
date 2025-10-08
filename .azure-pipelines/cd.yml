@@ -69,7 +69,7 @@ stages:
 
     - job: prefect_deploy
       container:
-        image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
         endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
       displayName: 🚀 Deploying Flows to Prefect PROD environment
       steps:
@@ -169,7 +169,7 @@ stages:
     # TODO: Enable again once Prefect only MkDocs site is ready to be published
     # - job: publish_mkdocs
     #   container:
-    #     image: prefectacr.azurecr.io/datahub-peng-devops-runner:main
+    #     image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
     #     endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     #   displayName: 📖 Publish MkDocs content to Azure Static Web App (PROD)
     #   steps:

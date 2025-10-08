@@ -75,7 +75,7 @@ stages:
       - task: Docker@2
         inputs:
           containerRegistry: prefectacr-docker-registry-sc-azure-pipelines
-          repository: datahub-peng-devops-runner
+          repository: datahub-peng-dif-devops-runner
           command: "buildAndPush"
           buildContext: .
           Dockerfile: .azure-pipelines/config/Dockerfile
@@ -129,7 +129,7 @@ stages:
   - job: yamllint
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
@@ -154,7 +154,7 @@ stages:
   - job: ruff
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
@@ -184,7 +184,7 @@ stages:
   - job: validate_mkdocs
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
@@ -200,7 +200,7 @@ stages:
   - job: validate_prefect_deployments
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
@@ -229,7 +229,7 @@ stages:
   - job: connector_changes
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
@@ -257,7 +257,7 @@ stages:
       - build_runner
       - connector_changes
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
@@ -358,7 +358,7 @@ stages:
     strategy:
       matrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
     container:
-      image: prefectacr.azurecr.io/datahub-peng-devops-runner:$(runnerTag)
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
       endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
     variables:
       runnerTag: $[ stageDependencies.prepare_and_check.build_runner.outputs['set_tag.runnerTag'] ]
