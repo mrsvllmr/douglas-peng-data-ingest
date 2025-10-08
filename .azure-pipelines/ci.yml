@@ -63,7 +63,7 @@ stages:
             displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
 
           - script: |
-              MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py)
+              MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^)
               MATRIX_ESCAPED=$(echo "$MATRIX" | jq -c . | sed 's/"/\"/g')
               echo "##vso[task.setvariable variable=connectorMatrix;isOutput=true]$MATRIX_ESCAPED"
             name: set_matrix

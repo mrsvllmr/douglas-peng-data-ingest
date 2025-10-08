@@ -2,6 +2,7 @@
 
 """Detect changes in prefect/connectors and generate a matrix for CI pipeline."""
 
+import argparse
 import json
 import logging
 import sys
@@ -16,7 +17,12 @@ def get_changed_files(base_branch: str = "origin/main") -> list[str]:
     """Get a list of files changed between HEAD and the base branch.
 
     Args:
-        base_branch: The base branch to compare against (default: origin/main)
+        base_branch: The base branch to compare against.
+            - `origin/main` to compare the current branch with the main branch
+                (useful in PRs)
+            - `HEAD^` to compare with the previous commit
+                (useful in CI after merge)
+            - Default: `origin/main`
 
     Returns:
         List of changed file paths
@@ -106,10 +112,21 @@ def main() -> dict:
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
 
+    # Parse command-line arguments
+    parser = argparse.ArgumentParser(
+        description="Detect connector changes for CI pipeline",
+    )
+    parser.add_argument(
+        "--base-branch",
+        default="origin/main",
+        help="Base branch to compare against (e.g., 'origin/main' or 'HEAD^')",
+    )
+    args = parser.parse_args()
+
     logger.info("Starting detection of connector changes")
 
-    # Get changed files between HEAD and origin/main
-    changed_files = get_changed_files()
+    # Get changed files between HEAD and the base branch
+    changed_files = get_changed_files(args.base_branch)
 
     # Filter for changes in prefect/connectors subdirectories
     connector_changes = filter_connector_changes(changed_files)

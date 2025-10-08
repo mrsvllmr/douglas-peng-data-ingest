@@ -242,7 +242,7 @@ stages:
 
       - script: |
           # Run the script and save the output to a variable
-          MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py)
+          MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py --base-branch origin/main)
 
           # Escape special characters and convert to a single line
           MATRIX_ESCAPED=$(echo "$MATRIX" | jq -c . | sed 's/"/\"/g')
