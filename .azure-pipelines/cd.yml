@@ -22,7 +22,7 @@ parameters:
 - name: git_tag
   displayName: Git Tag
   type: string
-  default: Please set a git tag for this deployment.
+  default: Please set a Git tag for this deployment.
 
 - name: release_name
   displayName: Release Name
@@ -30,7 +30,7 @@ parameters:
   default: Please set a release name for this deployment.
 
 stages:
-- stage: pre_deployment_checks
+- stage: pre_deployment_tasks
   displayName: 🧐 Pre-Deployment checks
   jobs:
     - job: tag_release
@@ -47,34 +47,47 @@ stages:
             git push origin ${{ parameters.git_tag }}
           displayName: 🏷️ Tag and push release with version number "${{ parameters.git_tag }}"
 
-- stage: deployment
-  dependsOn: pre_deployment_checks
-  displayName: 🚀 Release to Production environment
-  jobs:
-    - job: wait_for_deployment_approval
-      pool: server
-      displayName: ⌛ Wait for approval for Production deployment
-      timeoutInMinutes: 1440
-      steps:
-        - task: ManualValidation@1
-          inputs:
-            notifyUsers: |
-              [DataHub]\Production-Deployment-Approvers
-            approvers: |
-              [DataHub]\Production-Deployment-Approvers
-            instructions: Please review Production deployment – Release $(Build.BuildNumber)
-            onTimeout: 'reject'
-          timeoutInMinutes: 1440
-          displayName: 📧 Notify approvers of release candidate
-
-    - job: prefect_deploy
+    - job: list_connectors
       container:
         image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-        endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
-      displayName: 🚀 Deploying Flows to Prefect PROD environment
+        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+      dependsOn: tag_release
+      displayName: 📋 List all connectors with prefect.yaml
       steps:
         - checkout: self
+          persistCredentials: true
+          fetchDepth: 0
+          fetchTags: true
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+        - script: |
+            git checkout tags/${{ parameters.git_tag }}
+          displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+
+        - script: |
+            MATRIX=$(python .azure-pipelines/scripts/list_connector_prefect_files.py)
+
+            # Escape special characters and convert to a single line
+            MATRIX_ESCAPED=$(echo "$MATRIX" | jq -c . | sed 's/"/\"/g')
+
+            echo "##vso[task.setvariable variable=connectorMatrix;isOutput=true]$MATRIX_ESCAPED"
+          name: set_matrix
+          displayName: 🔠 Generate matrix of all connector prefect.yaml files
+
+    - job: prefect_blocks
+      container:
+        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
+        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+      dependsOn: tag_release
+      displayName: 🔑 Set credentials for Prefect Blocks
+      steps:
+        - checkout: self
+          fetchTags: true
+          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+        - script: |
+            git checkout tags/${{ parameters.git_tag }}
+          displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
 
         - script: |
             prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
@@ -143,8 +156,172 @@ stages:
           retryCountOnTaskFailure: 2
           displayName: 🔑 Set credentials for Prefect Blocks
 
+        - task: AzureCLI@2
+          target: host
+          inputs:
+            azureSubscription: arm-sc-azure-pipelines
+            scriptType: bash
+            scriptLocation: inlineScript
+            arguments: "$(prefectrg) $(prefectnsg)"
+            inlineScript: |
+              az network nsg rule delete \
+                --resource-group $1 \
+                --nsg-name $2 \
+                --name AllowAzurePipelinesHostedRunnerPROD$(git rev-parse --short=3 HEAD)
+          condition: always()
+          displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
+
+- stage: testing_connectors
+  displayName: 🕵️‍♂️ Testing Prefect connectors
+  dependsOn: pre_deployment_tasks
+  jobs:
+  - job: prefect_testing
+    timeoutInMinutes: 720
+    strategy:
+      matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+    container:
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
+      endpoint: prefectacr-docker-registry-sc-azure-pipelines
+    displayName: 🧪 Testing connector…
+    condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+    steps:
+      - checkout: self
+        fetchTags: true
+        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+      - script: |
+          git checkout tags/${{ parameters.git_tag }}
+        displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg) $(prefectnsg)"
+          inlineScript: |
+            HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+            az network nsg rule create \
+              --resource-group $1 \
+              --nsg-name $2 \
+              --name AllowAzurePipelinesHostedRunner-$(System.JobId) \
+              --priority $(( RANDOM % 501 + 1100 )) \
+              --direction Inbound \
+              --access Allow \
+              --protocol '*' \
+              --source-address-prefixes $HOSTED_AGENT_IP/32 \
+              --source-port-ranges '*' \
+              --destination-address-prefixes '*' \
+              --destination-port-ranges 4200 \
+              --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment ($(System.JobId))"
+        displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+      - script: |
+          prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+          prefect config set PREFECT_API_DEFAULT_LIMIT=500
+        displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+
+      - script: |
+            echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
+            prefect --no-prompt deploy -n 'test_*' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
+        env:
+          EXECUTION_ENV: "test"
+        timeoutInMinutes: 15
+        retryCountOnTaskFailure: 1
+        displayName: ⏫ Deploy integration test flows to Prefect test environment
+
+      - script: |
+          echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"
+          python .azure-pipelines/scripts/run_deployments.py --deployment "test_$(connector_name)"
+        timeoutInMinutes: 30
+        retryCountOnTaskFailure: 1
+        displayName: 🧪 Run integration test flows in Prefect test environment
+
+      - task: AzureCLI@2
+        target: host
+        inputs:
+          azureSubscription: arm-sc-azure-pipelines
+          scriptType: bash
+          scriptLocation: inlineScript
+          arguments: "$(prefectrg) $(prefectnsg)"
+          inlineScript: |
+            az network nsg rule delete \
+              --resource-group $1 \
+              --nsg-name $2 \
+              --name AllowAzurePipelinesHostedRunner-$(System.JobId)
+        condition: always()
+        displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
+
+- stage: deployment
+  dependsOn: testing_connectors
+  displayName: 🚀 Release to Production environment
+  jobs:
+    - job: wait_for_deployment_approval
+      pool: server
+      displayName: ⌛ Wait for approval for Production deployment
+      timeoutInMinutes: 1440
+      steps:
+        - task: ManualValidation@1
+          inputs:
+            notifyUsers: |
+              [DataHub]\Production-Deployment-Approvers
+            approvers: |
+              [DataHub]\Production-Deployment-Approvers
+            instructions: Please review Production deployment – Release $(Build.BuildNumber)
+            onTimeout: 'reject'
+          timeoutInMinutes: 1440
+          displayName: 📧 Notify approvers of release candidate
+
+    - job: prefect_deploy
+      container:
+        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
+        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+      strategy:
+        matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+      displayName: 🚀 Deploying Flows to Prefect PROD environment
+      condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+      steps:
+        - checkout: self
+          fetchTags: true
+          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
         - script: |
-            prefect --no-prompt deploy --all --prefect-file ./prefect_prod.yaml
+            git checkout tags/${{ parameters.git_tag }}
+          displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+
+        - script: |
+            prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+          displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+
+        - task: AzureCLI@2
+          target: host
+          inputs:
+            azureSubscription: arm-sc-azure-pipelines
+            scriptType: bash
+            scriptLocation: inlineScript
+            arguments: "$(prefectrg) $(prefectnsg)"
+            inlineScript: |
+              HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
+              az network nsg rule create \
+                --resource-group $1 \
+                --nsg-name $2 \
+                --name AllowAzurePipelinesHostedRunnerPROD$(git rev-parse --short=3 HEAD) \
+                --priority $(( RANDOM % 101 + 1100 )) \
+                --direction Inbound \
+                --access Allow \
+                --protocol '*' \
+                --source-address-prefixes $HOSTED_AGENT_IP/32 \
+                --source-port-ranges '*' \
+                --destination-address-prefixes '*' \
+                --destination-port-ranges 4200 \
+                --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PROD $(git rev-parse --short=3 HEAD))"
+          displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
+
+        - script: |
+            echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
+            prefect --no-prompt deploy -n '*_prod' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
+            prefect --no-prompt deploy -n '*_prd' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
           env:
             EXECUTION_ENV: "prod"
           timeoutInMinutes: 30
@@ -170,7 +347,7 @@ stages:
     # - job: publish_mkdocs
     #   container:
     #     image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-    #     endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    #     endpoint: prefectacr-docker-registry-sc-azure-pipelines
     #   displayName: 📖 Publish MkDocs content to Azure Static Web App (PROD)
     #   steps:
     #     - checkout: self
