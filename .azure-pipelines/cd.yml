@@ -281,7 +281,7 @@ stages:
       strategy:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
       displayName: 🚀 Deploying Flows to Prefect PROD environment
-      condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+      condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
       dependsOn: wait_for_deployment_approval
       steps:
         - checkout: self
