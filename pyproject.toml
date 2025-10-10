@@ -101,14 +101,6 @@ azure_blob = [
     "azure-storage-blob~=12.23",
     "pandas==2.2.0",
 ]
-db2 = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
-    "prefect-sqlalchemy==0.5.2",
-    "dlt[snowflake]~=1.12.3",
-    "ibm-db-sa>=0.3.7",
-    "ibm-db~=3.2.3",
-]
 geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5"]
 
 [tool.ruff]

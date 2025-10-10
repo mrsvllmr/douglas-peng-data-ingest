@@ -10,7 +10,6 @@ from prefect_docker import DockerRegistryCredentials
 from prefect_gcp import GcpCredentials
 from prefect_snowflake.credentials import SnowflakeCredentials
 from prefect_snowflake.database import SnowflakeConnector
-from prefect_sqlalchemy import ConnectionComponents, SqlAlchemyConnector
 from pydantic import SecretStr
 
 from prefect.blocks.system import Secret
@@ -404,49 +403,6 @@ GcpCredentials(
     name="gcs-adobe-analytics-connector-prd",
     overwrite=True,
 )
-
-################################################
-#                                              #
-#          SNOWFLAKE DB2 Connector             #
-#                                              #
-################################################
-
-snowflake_db2_connector_dev = SnowflakeConnector(
-    database="STG_DEV",
-    warehouse="LOADER_DEV",
-    schema_="DWH",
-    credentials=snowflake_credentials_prefect_loader_dev,
-)
-
-snowflake_db2_connector_dev.save(name="snowflake-db2-connector-dev", overwrite=True)
-
-snowflake_db2_connector_prd = SnowflakeConnector(
-    database="STG_PRD",
-    warehouse="LOADER_PRD",
-    schema_="DWH",
-    credentials=snowflake_credentials_prefect_loader_prd,
-)
-
-snowflake_db2_connector_prd.save(name="snowflake-db2-connector-prd", overwrite=True)
-
-################################################
-#                                              #
-#                    DB2                       #
-#                                              #
-################################################
-
-db2_connector = SqlAlchemyConnector(
-    connection_info=ConnectionComponents(
-        driver="ibm_db_sa",
-        username="admdw",
-        password=SecretStr(os.environ.get("ADMDW_DB2_PASSWORD")),
-        host="172.16.103.59",
-        port=50000,
-        database="DWP",
-    ),
-)
-
-db2_connector.save(name="db2-connector", overwrite=True)
 
 ################################################
 #                                              #

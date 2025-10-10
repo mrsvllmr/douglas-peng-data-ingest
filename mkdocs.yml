@@ -33,7 +33,6 @@ nav:
       - Documentation: devops/mkdocs.md
   - Integrations:
       - Adobe Analytics: integrations/adobe_analytics.md
-      - DB2: integrations/db2.md
   - Other Concepts:
       - Standard Integration Pattern: other/sip.md
   - Legacy:
