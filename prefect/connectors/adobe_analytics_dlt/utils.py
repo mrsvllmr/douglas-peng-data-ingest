@@ -122,6 +122,7 @@ def process_tsv_file(
     )
     convert_options = pv.ConvertOptions(
         column_types=pyarrow_schema,
+        strings_can_be_null=True,
     )
 
     with pv.open_csv(
@@ -168,13 +169,13 @@ def process_column_headers_file(
         dict: Dictionary representing a transposed row with metadata
 
     """
-    df = pd.read_csv(
+    column_headers_df = pd.read_csv(
         io.TextIOWrapper(tsv_file, encoding="ISO-8859-1"),
         sep="\t",
         header=None,
     )
 
-    df_transposed = df.transpose().reset_index()
+    df_transposed = column_headers_df.transpose().reset_index()
     df_transposed.columns = ["id", "column_name"]
 
     df_transposed["file_name"] = file_obj["file_name"]
