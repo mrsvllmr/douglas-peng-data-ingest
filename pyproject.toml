@@ -109,7 +109,6 @@ db2 = [
     "ibm-db-sa>=0.3.7",
     "ibm-db~=3.2.3",
 ]
-ftp = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "paramiko~=3.5.0"]
 geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5"]
 
 [tool.ruff]

@@ -34,7 +34,6 @@ nav:
   - Integrations:
       - Adobe Analytics: integrations/adobe_analytics.md
       - DB2: integrations/db2.md
-      - FTP: integrations/ftp.md
   - Other Concepts:
       - Standard Integration Pattern: other/sip.md
   - Legacy:

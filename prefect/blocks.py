@@ -511,31 +511,6 @@ snowflake_zenloop_connector_prd.save(
 
 ################################################
 #                                              #
-#          SNOWFLAKE FTP Connector             #
-#                                              #
-################################################
-
-snowflake_ftp_connector_dev = SnowflakeConnector(
-    database="STG_DEV",
-    warehouse="LOADER_DEV",
-    schema_="NICC",
-    credentials=snowflake_credentials_prefect_loader_dev,
-)
-
-snowflake_ftp_connector_dev.save(name="snowflake-ftp-connector-dev", overwrite=True)
-
-
-snowflake_ftp_connector_prd = SnowflakeConnector(
-    database="STG_PRD",
-    warehouse="LOADER_PRD",
-    schema_="NICC",
-    credentials=snowflake_credentials_prefect_loader_prd,
-)
-
-snowflake_ftp_connector_prd.save(name="snowflake-ftp-connector-prd", overwrite=True)
-
-################################################
-#                                              #
 #   SEO Cost Data to Funnel Export Credentials #
 #                                              #
 ################################################
@@ -661,17 +636,6 @@ azure_snowflake_export_s1_sas_token.save(
     name="azure-snowflake-export-s1-sas-token",
     overwrite=True,
 )
-
-ftp_server_passwort_it = Secret(
-    value=SecretStr(os.environ.get("FTP_SERVER_PASSWORT_IT")),
-)
-ftp_server_passwort_it.save(name="ftp-server-passwort-it", overwrite=True)
-
-ftp_server_passwort_es = Secret(
-    value=SecretStr(os.environ.get("FTP_SERVER_PASSWORT_ES")),
-)
-ftp_server_passwort_es.save(name="ftp-server-passwort-es", overwrite=True)
-
 
 tagetik_api_key = Secret(value=SecretStr(os.environ.get("TAGETIK_API_KEY_DEV")))
 
