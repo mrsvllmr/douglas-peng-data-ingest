@@ -144,13 +144,12 @@ def get_zenloop_data(  # noqa: PLR0913
 
     """
     logger = get_run_logger()
-    page = 1
+    params = {"page": 1}
     max_retries = 3
-
-    while True:
-        params = {
-            "page": 1,
-        }
+    if debug_mode:
+        total_pages = 1
+        logger.info("Debug mode is ON. Only loading first page of data.")
+    else:
         if latest_timestamp:
             params.update(
                 {
@@ -162,6 +161,25 @@ def get_zenloop_data(  # noqa: PLR0913
         else:
             params["date_shortcut"] = "all_time"
 
+        try:
+            response = requests.get(
+                f"{base_url}/{survey_id}/answers",
+                headers=api_header,
+                params=params,
+                timeout=260,
+            )
+            response.raise_for_status()
+            data = response.json()
+            total_pages = data.get("meta", {}).get("total_pages")
+            logger.info("Total Pages %s", total_pages)
+        except requests.exceptions.RequestException:
+            logger.exception(
+                "Initial API request for total pages failed for survey %s", survey_id,
+            )
+            return
+
+    for page in range(1, total_pages + 1):
+        params["page"] = page
         attempt = 0
 
         while attempt <= max_retries:
@@ -209,12 +227,7 @@ def get_zenloop_data(  # noqa: PLR0913
         records = [{**dict(answer), **additional_info} for answer in answers]
         yield records
 
-        total_pages = 1 if debug_mode else data.get("meta", {}).get("total_pages", page)
         logger.info("Page %s of %s processed", page, total_pages)
-
-        if page >= total_pages:
-            break
-        page += 1
 
 
 @task
