@@ -73,7 +73,24 @@ def filter_connector_changes(changed_files: list[str]) -> dict[str, list[str]]:
                     logger.info("Found changes in connector: %s", connector_name)
                 connector_changes[connector_name].append(file)
 
-    logger.info("Found changes in %d connectors", len(connector_changes))
+    # Filter out connectors that have been completely deleted
+    connectors_to_remove = []
+    for connector_name in connector_changes:
+        connector_path = Path(connector_base_path) / connector_name
+        if not connector_path.exists():
+            logger.info(
+                "Connector '%s' has been deleted, excluding from matrix",
+                connector_name,
+            )
+            connectors_to_remove.append(connector_name)
+
+    for connector_name in connectors_to_remove:
+        del connector_changes[connector_name]
+
+    logger.info(
+        "Found changes in %d connectors (after filtering deleted)",
+        len(connector_changes),
+    )
     return connector_changes
 
 
