@@ -31,7 +31,7 @@ parameters:
 
 stages:
 - stage: pre_deployment_tasks
-  displayName: 🧐 Pre-Deployment checks
+  displayName: ☑️ Pre-Deployment tasks
   jobs:
     - job: tag_release
       displayName: 🏷️ Tag and push release with version number "${{ parameters.git_tag }}"
@@ -253,7 +253,9 @@ stages:
         displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
 
 - stage: deployment
-  dependsOn: testing_connectors
+  dependsOn:
+    - pre_deployment_tasks
+    - testing_connectors
   displayName: 🚀 Release to Production environment
   jobs:
     - job: wait_for_deployment_approval
@@ -280,6 +282,7 @@ stages:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
       displayName: 🚀 Deploying Flows to Prefect PROD environment
       condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+      dependsOn: wait_for_deployment_approval
       steps:
         - checkout: self
           fetchTags: true
