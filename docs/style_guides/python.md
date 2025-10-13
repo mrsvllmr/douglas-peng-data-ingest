@@ -4,7 +4,7 @@
 
 This guide outlines the formatting and linting standards enforced automatically through our CI checks using [**:simple-ruff: Ruff**](https://docs.astral.sh/ruff/) in **Azure Pipelines**.
 
-To maintain clean, consistent, and idiomatic **:simple-python: Python** code across the [`Dbt`](https://dev.azure.com/dglecom/DataHub/_git/Dbt) codebase using automated [**linting** (`ruff check`)](https://docs.astral.sh/ruff/linter/) and [**formatting** (`ruff format`)](https://docs.astral.sh/ruff/formatter/).
+To maintain clean, consistent, and idiomatic **:simple-python: Python** code across the [`PENG-data-ingest-framework`](https://dglecom@dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework) codebase using automated [**linting** (`ruff check`)](https://docs.astral.sh/ruff/linter/) and [**formatting** (`ruff format`)](https://docs.astral.sh/ruff/formatter/).
 
 **Ruff** enforces rules from a variety of Python style tools, including:
 
@@ -50,11 +50,11 @@ ruff check . --fix
 
 ## ☑️ Code Style Requirements
 
-Here are the **key style rules** to follow—all are enforced via continuous integration (CI) in [**:material-microsoft-azure-devops: Azure Pipelines**](../devops/ci_cd.md). If any rule violation is detected, the build will **fail**.
+Here are the **key style rules** to follow — all are checked via pull request checks (pr) in [**:material-microsoft-azure-devops: Azure Pipelines**](../devops/pr_checks.md). If any rule violation is detected, the pipeline will **fail**.
 
 !!! tip "`ruff` Results Visible in Azure Pipelines Output"
 
-    🔍 **Reminder**: You can view Ruff check results directly in the [**:material-microsoft-azure-devops: Azure Pipelines**](../devops/ci_cd.md) build output – check the logs of step `ruff` if your build fails due to linting issues.
+    🔍 **Reminder**: You can view Ruff check results directly in the [**:material-microsoft-azure-devops: Azure Pipelines**](../devops/pr_checks.md) output – check the logs of step `ruff` if your pipeline run fails due to linting issues.
 
     <figure markdown>
     ![Azure DevOps Ruff CI Check](./assets/ado_ruff.png){ width="700px" }

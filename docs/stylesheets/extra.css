@@ -1,8 +1,263 @@
-[data-md-color-scheme="douglas"] {
-    --md-primary-fg-color: #C3EAE4;
-    --md-primary-fg-color--light: #C3EAE4;
-    --md-primary-fg-color--dark: #C3EAE4;
-    --md-primary-bg-color: #000000;
-    --md-primary-bg-color--light: #000000;
-    --md-typeset-a-color: #73c1b5;
-}
+/* ============================================
+   Data Ingest Framework - Custom Styling
+   Theme: Teal/Green (Data Flow inspired)
+   Distinct from dbt (Indigo) and RBAC (Orange)
+   ============================================ */
+
+   :root {
+    /* Douglas Corporate Colors */
+    --douglas-black: #000000;
+    --douglas-white: #FFFFFF;
+    
+    /* Data Ingest Primary Colors - Teal/Green Theme */
+    --ingest-primary: #009688;        /* Material Teal 500 */
+    --ingest-secondary: #26A69A;      /* Teal 400 - lighter */
+    --ingest-dark: #00695C;           /* Teal 800 - darker */
+    --ingest-light: #4DB6AC;          /* Teal 300 - lightest */
+    
+    /* Accent colors - Green tones */
+    --ingest-accent: #66BB6A;         /* Material Green 400 */
+    --ingest-accent-light: #81C784;   /* Green 300 */
+    --ingest-accent-dark: #388E3C;    /* Green 700 */
+  }
+  
+  /* ============================================
+     LIGHT MODE Styling
+     ============================================ */
+  
+  [data-md-color-scheme="default"] {
+    /* Primary Teal/Green gradient */
+    --md-primary-fg-color: var(--ingest-primary);
+    --md-primary-fg-color--light: var(--ingest-secondary);
+    --md-primary-fg-color--dark: var(--ingest-dark);
+    
+    /* Green accent for links and buttons */
+    --md-accent-fg-color: var(--ingest-accent);
+    --md-accent-fg-color--transparent: rgba(102, 187, 106, 0.1);
+    
+    /* Code blocks - subtle green tint */
+    --md-code-bg-color: rgba(0, 150, 136, 0.05);
+    --md-code-fg-color: var(--ingest-dark);
+  }
+  
+  /* Light mode: Teal-to-Green gradient header (UNIQUE to Ingest) */
+  [data-md-color-scheme="default"] .md-header {
+    background: linear-gradient(120deg, 
+      var(--ingest-primary) 0%, 
+      var(--ingest-secondary) 50%, 
+      var(--ingest-accent) 100%
+    );
+    box-shadow: 0 2px 8px rgba(0, 150, 136, 0.2);
+  }
+  
+  /* Light mode: Teal navigation tabs */
+  [data-md-color-scheme="default"] .md-tabs {
+    background-color: rgba(0, 150, 136, 0.85);
+  }
+  
+  /* Light mode: Custom admonition with teal/green */
+  [data-md-color-scheme="default"] .md-typeset .admonition.info,
+  [data-md-color-scheme="default"] .md-typeset details.info {
+    border-color: var(--ingest-primary);
+  }
+  
+  [data-md-color-scheme="default"] .md-typeset .info > .admonition-title,
+  [data-md-color-scheme="default"] .md-typeset .info > summary {
+    background-color: rgba(0, 150, 136, 0.1);
+  }
+  
+  /* Light mode: Success/tip admonitions in green */
+  [data-md-color-scheme="default"] .md-typeset .admonition.success,
+  [data-md-color-scheme="default"] .md-typeset .admonition.tip {
+    border-color: var(--ingest-accent);
+  }
+  
+  /* ============================================
+     DARK MODE Styling
+     ============================================ */
+  
+  [data-md-color-scheme="slate"] {
+    /* Dark Teal primary */
+    --md-primary-fg-color: #004D40;        /* MUCH darker than dbt's indigo */
+    --md-primary-fg-color--light: var(--ingest-dark);
+    --md-primary-fg-color--dark: #00251A;
+    
+    /* Bright green accent for visibility */
+    --md-accent-fg-color: var(--ingest-accent-light);
+    --md-accent-fg-color--transparent: rgba(129, 199, 132, 0.1);
+    
+    /* Code blocks */
+    --md-code-bg-color: rgba(0, 77, 64, 0.15);
+    --md-code-fg-color: var(--ingest-light);
+  }
+  
+  /* Dark mode: Deep Teal-to-Green gradient (DISTINCT from dbt's blue) */
+  [data-md-color-scheme="slate"] .md-header {
+    background: linear-gradient(120deg, 
+      #004D40 0%,           /* Very dark teal */
+      #00695C 50%,          /* Dark teal */
+      #388E3C 100%          /* Dark green */
+    );
+    box-shadow: 0 2px 12px rgba(0, 150, 136, 0.3);
+  }
+  
+  /* Dark mode: Navigation tabs darker */
+  [data-md-color-scheme="slate"] .md-tabs {
+    background-color: rgba(0, 77, 64, 0.9);
+  }
+  
+  /* Dark mode: Enhanced link visibility with green */
+  [data-md-color-scheme="slate"] .md-typeset a {
+    color: var(--ingest-accent-light);
+  }
+  
+  [data-md-color-scheme="slate"] .md-typeset a:hover {
+    color: var(--ingest-light);
+  }
+  
+  /* Dark mode: Admonitions with teal/green borders */
+  [data-md-color-scheme="slate"] .md-typeset .admonition.info,
+  [data-md-color-scheme="slate"] .md-typeset details.info {
+    border-color: var(--ingest-secondary);
+  }
+  
+  [data-md-color-scheme="slate"] .md-typeset .info > .admonition-title,
+  [data-md-color-scheme="slate"] .md-typeset .info > summary {
+    background-color: rgba(0, 105, 92, 0.2);
+  }
+  
+  /* ============================================
+     Common Styles (Both Modes)
+     ============================================ */
+  
+  /* Navigation active link - green underline */
+  .md-tabs__link--active {
+    border-bottom: 3px solid var(--ingest-accent);
+  }
+  
+  /* Buttons - Teal/Green styling */
+  .md-button {
+    border-radius: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .md-button--primary {
+    background: linear-gradient(135deg, var(--ingest-primary), var(--ingest-accent));
+    border: none;
+  }
+  
+  .md-button--primary:hover {
+    background: linear-gradient(135deg, var(--ingest-secondary), var(--ingest-accent-light));
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 150, 136, 0.4);
+  }
+  
+  /* Code blocks - green left border */
+  .md-typeset pre > code {
+    border-left: 4px solid var(--ingest-accent);
+  }
+  
+  /* Inline code - subtle green background */
+  .md-typeset code {
+    background-color: rgba(0, 150, 136, 0.08);
+    color: var(--ingest-dark);
+  }
+  
+  [data-md-color-scheme="slate"] .md-typeset code {
+    background-color: rgba(0, 150, 136, 0.15);
+    color: var(--ingest-light);
+  }
+  
+  /* Table styling - teal accents */
+  .md-typeset table:not([class]) thead {
+    background: linear-gradient(90deg, 
+      rgba(0, 150, 136, 0.1) 0%, 
+      rgba(102, 187, 106, 0.1) 100%
+    );
+  }
+  
+  .md-typeset table:not([class]) tbody tr:hover {
+    background-color: rgba(0, 150, 136, 0.05);
+  }
+  
+  /* Search box - teal focus */
+  .md-search__input:focus {
+    border-color: var(--ingest-accent);
+    box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.2);
+  }
+  
+  /* Search results hover */
+  [data-md-color-scheme="default"] .md-search-result__article--document:hover {
+    background-color: rgba(0, 150, 136, 0.08);
+  }
+  
+  [data-md-color-scheme="slate"] .md-search-result__article--document:hover {
+    background-color: rgba(129, 199, 132, 0.12);
+  }
+  
+  /* Footer - matching header gradient */
+  .md-footer {
+    background: linear-gradient(120deg, 
+      var(--ingest-dark) 0%, 
+      var(--ingest-primary) 100%
+    );
+  }
+  
+  /* ============================================
+     Repository-Specific Branding
+     ============================================ */
+  
+  /* Custom badge for Prefect flows - Teal */
+  .md-typeset .prefect-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    background: linear-gradient(135deg, var(--ingest-primary), var(--ingest-secondary));
+    color: white;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: 700;
+    margin-left: 8px;
+    box-shadow: 0 2px 4px rgba(0, 150, 136, 0.3);
+  }
+  
+  /* Custom badge for dlt pipelines - Green */
+  .md-typeset .dlt-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    background: linear-gradient(135deg, var(--ingest-accent-dark), var(--ingest-accent));
+    color: white;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: 700;
+    margin-left: 8px;
+    box-shadow: 0 2px 4px rgba(56, 142, 60, 0.3);
+  }
+  
+  /* Scrollbar theming (Webkit browsers) */
+  ::-webkit-scrollbar-thumb {
+    background: var(--ingest-secondary);
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--ingest-primary);
+  }
+  
+  /* Mermaid diagram theming */
+  .mermaid {
+    background-color: transparent;
+  }
+  
+  [data-md-color-scheme="slate"] .mermaid text {
+    fill: var(--ingest-light) !important;
+  }
+  
+  /* Warning/danger admonitions keep their orange/red, but with teal accents */
+  [data-md-color-scheme="default"] .md-typeset .admonition.warning {
+    border-left: 4px solid #ff9800;
+  }
+  
+  [data-md-color-scheme="default"] .md-typeset .admonition.danger {
+    border-left: 4px solid #f44336;
+  }
+  

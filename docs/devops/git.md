@@ -1,239 +1,505 @@
-# :material-git: Git branching & release workflow
+# :material-git: Git Workflow – Trunk-Based Development
 
-This guide outlines the :material-git: **Git workflow** in our development team for the **Azure DevOps** :material-microsoft-azure-devops: repository [`Dbt`](https://dev.azure.com/dglecom/DataHub/_git/Dbt).
+This guide outlines the **:material-git: Git workflow** for our Data Ingest Framework repository, following **trunk-based development** principles with **feature flag-driven releases**.
 
-It aims to ensure a clear and structured approach to development, integration, and deployment, with multiple layers of review and testing to maintain the quality and stability of our data pipelines in production. This workflow leverages long-living branches, feature branches, and regular integration with our CI/CD tool Azure Pipelines.
+This workflow ensures rapid integration, continuous testing, and controlled production rollouts through Prefect deployment configurations and feature flags, eliminating the need for long-lived release branches.
 
 ## 💪 Motivation
 
-Our **:material-git: Git workflow** is quite specific to the needs of our project and team, so the decisions made may require some explanation to external third parties and new team members.
+Our Data Ingest Framework has adopted **trunk-based development** to maximize development velocity and minimize integration complexity.
 
-It is desired that there is an **environment for quality assurance** for development efforts and new features. This is not unusual so far, but individual features in this environment sometimes have a different maturity.
+Unlike traditional Git workflows with multiple long-lived branches (`qa`, `prod`, release branches), trunk-based development emphasizes:
 
-For example, think of major adjustments to core dbt models whose effects are to be tested integratively in a **production-like environment** with *almost* realistic data - sometimes even by direct business stakeholders outside our team. Other, smaller features may have much shorter dwell times in quality assurance.
+### Continuous Integration
 
-As a result, an entire branch like [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) can never be merged directly into a production branch ([**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents)), as it cannot be guaranteed that   in quality assurance ([**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents)) can be merged to production **in their entirety** at the time of a release cycle.
+All developers work from a single source of truth - the `main` branch - ensuring changes are integrated frequently (multiple times per day) rather than accumulated in isolated branches.
 
-In order to take this into account, features declared as "[*finished*](#move-jira-ticket-to-release-swim-lane)" by the developer are put into production using a **release branch** as an intermediary.
+### Feature Flags for Release Management
+
+Instead of using separate release branches, production rollouts are controlled through **Prefect deployment configurations** and **feature flags**. This allows:
+
+- Completed features to be merged immediately to `main`
+- Production deployments to selectively enable/disable connectors or specific configurations
+- Gradual rollout of new functionality without code branching
+- Instant rollback by toggling feature flags rather than reverting commits
+
+### Reduced Complexity
+
+Traditional workflows require:
+
+- Managing merge conflicts between `qa` → `release` → `prod`
+- Tracking which features exist in which branches
+- Cherry-picking commits between branches
+- Coordinating release schedules across teams
+
+Trunk-based development eliminates these overheads by treating `main` as the single deployable branch at all times.
+
+!!! success "Why This Works for Data Ingestion"
+    Data pipelines are well-suited for feature flag-based releases because:
+
+    - Each connector operates independently
+    - Prefect deployments can be enabled/disabled individually
+    - Testing happens in isolated QA work pools
+    - Production rollout is gradual (country by country, table by table)
+    - Rollback is immediate (disable deployment schedule)
 
 ## 🌱 Branch Structure
 
-### :material-source-branch: Feature (or Bugfix) Branches
+### :material-source-branch-plus: Main Branch (`main`)
 
-Feature and bugfix branches are created from the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch for the development of **individual features** or **bug fixes**. Each feature or bug fix should be developed in its **own feature/bugfix branch** to ensure isolation and prevent conflicts with other ongoing work – this also means that a **new :simple-jira: Jira ticket must always be created** for each commit/merge in the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch. Please, note that *feature* in this context means **any change** that we would like to integrate into the qa branch, regardless if it is part of a larger development or not (for example a change request of an existing model, documentation update, Prefect job update, etc).
+**The only long-lived branch** in the repository. All development flows through `main`.
 
-Feature and bugfix branches are merged back into the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch using a [**:material-source-pull: Pull Request**](../howto/pr.md) once development, testing, and code review are complete.
+- Represents the **current state** of the codebase
+- Always deployable (all tests must pass)
+- Protected with branch policies (PR required, CI checks, code review)
+- Deployed automatically to **QA environment** on merge
+- Deployed manually to **PROD environment** via tagged releases
 
-!!! info "Naming convention for :material-source-branch: Feature Branches"
+!!! info "Main Branch is Always Production-Ready"
+    Every commit to `main` must pass all quality gates (tests, linting, integration tests). If a commit breaks production, it's either:
 
-    The naming convention for feature/bugfix branches is the **:simple-jira: Jira ticket number** (e.g. `SNFL-1234`).
+    - Fixed forward with a hotfix PR
+    - Feature-flagged off in production deployments
+    - Never reverted (unless absolutely critical)
 
-!!! danger "Don't let your features sit in the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch for too long!"
+### :material-source-branch: Feature Branches
 
-    It is **imperative** to avoid leaving features ‘*too long*’ in the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch. As dependencies build up and build on each other in **:simple-git: Git** over time, it is imperative to deploy features as soon as possible to [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents).
+Short-lived branches created from `main` for individual features, bug fixes, or configuration changes.
 
-    If a developer builds a new feature based on a feature from a (potentially) different developer that has **not yet been deployed**, their new contribution cannot be deployed (or can only be deployed together) with their colleague's feature. The understanding of these dependencies is also problematic when preparing a [release](#prepare-for-production-release).
+**Lifecycle**: Created → Developed → PR → Merged → Deleted (typically within 1-3 days)
 
-    Accordingly, the aim of the entire team is to minimise the differences between the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) and [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents) branches.
+**Naming Convention**: `SNFL-XXXX` (Jira ticket number), optionally with suffix `SNFL-XXXX-descriptive-name`
 
-    ‼️ As a consequence, this also means that faulty, superfluous or no longer used features **must be removed** from the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch if they are not/never deployed to [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents). Preferably, the corresponding feature from [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch **should not be reverted**, but a bugfix PR should be created against [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents), after which the associated features/bugfixes are then deployed together to [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents).
+**Examples**:
+```
+SNFL-1234
+SNFL-5678-add-emarsys-poland
+SNFL-9012-fix-bigquery-cursor
+```
 
-### :material-source-branch-plus: Long-Living Branches
+!!! danger "Short-Lived Feature Branches"
+    Feature branches should exist for the **minimum time possible** (ideally < 24 hours). Long-lived feature branches:
 
-* [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents): The main (`default` & `compare`) development branch where all features are tested together. This branch reflects the latest state of the project in a [**:simple-snowflake: QA environment**](envs.md#quality-assurance).
-* [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents): The production branch that holds the code currently deployed in the production environment. It should always be stable.
+    - Accumulate merge conflicts
+    - Delay integration testing
+    - Hide incompatibilities with other features
+    - Violate trunk-based development principles
 
-### :material-source-branch-check: Release Branches
-
-Temporary branches created from the [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents) branch to prepare for a new production release. Release branches are used to collect and test the features from [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch that are ready for production. Once the release branch is thoroughly tested, it is merged into the [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents) branch.
-
-!!! info "Naming convention for :material-source-branch-check: Release Branches"
-
-    The naming convention for release branches is the **release date** in a parent folder (e.g. `release/2024-08-13`).
-
-<figure markdown>
-![Squash merge](./assets/git_workflow.png){ width="800px" }
-<figcaption>Our Douglas Git Workflow</figcaption>
-</figure>
+    If a feature requires longer development, use **feature flags** to hide incomplete functionality rather than keeping the branch open.
 
 ## ⚙️ Development Workflow
 
-### :fontawesome-solid-1: Start a new Feature
+### :fontawesome-solid-1: Start a New Feature
 
-**Checkout Feature Branch**: When starting a new feature, the developer must create a new branch from the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch.
-
-!!! tip "Refresh your local [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch"
-
-    Always refresh your local [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch before creating a new branch to have the latest advancements in your feature branch and reduce merge conflicts.
+**Create Feature Branch**: Always branch from the latest `main`.
 
 ```sh title="Creating new feature branch"
-git checkout qa
-git pull origin qa
-git checkout -b SNFL-XXXX # Jira ticket number (1)
+git checkout main
+git pull origin main
+git checkout -b SNFL-XXXX # Jira ticket number
 ```
 
-1.  :man_raising_hand: It's good practice to have coherent branch naming guidelines in a software project. We do automatic check of the branch name during [**CI checks**](ci_cd.md) in Azure Pipelines.
+!!! tip "Pull Latest Changes"
+    Always pull the latest `main` before creating a feature branch. In trunk-based development, `main` changes frequently - staying up-to-date prevents integration issues.
 
-    The following regular expression pattern is allowed: `SNFL-[0-9]{4}-?`
+**Develop and Test Locally**: Use your local development environment or the Prefect test environment (`EXECUTION_ENV=test`).
 
-    A branch name…
+### :fontawesome-solid-2: Open Pull Request to `main`
 
-    * has to start with the JIRA project ticket number, e.g. **SNFL-1234**
-    * is (optionally) allowed so suffix the branch name with arbitrary text input, but it has to be separated by a hyphen (-)
+**Create Pull Request**: Once the feature is ready, open a PR from your feature branch to `main`.
 
-    _Valid:_
+**PR Requirements** (enforced by branch policy):
 
-    * SNFL-1234
-    * SNFL-5678-this-is-a-test
+- Branch name follows `SNFL-XXXX` pattern
+- PR title starts with `[SNFL-XXXX] Capitalized description`
+- All CI checks pass (yamllint, ruff, mkdocs validation, Prefect deployment validation)
+- At least one peer review approval
+- All comments resolved
 
-    _Not valid:_
+**Automatic PR Checks** (see [PR Checks documentation](pr_checks.md)):
 
-    * snfl-1234
-    * SNFL-123
-    * SNFL-1234thisisatest
-    * test-SNFL-1234
+- YAML syntax validation
+- Python code linting with ruff
+- Prefect deployment naming validation
+- Integration tests for changed connectors
+- MkDocs build validation
 
-**Develop and Test in Isolation**: All development and initial testing should be done within this feature branch. This ensures that changes are isolated from others until they are ready to be integrated. All work should be done in your own [**development environment**](envs.md#development).
+**Set to Autocomplete**: Configure the PR to automatically merge when all requirements are met.
 
-### :fontawesome-solid-2: Open a Pull Request to [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch
-
-**Open Pull Request**: Once the feature is developed and tested locally, the developer should open a [**:material-source-pull: Pull Request**](../howto/pr.md) (*PR*) in Azure DevOps from the feature branch to the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch.
-
-You can set your pull request to "[**Autocomplete**](https://learn.microsoft.com/en-us/azure/devops/repos/git/complete-pull-requests?view=azure-devops&tabs=browser#set-a-pull-request-to-autocomplete)", so your pull request will automatically be merged if **all merge criteria** are successfully met:
-
-* All pull request comments are **resolved** ✅
-* The **last commit** on the pull request has **at least one approval** by a team member. ✅
-* The **CI checks** in Azure Pipelines were successful. ✅
-* The **most recent** commit pusher has not approved her own changes. ❌
-
-!!! tip "Locally rebase to [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch before opening a PR"
-
-    **Rebasing** *before* opening a [**:material-source-pull: Pull Request**](../howto/pr.md) is beneficial because it aligns your feature branch with the latest changes from the **base branch** (which is [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents)).
-
-    This reduces the chances of **conflicts** during the merge, keeps the commit history **clean**, and ensures that your code is **compatible** with the most recent updates, making the review process **smoother**.
+!!! tip "Rebase Before Opening PR"
+    Rebase your feature branch onto the latest `main` before opening the PR to ensure clean integration:
 
     ```sh
-    git rebase -i qa
+    git fetch origin
+    git rebase origin/main
     ```
 
-    See [**:material-youtube: Git Rebase & Squash in VS Code**](https://www.youtube.com/watch?v=3o_01F04bZ4) for more information.
+    This prevents merge conflicts and keeps git history linear.
 
-**Code Review and Automatic Checks**: The PR will undergo a thorough [**review**](../howto/pr.md) by other team members. Additionally, Azure Pipelines will automatically run [**CI checks**](ci_cd.md) like linting, unit tests, and other checks to ensure code quality and adherence to team standards – you will find your database artifacts in [**:simple-snowflake: PR environment**](envs.md#pull-request).
+**Code Review**: All team members are responsible for reviewing PRs. Focus on:
 
-Code reviews are a **team effort**, and *everyone is responsible* for ensuring quality. By participating in reviews, we help each other catch issues early, share knowledge, and maintain high standards across our codebase. Every member of the Azure DevOps Team [`DBT-PRs-Reviewers`](https://dev.azure.com/dglecom/DataHub/_settings/teams?subjectDescriptor=vssgp.Uy0xLTktMTU1MTM3NDI0NS0yNDU4NjU5NDc2LTIyMjc4NzQxMTItMjIwMDY1MzEwMS0yOTI5MjEyMTIzLTEtMjg1NTM4NDk2OS00NjUxNjg5NjQtMjY3NjUwODYyMC0xNTkyMTAwOTM0) is eligible to approve PRs.
+- Code quality and best practices
+- Prefect deployment configurations
+- Feature flag usage
+- Potential production impact
+- Security implications (credentials, API keys)
 
-!!! warning "Bypassing merge requirements"
+### :fontawesome-solid-3: Merge to `main` (Squash Merge)
 
-    In some **rare cases**, it's allowed by members of [`DBT-PRs-Reviewers`](https://dev.azure.com/dglecom/DataHub/_settings/teams?subjectDescriptor=vssgp.Uy0xLTktMTU1MTM3NDI0NS0yNDU4NjU5NDc2LTIyMjc4NzQxMTItMjIwMDY1MzEwMS0yOTI5MjEyMTIzLTEtMjg1NTM4NDk2OS00NjUxNjg5NjQtMjY3NjUwODYyMC0xNTkyMTAwOTM0) to [**bypass the merge requirements**](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops&tabs=browser#bypass-branch-policies) mentioned above, such as in critical situations or urgent bug fixes.
+**Squash and Merge**: Upon approval, the PR is merged using **squash merge**.
 
-    This should only be done with **team approval** and **careful consideration** to ensure it doesn't compromise code quality or stability. It is mandatory to write down a short explanation on **why** this is done.
-
-**Squash and Merge**: Upon approval and passing all checks, the feature branch will be merged into [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch using the ***squash merge*** (1) strategy. This means that the **entire feature** will be represented as a **single commit** in the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch.
-{ .annotate }
-
-1. **Squash merging** is a merge option that allows you to condense the Git history of feature branches when you complete a pull request.
-
-    Instead of each commit on the feature branch being added to the history of the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch, a squash merge adds all the file changes to a **single new commit** on the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch.
-
-    Squash merge commit **doesn't** have a reference to the feature branch, it will produce a **new commit** that contains all changes from the feature branch. Furthermore it is recommended to delete the feature branch to prevent any confusion.
-
-    <figure markdown>
-    ![Squash merge](./assets/squash-branch-merge.png){ width="300px" }
-    <figcaption></figcaption>
-    </figure>
-
-    A simple way to think about this is that squash merge gives you just the file changes, and a regular merge gives you the file changes and the commit history.
-
-    ℹ️ For more information see [**Microsoft documentation**](https://learn.microsoft.com/en-us/azure/devops/repos/git/merging-with-squash?view=azure-devops).
-
-??? example "How to squash your feature branch?"
-    It is **not necessary** to execute the following Git commands locally, as these steps are executed automatically by :material-microsoft-azure-devops: Azure DevOps. These commands are just for reference.
-
-    ```sh title="Squashing a feature branch"
-    git merge --squash SNFL-1234
-    git commit -m "Add feature <feature-name>"
-    git push origin qa
-    ```
-
-    See [**:material-youtube: Git Rebase & Squash in VS Code**](https://www.youtube.com/watch?v=3o_01F04bZ4) for more information.
-
-The branch policy is already restricted to this merge type, so an alternative selection should not even be possible.
+This condenses all feature branch commits into a single commit on `main`, keeping history clean and making rollback easier if needed.
 
 <figure markdown>
 ![Squash merge](./assets/squash-merge.png){ width="300px" }
-<figcaption></figcaption>
+<figcaption>Squash merge creates single commit on main</figcaption>
 </figure>
 
-**Test in :simple-snowflake: QA environment**: After merging to [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents), the feature is available for testing in the integrated [**:simple-snowflake: QA environment**](envs.md#quality-assurance) with other features. The developer should conduct tests to ensure their feature works well with other integrated features.
+**Automatic QA Deployment**: Merging to `main` automatically triggers the [Continuous Integration pipeline](ci.md), which:
 
-### :fontawesome-solid-3: Move Jira Ticket to "Release" Swim Lane
-Once testing in the [**:simple-snowflake: QA environment**](envs.md#quality-assurance) is complete and the feature is deemed **stable**, the developer must move the corresponding Jira ticket to the "**release**" swim lane. This indicates that the feature is ready to be included in the next release.
+- Builds Docker images for changed connectors
+- Deploys Prefect blocks with QA credentials
+- Updates QA Prefect deployments (`*_qa`)
+- Runs integration tests
 
-!!! note annotate "What is our :material-clock-time-four-outline: release schedule?"
+**Delete Feature Branch**: After merge, the feature branch is automatically deleted to prevent clutter.
 
-    As a team, we've decided to implement **weekly releases**. Each release starts on **Tuesday morning**. All tickets moved to the "**release**" swim lane in Jira by end of **Monday EOB** (1) time will be included in this release.
+### :fontawesome-solid-4: Test in QA Environment
 
-    However, in the case of urgent issues, **:hot_pepper: hot fixes** can bypass the weekly schedule to ensure critical problems are resolved immediately. These hot fixed should be name spaced like
+**Verify QA Deployment**: After the CI pipeline completes, verify your changes in the QA Prefect environment:
 
-    ```sh
-    git checkout -b hotfix/<release-version>.<hotfix-version> # e.g. hotfix/2024-08-12.1
-    ```
+1. Check Prefect UI for updated deployments
+2. Manually trigger QA deployment to test end-to-end
+3. Verify data quality in Snowflake QA schemas
+4. Monitor execution logs for errors
 
-1.  ℹ️ Abbreviation for **E**nd **O**f **B**usiness: the end of the working day or the business day.
+**Integration Testing**: Test how your changes interact with other recent features. Since `main` is continuously updated, QA environment reflects the latest integrated state.
 
-### :fontawesome-solid-4: Prepare for Production Release
-**Create a :material-source-branch-check: Release Branch**: Once a week, a team member will create a new release branch from the [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents) branch.
+!!! warning "QA is Always Latest Main"
+    The QA environment always reflects the current `main` branch. If another feature is merged while you're testing, QA will automatically update. This is intentional - continuous integration reveals conflicts early.
 
-```sh title="Creating Release branch"
-git checkout prod
-git pull origin prod
-git checkout -b release/<release-version> # e.g. release/2024-08-12
+### :fontawesome-solid-5: Feature Flag Configuration
+
+**Enable in Production**: To release your feature to production, configure it in `prefect.yaml` with appropriate feature flags.
+
+**Feature Flag Patterns**:
+
+**Deployment-Level Flags** (Schedule activation):
+```yaml
+deployments:
+  - name: copy_bigquery_pl_emarsys_prd
+    schedules:
+      - cron: "45 0 * * *"
+        timezone: "Europe/Berlin"
+        active: true  # 🚩 Feature flag: set to false to disable
 ```
 
-**Cherry-Pick Features**: Features marked for release will be [**cherry-picked**](https://git-scm.com/docs/git-cherry-pick) from the [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) branch into the release branch. Cherry-picking should be done **chronologically** in ascending order, with the newest commits in [**`qa`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBprod&_a=contents) being the **latest** in the release branch.
-
-```sh title="Cherry picking features from QA branch"
-git cherry-pick <commit-hash>
+**Table-Level Flags** (Selective table ingestion):
+```yaml
+parameters:
+  config:
+    bigquery_config:
+      tables:
+        - table_name: new_table
+          write_disposition: append
+          # 🚩 Feature flag: remove or comment out to disable
 ```
-```sh title="After resolving potential merge conflicts"
-git cherry-pick --continue
+
+**Country-Specific Flags** (Gradual rollout):
+```yaml
+# 🚩 Enable Poland first
+- name: copy_bigquery_pl_emarsys_prd
+  schedules:
+    - active: true
+
+# 🚩 Keep other countries disabled during testing
+- name: copy_bigquery_de_emarsys_prd
+  schedules:
+    - active: false
 ```
 
-!!! danger "Drawbacks of `git cherry-pick`"
+**Environment Variables** (Runtime configuration):
+```python
+# In Python code
+FEATURE_ENABLED = os.getenv("ENABLE_NEW_CURSOR_LOGIC", "false").lower() == "true"
 
-    [**Cherry-picking**](https://git-scm.com/docs/git-cherry-pick) instead of merging can introduce several drawbacks:
+if FEATURE_ENABLED:
+    # New logic
+else:
+    # Old logic
+```
 
-    * Cherry-picking individual commits can disconnect them from their original context, making it harder to understand the changes in relation to the rest of the codebase.
-    * The commit history becomes fragmented and harder to follow, as cherry-picking does not retain the full context of branch merges.
-    * Managing a codebase with frequent cherry-picks requires careful tracking to ensure that all necessary changes are included and that nothing is inadvertently omitted or applied multiple times.
+### :fontawesome-solid-6: Production Release
 
-    See [**💪 Motivation**](git.md#motivation) on why we deliberately choose this workflow/strategy.
+**Manual CD Pipeline**: Production releases are triggered manually via the [Continuous Delivery pipeline](cd.md).
 
-**Open Pull Request to [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents)**: After cherry-picking the required features, the release manager should open a PR from the release branch to the [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents) branch. This PR represents the new *release candidate*. The **title** of the PR has to be in the format `[RELEASE] YYYY-MM-XX - "Release Title"` where `YYYY-MM-XX` is the release date and `"Release Title"` should be the name of a perfume (funny, huh?).
+**Release Process**:
 
-!!! note annotate "Running Models in `Full-Refresh Mode` in PRE-PROD and PROD Pipelines"
-    * If you want the models to be executed in **full-refresh** mode within the PRE-PROD (CI) pipeline, you must add the **full-refresh** tag to the corresponding release pull request. Alternatively, using the **retry** tag often suffices, as it will re-run any models that failed during the intial dbt run
+1. **Tag the Release**: Choose a semantic version tag and release name
+   ```
+   git_tag: v1.5.0
+   release_name: Add BigQuery Emarsys Poland connector
+   ```
 
-    * In the **PROD (CD) Pipeline**, things work a bit differently: any models that fail during the **dbt run** step are automatically retried in **full-refresh mode**. If the models succeed during the **retry in full-refresh mode **, the pipeline must be triggered again with a **Rerun failed jobs** otherwise, the Flows won’t be deployed within the Prefect PROD environment. If you want all models — even those that did not fail — to run in full-refresh mode, you need to add the full-refresh tag to the latest committed Pull Request. To find the latest completed Pull Request (PR) in the Release have a look in Azure DevOps under **Repos -> Pull requests -> Completed**. Once found, add the **full-refresh** tag to it. Finally, rerun PROD-Pipeline; it'll then execute all models in full-refresh mode.
+2. **Integration Testing**: Pipeline runs full integration tests with production credentials in isolated test environment
 
-### :fontawesome-solid-5: Pre-Production Testing and Deployment
-**Integrated Testing in [:simple-snowflake: Pre-Prod Environment](envs.md#pre-production)**: Azure Pipelines will run tests on the release branch in a pre-production environment. These tests ensure that the individual features (_remember feature = commit, huh?!_) **work together** as expected.
+3. **Approval Gate**: At least one production approver must review and approve (24-hour timeout)
 
-**Merge to [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents):** If all merge criteria are met,
+4. **Deploy to PROD**: All connectors are deployed to production Prefect environment
+   - Deployments with `active: true` schedules will run automatically
+   - Deployments with `active: false` schedules are deployed but dormant (manual trigger only)
 
-* All pull request comments are **resolved** ✅
-* The **last commit** on the pull request has **at least one approval** by a team member. ✅
-* The **CI checks** in Azure Pipelines were successful. ✅
-* The **most recent** commit pusher has not approved her own changes. ❌
+**Gradual Rollout Strategy**:
 
-the release branch is merged (back) into the [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents) branch, making the features available in the [**:simple-snowflake: Production Environment**](envs.md#production).
+```yaml
+# Week 1: Deploy with schedule disabled
+- name: copy_bigquery_pl_emarsys_prd
+  schedules:
+    - active: false  # 🚩 Manual testing only
 
-??? example "How to merge your release branch?"
-    It is **not necessary** to execute the following Git commands locally, as these steps are executed automatically by :material-microsoft-azure-devops: Azure DevOps. These commands are just for reference.
+# Week 2: Enable for one country
+- name: copy_bigquery_pl_emarsys_prd
+  schedules:
+    - active: true  # 🚩 Poland goes live
 
-    ```sh title="Merging a release branch"
-    git merge --no-ff release/<release-version>
-    git push origin prod
-    ```
+# Week 3: Roll out to all countries
+- name: copy_bigquery_de_emarsys_prd
+  schedules:
+    - active: true  # 🚩 Germany goes live
+- name: copy_bigquery_at_emarsys_prd
+  schedules:
+    - active: true  # 🚩 Austria goes live
+```
 
-**Deploy to Production:** Once merged into [**`prod`**](https://dev.azure.com/dglecom/DataHub/_git/Dbt?path=%2F&version=GBqa&_a=contents), the new code is ready for deployment to the [**:simple-snowflake: Production Environment**](envs.md#production).
+!!! success "Feature Flags Enable Safe Releases"
+    With feature flags, you can:
+
+    - Deploy code to production without activating it
+    - Test in production with manual triggers before enabling schedules
+    - Roll out country-by-country or table-by-table
+    - Instantly disable problematic features without code changes
+    - Run A/B tests or canary deployments
+
+## 🔧 Special Scenarios
+
+### Hotfixes
+
+**Urgent Production Fixes**: For critical bugs in production:
+
+1. **Create Hotfix Branch** from `main`:
+   ```sh
+   git checkout main
+   git pull origin main
+   git checkout -b SNFL-XXXX-hotfix
+   ```
+
+2. **Fix and Test**: Develop fix, test locally and in test environment
+
+3. **Fast-Track PR**: Open PR with `[HOTFIX]` prefix in title
+
+   - Reviewers should prioritize
+   - Can bypass non-critical checks with approval
+   - Must still pass integration tests
+
+4. **Merge and Deploy**:
+
+   - Merge to `main` (automatic QA deployment)
+   - Immediately trigger CD pipeline for production
+   - Monitor closely after deployment
+
+**Feature Flag Hotfix** (preferred when possible):
+```yaml
+# Disable problematic deployment immediately
+- name: copy_bigquery_pl_emarsys_prd
+  schedules:
+    - active: false  # 🚩 Disabled due to data quality issue SNFL-1234
+```
+
+### Reverting Changes
+
+**Avoid Reverts**: In trunk-based development, reverting is a last resort.
+
+**Preferred Approaches** (in order):
+
+1. **Feature Flag Disable**: Turn off problematic feature via schedule or table configuration
+2. **Fix Forward**: Create a new PR with the fix
+3. **Configuration Rollback**: Deploy previous `prefect.yaml` version
+4. **Git Revert**: Only for catastrophic failures that can't be feature-flagged
+
+**If Revert is Necessary**:
+```sh
+git revert <commit-hash>
+git push origin main
+```
+
+This creates a new commit that undoes the changes, preserving history.
+
+### Large Features (Multi-Day Development)
+
+**Use Feature Flags from Day One**: For features requiring extended development:
+
+1. **Merge Incrementally**: Break work into small PRs, merge to `main` frequently
+2. **Hide Behind Flags**: Keep new deployments with `active: false` or new tables commented out
+3. **Test Continuously**: Use manual triggers in QA to test incomplete features
+4. **Enable When Ready**: Flip flags once feature is complete
+
+**Example - Adding New Connector**:
+```yaml
+# Day 1: Initial connector code (merged to main)
+# Deployment disabled via schedule flag
+- name: copy_salesforce_de_prd
+  schedules:
+    - active: false  # 🚩 Under development
+
+# Day 3: Add more tables (merged to main)
+# Still disabled
+- name: copy_salesforce_de_prd
+  parameters:
+    config:
+      tables:
+        - table_name: accounts  # New
+        - table_name: contacts  # New
+  schedules:
+    - active: false  # 🚩 Testing in progress
+
+# Day 5: Enable in production
+- name: copy_salesforce_de_prd
+  schedules:
+    - active: true  # 🚩 Ready for production
+```
+
+## 📊 Git History Management
+
+### Linear History
+
+Trunk-based development with squash merges maintains a **linear git history**:
+
+```
+* Commit 5: [SNFL-9012] Fix BigQuery cursor for high cardinality
+* Commit 4: [SNFL-5678] Add Emarsys Poland connector
+* Commit 3: [SNFL-3456] Update Snowflake credentials rotation
+* Commit 2: [SNFL-1234] Add Adobe Analytics GCS integration
+* Commit 1: Initial commit
+```
+
+Benefits:
+
+- Easy to understand timeline of changes
+- Simple rollback (revert single commit)
+- Clear release boundaries (by git tag)
+
+### Commit Messages
+
+**Format**: Each squashed commit represents one feature:
+```
+[SNFL-1234] Short description of feature
+
+Detailed description of what changed and why.
+Includes business justification and testing notes.
+```
+
+**Required Elements**:
+
+- Jira ticket number in brackets
+- Capitalized short description
+- Detailed body explaining the change
+
+### Git Tags for Releases
+
+Each production deployment is tagged:
+```
+v1.5.0 - Add BigQuery Emarsys Poland connector
+v1.4.2 - Fix Salesforce authentication
+v1.4.1 - Update Adobe Analytics schema
+```
+
+Tags mark production release points and enable easy rollback to previous versions.
+
+## 🚦 Branch Protection Rules
+
+**Main Branch Policies**:
+
+- **Require Pull Request**: Direct commits forbidden
+- **Require Reviewers**: At least 1 approval
+- **Require CI Checks**: All automated checks must pass
+- **No Force Push**: History is immutable
+- **Squash Merge Only**: Enforces linear history
+
+**Feature Branch Policies**:
+
+- Must follow naming convention: `SNFL-[0-9]{4}-?`
+- Automatically deleted after merge
+- No protection (developers can force push during development)
+
+## 🎯 Best Practices
+
+### Do's
+
+**Merge Frequently**: Aim to merge at least once per day, multiple times if possible.
+
+**Keep PRs Small**: Smaller PRs are easier to review, test, and merge. Target < 400 lines of code.
+
+**Use Feature Flags**: For any feature that might need gradual rollout or quick disable.
+
+**Test in QA First**: Always verify QA deployment before enabling in production.
+
+**Write Clear Commit Messages**: Future you (and teammates) will thank you.
+
+**Delete Branches Immediately**: After merge, delete the feature branch to avoid confusion.
+
+### Don'ts
+
+**Don't Keep Branches Open Long**: Feature branches > 3 days old are technical debt.
+
+**Don't Bypass CI Checks**: If checks fail, fix the issue - don't override.
+
+**Don't Merge Incomplete Features**: Use feature flags to hide work-in-progress.
+
+**Don't Revert Unless Critical**: Fix forward when possible.
+
+**Don't Work on Main**: Always use a feature branch, even for tiny changes.
+
+## 📚 Related Documentation
+
+- [Pull Request Checks](pr_checks.md) - Automated PR validation
+- [Continuous Integration](ci.md) - QA deployment pipeline
+- [Continuous Delivery](cd.md) - Production release process
+- [YAML Style Guide](../style_guides/yaml.md) - Prefect configuration standards
+
+## 🆘 Troubleshooting
+
+### "My feature branch has merge conflicts"
+
+**Solution**: Rebase onto latest `main`
+```sh
+git fetch origin
+git rebase origin/main
+# Resolve conflicts
+git rebase --continue
+```
+
+### "CI checks are failing on my PR"
+
+**Solution**: Review check outputs in Azure Pipelines
+
+- YAML syntax errors: Fix indentation, validate with yamllint
+- Python linting: Run `ruff check --fix` locally
+- Integration tests: Check Prefect logs, verify credentials
+- Deployment naming: Ensure names end with `_qa`, `_prd`, or `test_` prefix
+
+### "Another feature broke my code"
+
+**Solution**: This is a feature of trunk-based development, not a bug
+
+- Coordinate with the other developer
+- Fix integration issue with a new PR
+- Consider if feature flags could isolate the conflict
+
+### "I need to roll back a production release"
+
+**Solution** (in order of preference):
+
+1. Disable via feature flag (schedule `active: false`)
+2. Deploy previous git tag via CD pipeline
+3. Create hotfix PR with revert
+4. Manual Prefect deployment disable (emergency only)

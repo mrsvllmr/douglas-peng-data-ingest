@@ -1,50 +1,29 @@
-site_name: DataHub (SNFL) Documentation
+site_name: DataHub - Data Ingest Framework
+
 site_url: !ENV SITE_URL
+
 use_directory_urls: False
 
 nav:
   - Home: index.md
-  - Data Modelling:
-      - What is a CDW?: modelling/enterprise_data_model.md
-      - STAGING-Layer: modelling/stg.md
-      - DATALAKE-Layer: modelling/dl.md
-      - CORE DATA WAREHOUSE-Layer: modelling/cdw.md
-      - DATA MARTS-Layer: modelling/dm.md
-      - ASSETS - Order data: modelling/data_asset__order_data/order_data.md
   - Style Guides:
-      - dbt: style_guides/dbt.md
-      - SQL: style_guides/sql.md
-      - YAML: style_guides/yaml.md
       - Python: style_guides/python.md
+      - dlt: style_guides/dlt.md
+      - YAML: style_guides/yaml.md
   - How Tos:
       - How To Create A Pull Request: howto/pr.md
       - How To Set Up Dev Environment: howto/setup.md
-      - How To Create A New Prefect Flow: howto/flow.md
-      - How To Build A Dimensional Model: howto/kimball.md
-      - How to Create A Snowflake User: howto/snfl.md
   - DevOps:
       - Git Workflow: devops/git.md
-      - Environments: devops/envs.md
-      - RBAC: devops/rbac.md
-      - Dynamic Data Masking/PII: devops/masking.md
-      - Data Testing: devops/data_testing.md
-      - CI/CD: devops/ci_cd.md
+      - Pull Request Checks: devops/pr_checks.md
+      - Continuous Integration: devops/ci.md
+      - Continuous Delivery: devops/cd.md
       - Prefect: devops/prefect.md
-      - Documentation: devops/mkdocs.md
   - Integrations:
       - Adobe Analytics: integrations/adobe_analytics.md
   - Other Concepts:
       - Standard Integration Pattern: other/sip.md
-  - Legacy:
-      - Getting Started: legacy/getting_started.md
-      - Installation & Configuration: legacy/install_and_config.md
-      - Development Guidelines: legacy/dev_guidelines.md
-      - dbt Profile Config: legacy/profile_config.md
-  - Elementary: https://witty-pond-03a16a603.5.azurestaticapps.net
-  - dbt Docs: https://blue-plant-043239703.5.azurestaticapps.net
-  - Employee Guides:
-      - Quickstart guide for new employees: employee_guides/guide_employee.md
-      - Teamlead guide for new employees: employee_guides/guide_employee_tl.md
+  # ! TODO - RBAC Docs - Add link when new instance is available
 
 theme:
   name: material
@@ -58,8 +37,9 @@ theme:
   palette:
     # Palette toggle for light mode
     - media: "(prefers-color-scheme: light)"
-      scheme: douglas
-      primary: custom
+      scheme: default
+      primary: teal
+      accent: green
       toggle:
         icon: material/lightbulb
         name: Switch to dark mode
@@ -67,7 +47,8 @@ theme:
     # Palette toggle for dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: custom
+      primary: teal
+      accent: light green
       toggle:
         icon: material/lightbulb-outline
         name: Switch to light mode
@@ -130,14 +111,17 @@ theme:
     # Content code copy
     - content.code.copy
 
-extra_css:
-  - stylesheets/extra.css
-
 # Plugins
 plugins:
   - search
   - tags:
       tags_file: tags.md
+  - git-revision-date-localized:
+      enable_creation_date: true
+      type: date
+      timezone: Europe/Berlin
+      locale: de
+      fallback_to_build_date: false
 
 # Repository information
 repo_url: https://dev.azure.com/dglecom/DataHub/_git/Dbt
@@ -164,7 +148,15 @@ markdown_extensions:
   - pymdownx.snippets
   - toc:
       permalink: true
-      title: On this page
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.highlight:
       anchor_linenums: true
       line_spans: __span
@@ -181,3 +173,20 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+extra:
+  social:
+    - icon: fontawesome/brands/microsoft
+      link: https://dev.azure.com/dglecom/DataHub/_git/Dbt
+      name: Azure DevOps Repository
+    - icon: simple/prefect
+      link: https://www.prefect.io
+      name: Prefect Documentation
+
+extra_css:
+  - stylesheets/extra.css
