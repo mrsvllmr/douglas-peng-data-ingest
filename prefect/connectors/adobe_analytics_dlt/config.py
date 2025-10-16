@@ -32,9 +32,6 @@ Example:
     )
     ```
 
-Attributes:
-    LOOKUP_FILES (list): List of TSV files containing lookup data.
-
 """
 
 import json
@@ -52,23 +49,6 @@ from prefect_snowflake.database import SnowflakeConnector
 from pydantic import BaseModel
 
 from prefect import get_run_logger
-
-LOOKUP_FILES = [
-    "browser_type.tsv",
-    "browser.tsv",
-    "column_headers.tsv",
-    "color_depth.tsv",
-    "connection_type.tsv",
-    "country.tsv",
-    "event.tsv",
-    "javascript_version.tsv",
-    "languages.tsv",
-    "operating_systems.tsv",
-    "plugins.tsv",
-    "referrer_type.tsv",
-    "resolution.tsv",
-    "search_engines.tsv",
-]
 
 
 @dataclass

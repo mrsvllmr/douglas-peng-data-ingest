@@ -6,6 +6,7 @@ transposing column headers, and cleaning up database schemas.
 """
 
 import io
+import tarfile
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,10 +18,77 @@ import pyarrow as pa
 from config import AdobeAnalyticsConfig
 from dlt.common.schema.typing import TColumnSchema
 from dlt.common.storages.fsspec_filesystem import FileItemDict
+from dlt.common.typing import TDataItems
 from pyarrow import csv as pv
 from schema import create_pyarrow_schema, extract_column_names
 
 from prefect import get_run_logger, task
+
+
+@dlt.transformer(standalone=True)
+def extract_tar_files(
+    item: FileItemDict,
+) -> Iterator[dict[str, bytes | FileItemDict | str]]:
+    """Extract all TSV files from the latest Adobe Analytics tar archive.
+
+    Args:
+        item (FileItemDict): The file item representing the tar archive
+
+    Returns:
+        dict: Dictionary with TSV file names as keys and content info as values
+
+    """
+    logger = get_run_logger()
+    logger.info("Processing latest file: %s", item["file_name"])
+
+    with (
+        item.open("rb") as tar_stream,
+        tarfile.open(fileobj=tar_stream, mode="r") as tar,
+    ):
+        for member in tar.getmembers():
+            if not member.isfile() or not member.name.endswith(".tsv"):
+                continue
+
+            logger.info("Found TSV file inside tar.gz: %s", member.name)
+            extracted_file = tar.extractfile(member)
+
+            if extracted_file is None:
+                logger.warning("Failed to extract file: %s", member.name)
+                continue
+
+            yield {
+                "content": extracted_file.read(),
+                "file_obj": item,
+                "filename": member.name,
+            }
+
+
+@dlt.transformer(standalone=True)
+def process_tsv_content(
+    extracted_file: dict,
+    columns: list[TColumnSchema],
+) -> Iterator[TDataItems]:
+    """Process extracted TSV file content.
+
+    Args:
+        extracted_file (dict): Dictionary with TSV file information
+        columns (list[TColumnSchema]): List of column schemas for the file
+
+    Yields:
+        TDataItems: Parsed records from the TSV file
+
+    """
+    logger = get_run_logger()
+    logger.info("Processing TSV content: %s", extracted_file["filename"])
+
+    # Create a file-like object from the content
+    tsv_file = io.BytesIO(extracted_file["content"])
+    file_obj = extracted_file["file_obj"]
+
+    if extracted_file["filename"] == "column_headers.tsv":
+        yield from process_column_headers_file(tsv_file, file_obj)
+    else:
+        yield from process_tsv_file(tsv_file, file_obj, columns)
 
 
 @task(name="Query Column Headers from Snowflake")

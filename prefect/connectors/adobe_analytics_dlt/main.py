@@ -22,12 +22,11 @@ Attributes:
 
 """
 
-import tarfile
 from collections.abc import Iterator
 from pathlib import Path
 
 import dlt
-from config import LOOKUP_FILES, AdobeAnalyticsConfig
+from config import AdobeAnalyticsConfig
 from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
 from dlt.common.schema.typing import TColumnSchema
 from dlt.common.storages.fsspec_filesystem import FileItemDict
@@ -37,8 +36,9 @@ from schema import get_columns
 from utils import (
     cleanup_pipeline,
     copy_files_to_local_dir,
-    process_column_headers_file,
+    extract_tar_files,
     process_device_class_file,
+    process_tsv_content,
     process_tsv_file,
     query_column_headers,
 )
@@ -85,67 +85,27 @@ def adobe_analytics_lookup_files(
             ),
         )
 
+    # First extract all TSV files from the tar archive
+    lookup_files_pipe = [list(lookup_files)[-1]] | extract_tar_files
+
+    # Create a separate resource for each extracted TSV file
     resources = []
-    for file in LOOKUP_FILES:
-        lookup_files_pipe = lookup_files | read_lookup_files(
-            file,
-            columns=get_columns(file),
+    for resource in lookup_files_pipe:
+        tsv_filename = resource["filename"]
+        base_name = tsv_filename.replace(".tsv", "")
+
+        processed_resource = [resource] | process_tsv_content(
+            columns=get_columns(tsv_filename),
         )
-        renamed_lookup_resource = lookup_files_pipe.with_name(
-            f"{config.friendly_tenant_id}_{file.replace('.tsv', '')}",
+        renamed_resource = processed_resource.with_name(
+            f"{config.friendly_tenant_id}_{base_name}",
         )
-        replaced_lookup_resource = renamed_lookup_resource.apply_hints(
+        hinted_resource = renamed_resource.apply_hints(
             write_disposition="replace",
         )
-        resources.append(replaced_lookup_resource)
+        resources.append(hinted_resource)
 
     return resources
-
-
-@dlt.transformer(standalone=True)
-def read_lookup_files(
-    items: Iterator[FileItemDict],
-    file_name: str,
-    columns: list[TColumnSchema],
-) -> Iterator[TDataItems]:
-    """Process the latest Adobe Analytics lookup file and extract its contents.
-
-    Args:
-        items (Iterator[FileItemDict]): Iterator of FileItemDict objects
-        file_name (str): Name of the TSV file to process
-        columns (list[TColumnSchema]): List of column schemas for the file
-
-    Yields:
-        TDataItems: Parsed records from the TSV file
-
-    """
-    latest_file_obj = max(items, key=lambda x: x["modification_date"])
-
-    logger = get_run_logger()
-    logger.info("Processing latest file: %s", latest_file_obj["file_name"])
-
-    with (
-        latest_file_obj.open("rb") as tar_stream,
-        tarfile.open(fileobj=tar_stream, mode="r") as tar,
-    ):
-        for member in tar.getmembers():
-            if not member.isfile() or member.name != file_name:
-                continue
-
-            logger.info("Processing TSV file inside tar.gz: %s", file_name)
-            extracted_file = tar.extractfile(member)
-
-            if extracted_file is None:
-                logger.warning("Failed to extract file: %s", member.name)
-                continue
-
-            with extracted_file as tsv_file:
-                if file_name == "column_headers.tsv":
-                    yield from process_column_headers_file(tsv_file, latest_file_obj)
-                else:
-                    yield from process_tsv_file(tsv_file, latest_file_obj, columns)
-
-            break
 
 
 @task(name="Extract Adobe Analytics Data Files from GCS")
