@@ -130,7 +130,7 @@ deployments:
 
   - name: test_adjust
     <<: *standard_config
-    work_pool: *qa_work_pool
+    work_pool: *integration_test_work_pool
     description: Pipeline to sync data between Adjust API and Snowflake
     entrypoint: prefect/connectors/adjust/main.py:adjust_to_snowflake
     parameters:
