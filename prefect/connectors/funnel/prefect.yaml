@@ -11,7 +11,7 @@ build:
   - prefect.deployments.steps.run_shell_script:
       id: get-execution-env
       script: |
-        chmod +x ./prefect/get_env.sh
+        chmod +x prefect/get_env.sh
         ./prefect/get_env.sh
       stream_output: true
       expand_env_vars: true
@@ -36,7 +36,7 @@ push:
 
 pull:
   - prefect.deployments.steps.set_working_directory:
-      directory: /opt/prefect/funnel/
+      directory: /opt
 
 definitions:
   work_pools:
