@@ -2,7 +2,7 @@ name: Pull Request Checks
 trigger: none
 
 pool:
-  vmImage: "ubuntu-latest"
+  name: kube-base-agent
 
 variables:
   - group: snowflake-dbt-credentials
@@ -12,6 +12,9 @@ variables:
   - group: vg-prefect-bigquery-emarsys
   - group: vg-prefect-gcs-adobe-analytics
   - group: vg-prefect-gcs-message-broker
+  - group: gcp-containers
+  - name: IMAGE
+    value: $(gcp-docker-container-repository)/datahub-peng-dif-devops-runner
 
 
 stages:
@@ -19,6 +22,8 @@ stages:
   displayName: 👀 Prepare testing and check development guidelines
   jobs:
   - job: update_pr_status
+    pool:
+      vmImage: "ubuntu-latest"
     displayName: 📣 Update Pull Request Status
     steps:
       - checkout: self
@@ -72,23 +77,23 @@ stages:
         name: set_tag
         displayName: 🏷️ Set image tag depending on changes important to the Hosted Runner
 
-      - task: Docker@2
-        inputs:
-          containerRegistry: prefectacr-docker-registry-sc-azure-pipelines
-          repository: datahub-peng-dif-devops-runner
-          command: "buildAndPush"
-          buildContext: .
-          Dockerfile: .azure-pipelines/config/Dockerfile
-          tags: |
-            $(set_tag.runnerTag)
+      - bash: |
+          gcp-docker-login "$(gcp-docker-sa-key)"
+        condition: ne(variables['set_tag.runnerTag'], 'main')
+        displayName: 'GCP Docker Login'
+
+      - bash: |
+          docker-buildx \
+            --file .azure-pipelines/config/Dockerfile \
+            --tag  "${IMAGE}:$(set_tag.runnerTag)"
         condition: ne(variables['set_tag.runnerTag'], 'main')
         displayName: 🏗️ Build Docker image for PENG DevOps runner
 
   - job: check_commit_messages
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 🔦 Check commit messages for Conventional Commits compliance
@@ -147,8 +152,8 @@ stages:
   - job: yamllint
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 🕵 Ensure good YAML syntax and catch errors
@@ -172,8 +177,8 @@ stages:
   - job: ruff
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 🕵️ Ensure good Python syntax and catch errors
@@ -202,8 +207,8 @@ stages:
   - job: validate_mkdocs
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 📖 Validate MkDocs content with `--strict` mode
@@ -218,8 +223,8 @@ stages:
   - job: validate_prefect_deployments
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 📇 Validate Prefect deployment naming conventions
@@ -247,8 +252,8 @@ stages:
   - job: connector_changes
     dependsOn: build_runner
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 🔍 Detect connector changes
@@ -275,8 +280,8 @@ stages:
       - build_runner
       - connector_changes
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 🥁 Prepare Prefect integration test execution
@@ -320,6 +325,8 @@ stages:
           PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
           PREFECT_ACR_USER: $(prefectacruser)
           PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+          PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
+          PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
           PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
           PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
           AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
@@ -377,8 +384,8 @@ stages:
       matrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
       maxParallel: 6
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
-      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       runnerTag: $[ stageDependencies.prepare_and_check.build_runner.outputs['set_tag.runnerTag'] ]
     displayName: 🧪 Testing connector…

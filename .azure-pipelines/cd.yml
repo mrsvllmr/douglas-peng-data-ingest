@@ -2,7 +2,7 @@ name: Continuous Delivery – Release to PROD environment
 trigger: none
 
 pool:
-  vmImage: "ubuntu-latest"
+  name: kube-base-agent
 
 variables:
   - group: vg-prefect-static-web-app-deployment
@@ -17,6 +17,7 @@ variables:
   - group: vg-prefect-bigquery-emarsys
   - group: vg-prefect-gcs-adobe-analytics
   - group: vg-prefect-gcs-message-broker
+  - group: gcp-containers
 
 parameters:
   - name: annotatedTagMessage
@@ -28,8 +29,8 @@ stages:
   jobs:
     - job: tag_release
       container:
-        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+        endpoint: "gcp-artifact-registry-service-connection"
       displayName: 🏷️ Tag and push release
       steps:
         - checkout: self
@@ -57,8 +58,8 @@ stages:
 
     - job: list_connectors
       container:
-        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+        endpoint: "gcp-artifact-registry-service-connection"
       dependsOn: tag_release
       variables:
         czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
@@ -86,8 +87,8 @@ stages:
 
     - job: prefect_blocks
       container:
-        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+        endpoint: "gcp-artifact-registry-service-connection"
       dependsOn: tag_release
       variables:
         czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
@@ -135,6 +136,8 @@ stages:
             PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
             PREFECT_ACR_USER: $(prefectacruser)
             PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+            PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
+            PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
             PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
             PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
             AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
@@ -192,8 +195,8 @@ stages:
       matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
       maxParallel: 6
     container:
-      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-      endpoint: prefectacr-docker-registry-sc-azure-pipelines
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+      endpoint: "gcp-artifact-registry-service-connection"
     variables:
       czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
     condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
@@ -291,8 +294,8 @@ stages:
 
     - job: prefect_deploy
       container:
-        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+        endpoint: "gcp-artifact-registry-service-connection"
       strategy:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         maxParallel: 6
@@ -365,8 +368,8 @@ stages:
     # TODO: Enable again once Prefect only MkDocs site is ready to be published
     # - job: publish_mkdocs
     #   container:
-    #     image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-    #     endpoint: prefectacr-docker-registry-sc-azure-pipelines
+    #     image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+    #     endpoint: "gcp-artifact-registry-service-connection"
     #   displayName: 📖 Publish MkDocs content to Azure Static Web App (PROD)
     #   steps:
     #     - checkout: self

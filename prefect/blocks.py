@@ -553,6 +553,11 @@ docker_registry_credentials = DockerRegistryCredentials(
     password=SecretStr(os.environ.get("PREFECT_ACR_PASSWORD")),
     registry_url=os.environ.get("PREFECT_ACR_REPO_URL"),
 )
+docker_gar_credentials = DockerRegistryCredentials(
+    username="_json_key",
+    password=SecretStr(os.environ.get("PREFECT_GAR_SERVICE_ACCOUNT_JSON")),
+    registry_url=os.environ.get("PREFECT_GAR_REPO_URL"),
+)
 azure_devops_pat = Secret(value=SecretStr(os.environ.get("AZURE_DEVOPS_PAT")))
 swa_token_douglas_datahub_elementary = Secret(
     value=SecretStr(os.environ.get("SWA_TOKEN_DOUGLAS_DATAHUB_ELEMENTARY")),
@@ -571,6 +576,7 @@ azure_snowflake_export_s1_sas_token = Secret(
     value=SecretStr(os.environ.get("AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN")),
 )
 docker_registry_credentials.save(name="azure-container-registry", overwrite=True)
+docker_gar_credentials.save(name="google-artifact-registry", overwrite=True)
 azure_devops_pat.save(name="azure-devops-pat", overwrite=True)
 swa_token_douglas_datahub_elementary.save(
     name="swa-token-douglas-datahub-elementary",

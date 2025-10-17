@@ -8,7 +8,7 @@ trigger:
 lockBehavior: sequential
 
 pool:
-  vmImage: "ubuntu-latest"
+  name: kube-base-agent
 
 variables:
   - group: lock-ci-peng-data-ingest-framework
@@ -20,6 +20,9 @@ variables:
   - group: vg-prefect-bigquery-emarsys
   - group: vg-prefect-gcs-adobe-analytics
   - group: vg-prefect-gcs-message-broker
+  - group: gcp-containers
+  - name: IMAGE
+    value: $(gcp-docker-container-repository)/datahub-peng-dif-devops-runner
 
 stages:
   - stage: prepare_deployment
@@ -38,23 +41,23 @@ stages:
               echo "##vso[task.setvariable variable=changedImageFiles]${CHANGED_IMAGE_FILES[@]}"
             displayName: 🔀 Check for changes to Docker image
 
-          - task: Docker@2
-            inputs:
-              containerRegistry: prefectacr-docker-registry-sc-azure-pipelines
-              repository: datahub-peng-dif-devops-runner
-              command: "buildAndPush"
-              buildContext: .
-              Dockerfile: .azure-pipelines/config/Dockerfile
-              tags: |
-                main
+          - bash: |
+              gcp-docker-login "$(gcp-docker-sa-key)"
+            condition: ne(variables.changedImageFiles, '')
+            displayName: 'GCP Docker Login'
+
+          - bash: |
+              docker-buildx \
+                --file .azure-pipelines/config/Dockerfile \
+                --tag  "${IMAGE}:main"
             condition: ne(variables.changedImageFiles, '')
             displayName: 🏗️️ Build Docker image for DevOps runner
 
       - job: connector_changes
         dependsOn: build_runner
         container:
-          image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-          endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+          endpoint: "gcp-artifact-registry-service-connection"
         displayName: 🔍 Detect connector changes
         steps:
           - checkout: self
@@ -74,8 +77,8 @@ stages:
           - build_runner
           - connector_changes
         container:
-          image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-          endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+          endpoint: "gcp-artifact-registry-service-connection"
         displayName: 🥁 Prepare Prefect integration test execution
         condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         steps:
@@ -117,6 +120,8 @@ stages:
               PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
               PREFECT_ACR_USER: $(prefectacruser)
               PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+              PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
+              PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
               PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
               PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
               AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
@@ -173,8 +178,8 @@ stages:
           matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
           maxParallel: 6
         container:
-          image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-          endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+          endpoint: "gcp-artifact-registry-service-connection"
         displayName: 🚀 Deploy Prefect connector to QA environment…
         condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         steps:
@@ -240,8 +245,8 @@ stages:
       # - job: publish_mkdocs
       #   dependsOn: build_runner
       #   container:
-      #     image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
-      #     endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+      #     image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+      #     endpoint: "gcp-artifact-registry-service-connection"
       #   displayName: 📖 Publish MkDocs content to Azure Static Web App (QA)
       #   steps:
       #     - checkout: self
