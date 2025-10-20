@@ -73,7 +73,7 @@ definitions:
       <<: *base_config
 
 deployments:
-  # ! Deployments have to be named with suffix _qa, _prd, or _prod or
+  # ! Deployments have to be named with suffix _qa or _prod or
   # ! prefixed with test_ to pass validation!
 
   #########################################
@@ -82,7 +82,7 @@ deployments:
   #                                       #
   #########################################
 
-  - name: geocoding_pipeline_prd
+  - name: geocoding_pipeline_prod
     <<: *standard_config
     work_pool: *production_work_pool
     description: "🌝 Geocoding pipeline to fetch and save coordinates"

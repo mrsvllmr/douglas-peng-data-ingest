@@ -117,7 +117,7 @@ definitions:
       debug_mode: False
 
 deployments:
-  # ! Deployments have to be named with suffix _qa, _prd, or _prod or
+  # ! Deployments have to be named with suffix _qa or _prod or
   # ! prefixed with test_ to pass validation!
 
   #########################################

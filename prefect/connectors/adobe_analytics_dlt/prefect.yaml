@@ -128,7 +128,7 @@ definitions:
         active: true
 
 deployments:
-  # ! Deployments have to be named with suffix _qa, _prd, or _prod or
+  # ! Deployments have to be named with suffix _qa or _prod or
   # ! prefixed with test_ to pass validation!
 
   #########################################
@@ -556,7 +556,7 @@ deployments:
     schedules: *adobe_analytics_dlt_prod_schedules
 
   # Device Class specific deployment
-  - name: copy_adobe_analytics_device_class_prd
+  - name: copy_adobe_analytics_device_class_prod
     <<: *standard_config
     work_pool: *production_work_pool
     description: Copy Adobe Analytics device class data from GCS to Snowflake
