@@ -326,7 +326,6 @@ stages:
         - script: |
             echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
             prefect --no-prompt deploy -n '*_prod' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-            prefect --no-prompt deploy -n '*_prd' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
           env:
             EXECUTION_ENV: "prod"
           timeoutInMinutes: 30

@@ -28,7 +28,7 @@ def validate_deployment_name(name: str) -> bool:
     Checks if the name:
     - Starts with 'test_' OR
     - Ends with '_qa' OR
-    - Ends with '_prd'
+    - Ends with '_prod'
 
     Args:
         name: The deployment name to validate
@@ -37,7 +37,7 @@ def validate_deployment_name(name: str) -> bool:
         True if valid, False otherwise
 
     """
-    return name.startswith("test_") or name.endswith(("_qa", "_prd", "_prod"))
+    return name.startswith("test_") or name.endswith(("_qa", "_prod"))
 
 
 def validate_prefect_yaml(yaml_file_path: str) -> list[str]:
