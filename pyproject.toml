@@ -1,6 +1,6 @@
 [project]
 name = "PENG-data-ingest-framework"
-version = "0.0.1"
+version = "0.2.0"
 description = "Douglas AG – Datahub – Platform Engineering (PENG) – Data Ingest Framework"
 readme = "README.md"
 requires-python = ">=3.11.1"
@@ -17,6 +17,7 @@ dev = [
     "prefect-docker==0.6.2",
     "prefect-sqlalchemy==0.5.2",
     "prefect-gcp[bigquery]==0.6.6",
+    "commitizen==4.9.1",
 ]
 azure-pipelines = [
     "ruff==0.11.5",
@@ -29,6 +30,7 @@ azure-pipelines = [
     "prefect-sqlalchemy==0.5.2",
     "prefect-gcp[bigquery]==0.6.6",
     "gitpython==3.1.45",
+    "commitizen==4.9.1",
 ]
 
 ###############################
@@ -185,3 +187,12 @@ docstring-code-format = false
 # This only has an effect when the `docstring-code-format` setting is
 # enabled.
 docstring-code-line-length = "dynamic"
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+tag_format = "$version"
+version_scheme = "pep440"
+version_provider = "uv"
+update_changelog_on_bump = true
+bump_message = "🚀 Release: $current_version → $new_version [skip ci]"
+annotated_tag = true

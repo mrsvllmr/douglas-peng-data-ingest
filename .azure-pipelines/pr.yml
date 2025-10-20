@@ -84,6 +84,24 @@ stages:
         condition: ne(variables['set_tag.runnerTag'], 'main')
         displayName: 🏗️ Build Docker image for PENG DevOps runner
 
+  - job: check_commit_messages
+    dependsOn: build_runner
+    container:
+      image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:$(runnerTag)
+      endpoint: "prefectacr-docker-registry-sc-azure-pipelines"
+    variables:
+      runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+    displayName: 🔦 Check commit messages for Conventional Commits compliance
+    steps:
+      - checkout: self
+        persistCredentials: true
+        fetchDepth: 0
+        displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+      - script: |
+          cz check --rev-range origin/main..HEAD
+        displayName: 🔍 Check commit messages with Commitizen
+
   - job: check_pr_naming
     displayName: 📇 Check for branch/PR naming compliance
     steps:
