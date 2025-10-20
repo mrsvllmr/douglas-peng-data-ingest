@@ -38,13 +38,7 @@ Include any notes about things that need to happen before this PR is merged, e.g
 * [ ] Ensure PR #XX is merged
 -->
 
-## 📍 Type of Change
-<!-- Mark with 'x' all that apply -->
-
-* [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
-* [ ] ✨ New feature (non-breaking change which adds functionality)
-* [ ] 💥 Breaking change (fix or feature that would cause existing functionality to *not* work as expected)
-* [ ] 📚 Documentation update
-* [ ] 🔧 Refactoring (no functional changes)
-* [ ] ⚡ Performance improvement
-* [ ] 🧪 Test addition or improvement
+## 📍 Commits
+<!---
+Azure DevOps automatically adds commit messages at the end of the PR description.
+-->
