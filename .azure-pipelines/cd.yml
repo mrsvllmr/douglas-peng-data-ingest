@@ -18,34 +18,37 @@ variables:
   - group: vg-prefect-gcs-adobe-analytics
   - group: vg-prefect-gcs-message-broker
 
-parameters:
-- name: git_tag
-  displayName: Git Tag
-  type: string
-  default: Please set a Git tag for this deployment.
-
-- name: release_name
-  displayName: Release Name
-  type: string
-  default: Please set a release name for this deployment.
-
 stages:
 - stage: pre_deployment_tasks
   displayName: ☑️ Pre-Deployment tasks
   jobs:
     - job: tag_release
-      displayName: 🏷️ Tag and push release with version number "${{ parameters.git_tag }}"
+      container:
+        image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
+        endpoint: prefectacr-docker-registry-sc-azure-pipelines
+      displayName: 🏷️ Tag and push release
       steps:
         - checkout: self
           persistCredentials: true
+          fetchDepth: 0
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git config --global user.email "azure-pipelines@example.com"
-            git config --global user.name "Azure Pipelines"
-            git tag -a ${{ parameters.git_tag }} -m "Release ${{ parameters.git_tag }} – ${{ parameters.release_name }}"
-            git push origin ${{ parameters.git_tag }}
-          displayName: 🏷️ Tag and push release with version number "${{ parameters.git_tag }}"
+            git config --global user.email "commitizen@example.com"
+            git config --global user.name "Commitizen"
+          displayName: 👤 Set Git user for tagging
+
+        - script: |
+            cz bump --yes
+            VERSION=$(cz version -p)
+            echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
+            echo "Bumped version: $VERSION"
+          name: set_version
+          displayName: 🔢 Bump version with Commitizen
+
+        - script: |
+            git push --follow-tags origin HEAD:main
+          displayName: 🏷️ Tag and push release
 
     - job: list_connectors
       container:
@@ -61,8 +64,8 @@ stages:
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git checkout tags/${{ parameters.git_tag }}
-          displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+            git checkout tags/$(dependencies.tag_release.outputs['set_version.czVersion'])
+          displayName: 🏷️ Switch to Git tag $(dependencies.tag_release.outputs['set_version.czVersion'])
 
         - script: |
             MATRIX=$(python .azure-pipelines/scripts/list_connector_prefect_files.py)
@@ -86,8 +89,8 @@ stages:
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git checkout tags/${{ parameters.git_tag }}
-          displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+            git checkout tags/$(dependencies.tag_release.outputs['set_version.czVersion'])
+          displayName: 🏷️ Switch to Git tag $(dependencies.tag_release.outputs['set_version.czVersion'])
 
         - script: |
             prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
@@ -189,8 +192,8 @@ stages:
         displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
       - script: |
-          git checkout tags/${{ parameters.git_tag }}
-        displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+          git checkout tags/$(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
+        displayName: 🏷️ Switch to Git tag $(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
 
       - task: AzureCLI@2
         target: host
@@ -289,8 +292,8 @@ stages:
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git checkout tags/${{ parameters.git_tag }}
-          displayName: 🏷️ Switch to Git tag ${{ parameters.git_tag }}
+            git checkout tags/$(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
+          displayName: 🏷️ Switch to Git tag $(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
 
         - script: |
             prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
