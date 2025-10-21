@@ -11,8 +11,8 @@ build:
   - prefect.deployments.steps.run_shell_script:
       id: get-execution-env
       script: |
-        chmod +x prefect/get_env.sh
-        ./prefect/get_env.sh
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
       stream_output: true
       expand_env_vars: true
 
