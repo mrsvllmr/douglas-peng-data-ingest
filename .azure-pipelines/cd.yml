@@ -320,8 +320,8 @@ stages:
               az network nsg rule create \
                 --resource-group $1 \
                 --nsg-name $2 \
-                --name AllowAzurePipelinesHostedRunnerPROD$(git rev-parse --short=3 HEAD) \
-                --priority $(( RANDOM % 101 + 1100 )) \
+                --name AllowAzurePipelinesHostedRunner-$(System.JobId \
+                --priority $(( RANDOM % 501 + 1100 )) \
                 --direction Inbound \
                 --access Allow \
                 --protocol '*' \
@@ -329,7 +329,7 @@ stages:
                 --source-port-ranges '*' \
                 --destination-address-prefixes '*' \
                 --destination-port-ranges 4200 \
-                --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PROD $(git rev-parse --short=3 HEAD))"
+                --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment ($(System.JobId))"
           displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
 
         - script: |
