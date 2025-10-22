@@ -171,6 +171,7 @@ stages:
         timeoutInMinutes: 60
         strategy:
           matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+          maxParallel: 6
         container:
           image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
           endpoint: "prefectacr-docker-registry-sc-azure-pipelines"

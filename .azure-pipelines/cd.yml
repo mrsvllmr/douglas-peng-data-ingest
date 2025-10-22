@@ -190,6 +190,7 @@ stages:
     timeoutInMinutes: 720
     strategy:
       matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+      maxParallel: 6
     container:
       image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
       endpoint: prefectacr-docker-registry-sc-azure-pipelines
@@ -294,6 +295,7 @@ stages:
         endpoint: prefectacr-docker-registry-sc-azure-pipelines
       strategy:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+        maxParallel: 6
       variables:
         czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
       condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
