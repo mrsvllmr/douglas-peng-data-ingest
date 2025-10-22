@@ -329,7 +329,7 @@ stages:
               az network nsg rule create \
                 --resource-group $1 \
                 --nsg-name $2 \
-                --name AllowAzurePipelinesHostedRunner-$(System.JobId \
+                --name AllowAzurePipelinesHostedRunner-$(System.JobId) \
                 --priority $(( RANDOM % 501 + 1100 )) \
                 --direction Inbound \
                 --access Allow \
