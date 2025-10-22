@@ -173,5 +173,5 @@ tag_format = "$version"
 version_scheme = "pep440"
 version_provider = "uv"
 update_changelog_on_bump = true
-bump_message = "🚀 Release: $current_version → $new_version [skip ci]"
+bump_message = "🔢 Bump: $current_version → $new_version [skip ci]"
 annotated_tag = true
