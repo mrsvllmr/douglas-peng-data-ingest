@@ -1,3 +1,17 @@
+## 0.2.0 (2025-10-22)
+
+### Feat
+
+- **devops**: ✨ add parameter for annotated tag message in CI pipeline
+
+### Fix
+
+- **devops**: 🐛 update NSG rule name and description for Azure VM
+
+### Perf
+
+- **devops**: ✨ set max parallel jobs to 6 in pipeline stages
+
 ## 0.1.1 (2025-10-22)
 
 ### Fix
