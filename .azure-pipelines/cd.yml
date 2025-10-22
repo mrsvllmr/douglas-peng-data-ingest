@@ -47,7 +47,8 @@ stages:
           displayName: 🔢 Bump version with Commitizen
 
         - script: |
-            git push --follow-tags origin HEAD:main
+            git push origin HEAD:main
+            git push origin --tags
           displayName: 🏷️ Tag and push release
 
     - job: list_connectors
