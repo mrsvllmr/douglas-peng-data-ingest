@@ -55,6 +55,8 @@ stages:
         image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
         endpoint: prefectacr-docker-registry-sc-azure-pipelines
       dependsOn: tag_release
+      variables:
+        czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
       displayName: 📋 List all connectors with prefect.yaml
       steps:
         - checkout: self
@@ -64,8 +66,8 @@ stages:
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git checkout tags/$(dependencies.tag_release.outputs['set_version.czVersion'])
-          displayName: 🏷️ Switch to Git tag $(dependencies.tag_release.outputs['set_version.czVersion'])
+            git checkout tags/$(czVersion)
+          displayName: 🏷️ Switch to Git tag $(czVersion)
 
         - script: |
             MATRIX=$(python .azure-pipelines/scripts/list_connector_prefect_files.py)
@@ -82,6 +84,8 @@ stages:
         image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
         endpoint: prefectacr-docker-registry-sc-azure-pipelines
       dependsOn: tag_release
+      variables:
+        czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
       displayName: 🔑 Set credentials for Prefect Blocks
       steps:
         - checkout: self
@@ -89,8 +93,8 @@ stages:
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git checkout tags/$(dependencies.tag_release.outputs['set_version.czVersion'])
-          displayName: 🏷️ Switch to Git tag $(dependencies.tag_release.outputs['set_version.czVersion'])
+            git checkout tags/$(czVersion)
+          displayName: 🏷️ Switch to Git tag $(czVersion)
 
         - script: |
             prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
@@ -184,16 +188,18 @@ stages:
     container:
       image: prefectacr.azurecr.io/datahub-peng-dif-devops-runner:main
       endpoint: prefectacr-docker-registry-sc-azure-pipelines
-    displayName: 🧪 Testing connector…
+    variables:
+      czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
     condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+    displayName: 🧪 Testing connector…
     steps:
       - checkout: self
         fetchTags: true
         displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
       - script: |
-          git checkout tags/$(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
-        displayName: 🏷️ Switch to Git tag $(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
+          git checkout tags/$(czVersion)
+        displayName: 🏷️ Switch to Git tag $(czVersion)
 
       - task: AzureCLI@2
         target: host
@@ -263,8 +269,8 @@ stages:
   jobs:
     - job: wait_for_deployment_approval
       pool: server
-      displayName: ⌛ Wait for approval for Production deployment
       timeoutInMinutes: 1440
+      displayName: ⌛ Wait for approval for Production deployment
       steps:
         - task: ManualValidation@1
           inputs:
@@ -283,17 +289,19 @@ stages:
         endpoint: prefectacr-docker-registry-sc-azure-pipelines
       strategy:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
-      displayName: 🚀 Deploying Flows to Prefect PROD environment
+      variables:
+        czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
       condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
       dependsOn: wait_for_deployment_approval
+      displayName: 🚀 Deploying Flows to Prefect PROD environment
       steps:
         - checkout: self
           fetchTags: true
           displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
         - script: |
-            git checkout tags/$(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
-          displayName: 🏷️ Switch to Git tag $(stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'])
+            git checkout tags/$(czVersion)
+          displayName: 🏷️ Switch to Git tag $(czVersion)
 
         - script: |
             prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
