@@ -1,3 +1,13 @@
+## 0.3.0 (2025-10-23)
+
+### Feat
+
+- **devops**: ✨ update Docker image configuration to use GCP registry
+
+### Fix
+
+- **devops**: 🐛 correct syntax error in NSG rule name generation
+
 ## 0.2.0 (2025-10-22)
 
 ### Feat
