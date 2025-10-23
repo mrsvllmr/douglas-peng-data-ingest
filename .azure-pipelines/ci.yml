@@ -63,7 +63,7 @@ stages:
           - checkout: self
             persistCredentials: "true"
             fetchDepth: "0"
-            displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
               MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^)
