@@ -53,17 +53,54 @@ stages:
             condition: ne(variables.changedImageFiles, '')
             displayName: 🏗️️ Build Docker image for DevOps runner
 
-      - job: connector_changes
+      - job: tag_release
         dependsOn: build_runner
         container:
           image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
           endpoint: "gcp-artifact-registry-service-connection"
+        displayName: 🏷️ Tag and push beta release
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git config --global user.email "commitizen@example.com"
+              git config --global user.name "Commitizen"
+            displayName: 👤 Set Git user for tagging
+
+          - script: |
+              cz bump --yes --prerelease beta
+              VERSION=$(cz version -p)
+              echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
+              echo "Bumped version: $VERSION"
+            name: set_version
+            displayName: 🔢 Bump version as beta release with Commitizen
+
+          - script: |
+              git push origin HEAD:main
+              git push origin --tags
+            displayName: 🏷️ Tag and push release
+
+      - job: connector_changes
+        dependsOn: tag_release
+        container:
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+          endpoint: "gcp-artifact-registry-service-connection"
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
         displayName: 🔍 Detect connector changes
         steps:
           - checkout: self
             persistCredentials: "true"
             fetchDepth: "0"
+            fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
               MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^)
@@ -73,17 +110,22 @@ stages:
             displayName: 🔧 Detect changed connectors and generate matrix
 
       - job: prepare_prefect_testing
-        dependsOn:
-          - build_runner
-          - connector_changes
+        dependsOn: connector_changes
         container:
           image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
           endpoint: "gcp-artifact-registry-service-connection"
-        displayName: 🥁 Prepare Prefect integration test execution
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
         condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        displayName: 🥁 Prepare Prefect integration test execution
         steps:
           - checkout: self
+            fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - task: AzureCLI@2
             target: host
@@ -180,12 +222,19 @@ stages:
         container:
           image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
           endpoint: "gcp-artifact-registry-service-connection"
-        displayName: 🚀 Deploy Prefect connector to QA environment…
+        variables:
+          czVersion: $[ stageDependencies.prepare_deployment.tag_release.outputs['set_version.czVersion'] ]
         condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        displayName: 🚀 Deploy Prefect connector to QA environment…
         steps:
           - checkout: self
             fetchDepth: "0"
+            fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - task: AzureCLI@2
             target: host

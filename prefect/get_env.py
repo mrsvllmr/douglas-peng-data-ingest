@@ -64,11 +64,8 @@ def generate_env_identifier() -> str:
     today = datetime.now(tz=UTC).strftime("%y%m%d")
     git_hash = get_short_git_hash()
 
-    if execution_env.upper() == "PROD":
+    if execution_env.upper() in ("PROD", "QA"):
         return get_version_from_pyproject()
-
-    if execution_env.upper() == "QA":
-        return f"{execution_env}-{today}-{git_hash}"
 
     return f"dev-{today}-{git_hash}"
 
