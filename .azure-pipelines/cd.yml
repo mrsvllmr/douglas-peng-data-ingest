@@ -44,7 +44,7 @@ stages:
           displayName: 👤 Set Git user for tagging
 
         - script: |
-            cz bump --yes --annotated-tag-message "${{ parameters.annotatedTagMessage }}"
+            cz bump --yes --changelog --annotated-tag-message "${{ parameters.annotatedTagMessage }}"
             VERSION=$(cz version -p)
             echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
             echo "Bumped version: $VERSION"
