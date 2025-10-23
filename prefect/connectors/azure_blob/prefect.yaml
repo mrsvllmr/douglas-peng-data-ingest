@@ -4,7 +4,7 @@
 #                             #
 ###############################
 
-name: Dbt
+name: azure_blob
 prefect-version: 3.3.7
 
 build:

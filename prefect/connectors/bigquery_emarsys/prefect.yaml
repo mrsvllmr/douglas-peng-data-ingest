@@ -5,7 +5,7 @@
 #                               #
 #################################
 
-name: Dbt
+name: bigquery_emarsys
 prefect-version: 3.3.7
 
 build:

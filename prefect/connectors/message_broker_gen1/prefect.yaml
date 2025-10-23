@@ -1,11 +1,10 @@
 #########################################
 #                                       #
 #        MESSAGE BROKER MESSAGES        #
-#           (powered by dlt)            #
 #                                       #
 #########################################
 
-name: Dbt
+name: message_broker_gen1
 prefect-version: 3.3.7
 
 build:

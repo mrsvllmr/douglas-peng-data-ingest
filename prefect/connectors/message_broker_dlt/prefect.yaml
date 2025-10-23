@@ -5,7 +5,7 @@
 #                                       #
 #########################################
 
-name: Dbt
+name: message_broker_dlt
 prefect-version: 3.3.7
 
 build:
