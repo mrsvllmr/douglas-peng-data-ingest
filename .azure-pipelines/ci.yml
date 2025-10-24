@@ -32,8 +32,8 @@ stages:
         displayName: 🛠 Build Docker image for DevOps runner
         steps:
           - checkout: self
-            persistCredentials: "true"
-            fetchDepth: "0"
+            persistCredentials: true
+            fetchDepth: 0
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
@@ -93,8 +93,8 @@ stages:
         displayName: 🔍 Detect connector changes
         steps:
           - checkout: self
-            persistCredentials: "true"
-            fetchDepth: "0"
+            persistCredentials: true
+            fetchDepth: 0
             fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 

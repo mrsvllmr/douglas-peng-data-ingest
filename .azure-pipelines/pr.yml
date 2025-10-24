@@ -52,8 +52,8 @@ stages:
     displayName: 🛠 Build Docker image for PENG DevOps runner
     steps:
       - checkout: self
-        persistCredentials: "true"
-        fetchDepth: "0"
+        persistCredentials: true
+        fetchDepth: 0
         displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
 
       - script: |
@@ -159,8 +159,8 @@ stages:
     displayName: 🕵 Ensure good YAML syntax and catch errors
     steps:
       - checkout: self
-        persistCredentials: "true"
-        fetchDepth: "0"
+        persistCredentials: true
+        fetchDepth: 0
         displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
 
       - script: |
@@ -184,8 +184,8 @@ stages:
     displayName: 🕵️ Ensure good Python syntax and catch errors
     steps:
       - checkout: self
-        persistCredentials: "true"
-        fetchDepth: "0"
+        persistCredentials: true
+        fetchDepth: 0
         displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
 
       - script: |
@@ -230,8 +230,8 @@ stages:
     displayName: 📇 Validate Prefect deployment naming conventions
     steps:
       - checkout: self
-        persistCredentials: "true"
-        fetchDepth: "0"
+        persistCredentials: true
+        fetchDepth: 0
         displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
 
       - script: |
@@ -259,8 +259,8 @@ stages:
     displayName: 🔍 Detect connector changes
     steps:
       - checkout: self
-        persistCredentials: "true"
-        fetchDepth: "0"
+        persistCredentials: true
+        fetchDepth: 0
         displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
 
       - script: |
