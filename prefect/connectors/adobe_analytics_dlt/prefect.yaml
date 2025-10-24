@@ -90,7 +90,7 @@ definitions:
       gcs_config:
         bucket_name: bkt-dgl-p-assets-datahub
         file_path: adobe_analytics/PROD
-        initial_value: "2025-08-31T00:00:00.00-00:00"
+        initial_value: "2025-10-21T00:00:00.00-00:00"
         service_account_block_name: gcs-adobe-analytics-connector-prd
       snowflake_config:
         snowflake_block_name: snowflake-adobe-analytics-dlt-connector-dev
@@ -119,9 +119,9 @@ definitions:
 
   schedules:
     adobe_analytics_dlt_qa_schedules: &adobe_analytics_dlt_qa_schedules
-      - cron: "0 14 * * 0"
+      - cron: "0 18 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
     adobe_analytics_dlt_prod_schedules: &adobe_analytics_dlt_prod_schedules
       - cron: "0 1 * * *"
         timezone: "Europe/Berlin"

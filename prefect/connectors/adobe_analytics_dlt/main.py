@@ -163,6 +163,14 @@ def adobe_analytics_data_files(
         msg,
     )
 
+    if config.env != "PROD":
+        logger.warning(
+            "Environment is set to '%s': Only %d files will be processed.",
+            config.env,
+            config.max_items,
+        )
+        data_files = data_files.add_limit(max_items=config.max_items)
+
     if config.copy_files_to_local_dir:
         logger.info("Copying files to local directory before processing…")
         data_files = data_files.add_map(copy_files_to_local_dir)

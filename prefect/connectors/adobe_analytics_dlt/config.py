@@ -167,25 +167,37 @@ class SnowflakeDestination:
 
 
 class AdobeAnalyticsConfig(BaseModel):
-    """Configuration for the Adobe Analytics DLT connector.
+    """Configure the Adobe Analytics DLT connector.
 
-    This class serves as the main configuration container for the Adobe Analytics
-    DLT connector. It combines GCS source and Snowflake destination configurations
-    along with general pipeline settings.
+    This configuration class aggregates all settings required to run the Adobe Analytics
+    DLT pipeline, including GCS source, Snowflake destination, and pipeline-specific
+    options.
 
     Attributes:
-        dataset_name (str): Name of the dataset in the destination.
-        env (Literal["DEV", "QA", "PROD"]): Environment where the pipeline runs.
-        tenant_id (str | None): Adobe Analytics tenant identifier.
+        dataset_name (str): Name of the dataset in the destination database.
+        env (Literal["DEV", "QA", "PROD"]): Target environment for the pipeline
+            execution.
+        gcs_config (GcsBucketSource): Configuration for the Google Cloud Storage
+            source.
+        snowflake_config (SnowflakeDestination): Configuration for the Snowflake
+            destination.
+        tenant_id (str | None): Optional Adobe Analytics tenant identifier.
             Defaults to None.
-        gcs_config (GcsBucketSource): Google Cloud Storage source configuration.
-        snowflake_config (SnowflakeDestination): Snowflake destination configuration.
-        refresh_mode (TRefreshMode, optional): Pipeline refresh mode. Defaults to None.
-        dev_mode (bool): Whether to run in development mode. Defaults to False.
-        integration_test_mode (bool): Whether to run in integration test mode.
-            Defaults to False.
-        process_device_class (bool): Whether to process device_class files (CSV format)
+        process_device_class (bool): If True, process device_class files (CSV format)
             instead of lookup_files and data_files. Defaults to False.
+        refresh_mode (TRefreshMode | None): Optional pipeline refresh mode.
+            Defaults to None.
+        dev_mode (bool): If True, run pipeline in development mode. Defaults to False.
+        copy_files_to_local_dir (bool): If True, copy files to a local directory before
+            processing. Defaults to False.
+        sample_size (int | None): Optional sample size for data processing.
+            Defaults to 5.
+        max_items (int | None): Optional maximum number of items to process in
+            non-production environments. Defaults to 2.
+        integration_test_mode (bool): If True, enable integration test mode.
+            Defaults to False.
+        delete_completed_jobs (bool): If True, delete completed jobs after processing.
+            Defaults to True.
 
     """
 
@@ -201,6 +213,7 @@ class AdobeAnalyticsConfig(BaseModel):
     dev_mode: bool = False
     copy_files_to_local_dir: bool = False
     sample_size: int | None = 5
+    max_items: int | None = 2
     integration_test_mode: bool = False
     delete_completed_jobs: bool = True
 
