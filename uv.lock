@@ -1968,7 +1968,7 @@ wheels = [
 
 [[package]]
 name = "peng-data-ingest-framework"
-version = "0.1.0"
+version = "0.4.0b7"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -2007,6 +2007,8 @@ azure-blob = [
 azure-pipelines = [
     { name = "commitizen" },
     { name = "gitpython" },
+    { name = "google-cloud-secret-manager" },
+    { name = "google-cloud-storage" },
     { name = "mkdocs-git-revision-date-localized-plugin" },
     { name = "mkdocs-material" },
     { name = "prefect" },
@@ -2109,6 +2111,8 @@ azure-blob = [
 azure-pipelines = [
     { name = "commitizen", specifier = "==4.9.1" },
     { name = "gitpython", specifier = "==3.1.45" },
+    { name = "google-cloud-secret-manager", specifier = ">=2.23.1" },
+    { name = "google-cloud-storage", specifier = ">=2.18.2" },
     { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.4.7" },
     { name = "mkdocs-material", specifier = "==9.5.0" },
     { name = "prefect", specifier = "==3.3.7" },

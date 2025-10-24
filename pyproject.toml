@@ -33,6 +33,8 @@ azure-pipelines = [
     "prefect-gcp[bigquery]==0.6.6",
     "gitpython==3.1.45",
     "commitizen==4.9.1",
+    "google-cloud-storage>=2.18.2",
+    "google-cloud-secret-manager>=2.23.1",
 ]
 
 ###############################
