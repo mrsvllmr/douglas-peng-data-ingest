@@ -80,7 +80,7 @@ stages:
       - bash: |
           gcp-docker-login "$(gcp-docker-sa-key)"
         condition: ne(variables['set_tag.runnerTag'], 'main')
-        displayName: 'GCP Docker Login'
+        displayName: ☎️ Login to Google Container Registry
 
       - bash: |
           docker-buildx \
