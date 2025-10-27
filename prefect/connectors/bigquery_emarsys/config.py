@@ -280,9 +280,8 @@ class BigqueryEmarsysConfig(BaseModel):
     integration_test_mode: bool = False
     sample_size: int | None = 5
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
-    buffer_max_items: int = 500000
-    file_max_bytes: int = 1280000000  # 128 MB
-    file_max_items: int = 1500000000
+    buffer_max_items: int = 50000
+    file_max_bytes: int = 128000000  # 128 MB
     chunk_size: int = 50000
     delete_completed_jobs: bool = True
 
@@ -291,7 +290,6 @@ class BigqueryEmarsysConfig(BaseModel):
         dlt.config["runtime.log_level"] = self.log_level
         dlt.config["data_writer.buffer_max_items"] = self.buffer_max_items
         dlt.config["data_writer.file_max_bytes"] = self.file_max_bytes
-        dlt.config["data_writer.file_max_items"] = self.file_max_items
         dlt.config["normalize.parquet_normalizer.add_dlt_id"] = True
         dlt.config["normalize.parquet_normalizer.add_dlt_load_id"] = True
         dlt.config["load.delete_completed_jobs"] = self.delete_completed_jobs
