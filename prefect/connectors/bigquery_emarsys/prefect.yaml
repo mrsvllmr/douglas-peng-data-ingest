@@ -135,7 +135,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -233,7 +233,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -352,7 +352,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -462,7 +462,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -562,7 +562,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -660,7 +660,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -745,7 +745,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -835,7 +835,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -935,7 +935,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -1033,7 +1033,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: customer_id_mappings
               cursor_field: createdAt
@@ -1148,7 +1148,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: customer_id_mappings
               cursor_field: createdAt
@@ -1255,7 +1255,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: customer_id_mappings
               cursor_field: createdAt
@@ -1360,7 +1360,7 @@ deployments:
             - <<: *bigquery_table_defaults_prod
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_prod
               table_name: automation_programs
               cursor_field: null
@@ -1467,7 +1467,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -1564,7 +1564,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -1682,7 +1682,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -1791,7 +1791,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -1890,7 +1890,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -1987,7 +1987,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -2071,7 +2071,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -2160,7 +2160,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -2259,7 +2259,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
@@ -2356,7 +2356,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: customer_id_mappings
               cursor_field: createdAt
@@ -2471,7 +2471,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: customer_id_mappings
               cursor_field: createdAt
@@ -2578,7 +2578,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: customer_id_mappings
               cursor_field: createdAt
@@ -2683,7 +2683,7 @@ deployments:
             - <<: *bigquery_table_defaults_qa
               table_name: automation_node_executions
               cursor_field: partitiontime
-              is_high_cardinality_cursor: true
+              table_backend: sqlalchemy
             - <<: *bigquery_table_defaults_qa
               table_name: automation_programs
               cursor_field: null
