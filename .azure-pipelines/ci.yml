@@ -103,7 +103,13 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD~2)
+              SECOND_MOST_RECENT_TAG=$(git describe main --abbrev=0 --tags $(git rev-list origin/main --tags --skip=1 --max-count=1))
+              echo "##vso[task.setvariable variable=secondMostRecentTag;]$SECOND_MOST_RECENT_TAG"
+              echo "Second most recent tag on branch main is $SECOND_MOST_RECENT_TAG"
+            displayName: 🏷️ Get second most recent tag on main branch
+
+          - script: |
+              MATRIX=$(python .azure-pipelines/scripts/detect_connector_changes.py --base-branch $(secondMostRecentTag))
               MATRIX_ESCAPED=$(echo "$MATRIX" | jq -c . | sed 's/"/\"/g')
               echo "##vso[task.setvariable variable=connectorMatrix;isOutput=true]$MATRIX_ESCAPED"
             name: set_matrix
