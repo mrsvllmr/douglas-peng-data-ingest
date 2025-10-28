@@ -17,14 +17,15 @@ if __name__ == "__main__":
             "config": BigqueryEmarsysConfig(
                 pipeline_name="bigquery_emarsys_at",
                 dataset_name="bigquery_emarsys_at",
-                env="QA",
+                env="DEV",
                 bigquery_config=BigQuerySource(
                     project_id="sap-od-emadglprodat",
                     tables=[
                         BigQueryTable(
-                            table_name="contact_list_mapping",
+                            table_name="automation_node_executions",
                             write_disposition="append",
-                            cursor_field="contact_list_execution_date",
+                            table_backend="sqlalchemy",
+                            cursor_field="partitiontime",
                             initial_value=dt.datetime(
                                 2025,
                                 7,
@@ -34,18 +35,6 @@ if __name__ == "__main__":
                                 0,
                                 tzinfo=dt.UTC,
                             ),
-                            end_value=dt.datetime(
-                                2025,
-                                7,
-                                30,
-                                0,
-                                0,
-                                0,
-                                tzinfo=dt.UTC,
-                            ),
-                            use_time_window=True,
-                            time_window_size_days=10,
-                            is_high_cardinality_cursor=True,
                         ),
                     ],
                     bigquery_source_block="bigquery-emarsys-at-connector-prd",
@@ -58,10 +47,10 @@ if __name__ == "__main__":
                 snowflake_config=SnowflakeDestination(
                     snowflake_destination_block="snowflake-emarsys-connector-dev",
                 ),
-                refresh_mode=None,
-                dev_mode=False,
+                refresh_mode="drop_resources",
+                dev_mode=True,
                 integration_test_mode=False,
-                sample_size=5,
+                sample_size=2,
             ),
         },
     )
