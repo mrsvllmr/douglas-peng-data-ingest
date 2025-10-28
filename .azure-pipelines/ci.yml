@@ -110,7 +110,9 @@ stages:
             displayName: 🔧 Detect changed connectors and generate matrix
 
       - job: prepare_prefect_testing
-        dependsOn: connector_changes
+        dependsOn:
+          - tag_release
+          - connector_changes
         container:
           image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
           endpoint: "gcp-artifact-registry-service-connection"
