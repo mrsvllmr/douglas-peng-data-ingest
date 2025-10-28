@@ -103,7 +103,7 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              SECOND_MOST_RECENT_TAG=$(git describe main --abbrev=0 --tags $(git rev-list origin/main --tags --skip=1 --max-count=1))
+              SECOND_MOST_RECENT_TAG=$(git describe --abbrev=0 --tags $(git rev-list origin/main --tags --skip=1 --max-count=1))
               echo "##vso[task.setvariable variable=secondMostRecentTag;]$SECOND_MOST_RECENT_TAG"
               echo "Second most recent tag on branch main is $SECOND_MOST_RECENT_TAG"
             displayName: 🏷️ Get second most recent tag on main branch
@@ -156,7 +156,7 @@ stages:
                   --source-port-ranges '*' \
                   --destination-address-prefixes '*' \
                   --destination-port-ranges 4200 \
-                  --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PR $(system.pullRequest.pullRequestId))"
+                  --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment ($(System.JobId)))"
             displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
 
           - script: |
@@ -265,7 +265,7 @@ stages:
                   --source-port-ranges '*' \
                   --destination-address-prefixes '*' \
                   --destination-port-ranges 4200 \
-                  --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PR $(system.pullRequest.pullRequestId))"
+                  --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment ($(System.JobId))"
             displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
 
           - script: |
