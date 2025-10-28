@@ -10,6 +10,8 @@ from dlt.common.schema.typing import TSchemaContract
 from prefect_snowflake.database import SnowflakeConnector
 from pydantic import BaseModel
 
+from prefect import get_run_logger
+
 EMARSYS_CUSTOM_TABLES: list[str] = [
     "automation_programs",
     "contact_list_mapping",
@@ -284,6 +286,25 @@ class BigqueryEmarsysConfig(BaseModel):
     file_max_bytes: int = 128000000  # 128 MB
     chunk_size: int = 50000
     delete_completed_jobs: bool = True
+
+    @property
+    def is_prod_env(self) -> bool:
+        """Check if the environment is production.
+
+        Returns:
+            bool: True if environment is PROD, False if environment is DEV or QA.
+
+        """
+        is_prod = self.env not in ["DEV", "QA"]
+        if not is_prod:
+            logger = get_run_logger()
+            logger.warning(
+                "Non-production environment detected (%s). "
+                "Multiple of %s table chunks will be loaded.",
+                self.env,
+                self.sample_size,
+            )
+        return is_prod
 
     def model_post_init(self, context: None) -> None:  # noqa: ARG002
         """Set `dlt` configuration parameters after model initialization."""

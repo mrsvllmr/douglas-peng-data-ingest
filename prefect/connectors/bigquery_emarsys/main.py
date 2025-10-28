@@ -173,7 +173,7 @@ def bigquery_emarsys_source(  # noqa: PLR0912
                 reflection_level="full_with_precision",
                 write_disposition=table.write_disposition,
             )
-            .add_limit(config.sample_size if config.dev_mode else None)
+            .add_limit(config.sample_size if not config.is_prod_env else None)
             .with_name(table.table_name)
         )
 
