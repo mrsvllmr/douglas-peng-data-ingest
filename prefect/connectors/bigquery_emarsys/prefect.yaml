@@ -93,9 +93,9 @@ definitions:
 
   schedules:
     bigquery_emarsys_qa_schedules: &bigquery_emarsys_qa_schedules
-      - cron: "0 15 * * 0"
+      - cron: "0 18 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
     bigquery_emarsys_prod_schedules: &bigquery_emarsys_prod_schedules
       - cron: "45 0 * * *"
         timezone: "Europe/Berlin"
