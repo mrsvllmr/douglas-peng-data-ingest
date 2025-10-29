@@ -83,6 +83,11 @@ stages:
               git push origin --tags
             displayName: 🏷️ Tag and push release
 
+          - script: |
+              echo "##vso[build.updatebuildnumber]$(czVersion)"
+              echo "##vso[build.addbuildtag]$(czVersion)"
+            displayName: 🔖 Update build number and add build tag
+
       - job: connector_changes
         dependsOn: tag_release
         container:
