@@ -89,6 +89,11 @@ zenloop = [
     "prefect-snowflake==0.28.5",
     "dlt[snowflake]~=1.12.3",
 ]
+criteo = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "dlt[snowflake]~=1.12.3",
+]
 funnel = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "pandas==2.2.0"]
 adtriba = [
     "prefect==3.3.7",

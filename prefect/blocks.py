@@ -542,6 +542,37 @@ adtriba_s3_credentials = S3CredentialsBlock(
 
 adtriba_s3_credentials.save(name="adtriba-s3-credentials", overwrite=True)
 
+
+################################################
+#                                              #
+#          SNOWFLAKE Criteo Connector         #
+#                                              #
+################################################
+
+snowflake_criteo_connector_dev = SnowflakeConnector(
+    database="STG_DEV",
+    warehouse="LOADER_DEV",
+    schema_="CRITEO",
+    credentials=snowflake_credentials_prefect_loader_dev,
+)
+
+snowflake_criteo_connector_dev.save(
+    name="snowflake-criteo-connector-dev",
+    overwrite=True,
+)
+
+snowflake_criteo_connector_prd = SnowflakeConnector(
+    database="STG_PRD",
+    warehouse="LOADER_PRD",
+    schema_="CRITEO",
+    credentials=snowflake_credentials_prefect_loader_prd,
+)
+
+snowflake_criteo_connector_prd.save(
+    name="snowflake-criteo-connector-prd",
+    overwrite=True,
+)
+
 ################################################
 #                                              #
 #               Other Credentials              #
@@ -610,3 +641,7 @@ tagetik_api_key.save(name="tagetik-api-key-prod", overwrite=True)
 zenloop_api_key = Secret(value=SecretStr(os.environ.get("ZENLOOP_API_KEY")))
 
 zenloop_api_key.save(name="zenloop-api-key", overwrite=True)
+
+criteo_api_key = Secret(value=SecretStr(os.environ.get("CRITEO_API_KEY")))
+
+criteo_api_key.save(name="criteo-api-key", overwrite=True)

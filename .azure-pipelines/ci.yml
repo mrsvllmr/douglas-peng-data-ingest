@@ -212,6 +212,7 @@ stages:
               ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
               GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
               ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
+              CRITEO_API_KEY: $(CRITEO_API_KEY)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for Prefect Blocks

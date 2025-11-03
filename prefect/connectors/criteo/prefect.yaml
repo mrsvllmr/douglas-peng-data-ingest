@@ -1,0 +1,356 @@
+########################
+#                      #
+#        criteo       #
+#   (powered by dlt)   #
+#                      #
+########################
+
+name: Dbt
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x ./prefect/get_env.py
+        ./prefect/get_env.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: prefectacr.azurecr.io/datahub-peng-dif-criteo
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/criteo/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: criteo
+        CONNECTOR_NAME: criteo
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt/prefect/criteo/
+
+definitions:
+  work_pools:
+    base_pool: &base_pool
+      name: docker
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+        volume: "{{ get-dlt-dir.stdout }}"
+
+    production_work_pool: &production_work_pool
+      <<: *base_pool
+      work_queue_name: production
+
+    qa_work_pool: &qa_work_pool
+      <<: *base_pool
+      work_queue_name: quality-assurance
+
+    integration_test_work_pool: &integration_test_work_pool
+      <<: *base_pool
+      work_queue_name: fastlane
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+deployments:
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+  - name: criteo_pipeline_prod
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Pipeline to sync data between Criteo API and Snowflake
+    entrypoint: prefect/connectors/criteo/main.py:criteo_to_snowflake
+    parameters:
+      client_id: "067567ed6dbf408d9134be533a82c5c4"
+      tables:
+        criteo_pagetype_report_lineitem:
+          metrics: [
+            "impressions",
+            "clicks",
+            "attributedOrders",
+            "attributedSales",
+            "assistedSales",
+            "assistedUnits",
+            "attributedUnits",
+            "ctr",
+            "spend",
+            "cpc",
+            "cpo",
+            "roas",
+            "newToBrandAttributedSales",
+            "newToBrandAttributedSalesRate",
+            "newToBrandAttributedUnits",
+            "newToBrandAttributedUnitsRate",
+            "cpm",
+            "videoImpressions",
+            "videosPlayedTo25",
+            "videosPlayedTo50",
+            "videosPlayedTo75",
+            "videosPlayedTo100",
+            "videoViewability",
+            "videoCompletionRate",
+            "uniqueVisitors",
+            "frequency"
+          ]
+          dimensions: [
+            "campaignId",
+            "campaignName",
+            "lineItemId",
+            "lineItemName",
+            "campaignTypeName",
+            "retailerId",
+            "retailerName",
+            "keyword",
+            "date",
+            "searchTermTargeting",
+            "pageTypeName"
+          ]
+          report_type: null
+          merge_key: [
+            "campaignId",
+            "lineItemId",
+            "keyword",
+            "date",
+            "searchTermTargeting",
+            "environment",
+            "servedCategory"
+          ]
+        criteo_product_report_lineitem:
+          metrics: null
+          dimensions: null
+          report_type: "product"
+          merge_key: [
+            "campaignId",
+            "lineItemId",
+            "brand_id",
+            "retailerId",
+            "advProductId",
+            "advProductCategory",
+            "date"
+          ]
+        criteo_keyword_report_lineitem:
+          metrics: [
+            "impressions",
+            "clicks",
+            "attributedOrders",
+            "attributedUnits",
+            "attributedSales",
+            "assistedSales",
+            "assistedUnits",
+            "ctr",
+            "spend",
+            "cpc",
+            "cpo",
+            "roas"
+          ]
+          dimensions: [
+            "campaignId",
+            "campaignName",
+            "lineItemId",
+            "lineItemName",
+            "campaignTypeName",
+            "retailerId",
+            "retailerName",
+            "keyword",
+            "date",
+            "searchTermTargeting"
+          ]
+          report_type: null
+          merge_key: [
+            "campaignId",
+            "lineItemId",
+            "keyword",
+            "date",
+            "retailerId",
+            "searchTermTargeting"
+          ]
+      api_version: "2025-07"
+      full_refresh: false
+      integration_test: false
+      target_database: stg_prd
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: True
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+  - name: criteo_pipeline_qa
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Pipeline to sync data between Criteo API and Snowflake
+    entrypoint: prefect/connectors/criteo/main.py:criteo_to_snowflake
+    parameters:
+      client_id: "067567ed6dbf408d9134be533a82c5c4"
+      tables:
+        criteo_pagetype_report_lineitem:
+          metrics: [
+            "impressions",
+            "clicks",
+            "attributedOrders",
+            "attributedSales",
+            "assistedSales",
+            "assistedUnits",
+            "attributedUnits",
+            "ctr",
+            "spend",
+            "cpc",
+            "cpo",
+            "roas",
+            "newToBrandAttributedSales",
+            "newToBrandAttributedSalesRate",
+            "newToBrandAttributedUnits",
+            "newToBrandAttributedUnitsRate",
+            "cpm",
+            "videoImpressions",
+            "videosPlayedTo25",
+            "videosPlayedTo50",
+            "videosPlayedTo75",
+            "videosPlayedTo100",
+            "videoViewability",
+            "videoCompletionRate",
+            "uniqueVisitors",
+            "frequency"
+          ]
+          dimensions: [
+            "campaignId",
+            "campaignName",
+            "lineItemId",
+            "lineItemName",
+            "campaignTypeName",
+            "retailerId",
+            "retailerName",
+            "keyword",
+            "date",
+            "searchTermTargeting",
+            "pageTypeName"
+          ]
+          report_type: null
+          merge_key: [
+            "campaignId",
+            "lineItemId",
+            "keyword",
+            "date",
+            "searchTermTargeting",
+            "environment",
+            "servedCategory"
+          ]
+        criteo_product_report_lineitem:
+          metrics: null
+          dimensions: null
+          report_type: "product"
+          merge_key: [
+            "campaignId",
+            "lineItemId",
+            "brand_id",
+            "retailerId",
+            "advProductId",
+            "advProductCategory",
+            "date"
+          ]
+        criteo_keyword_report_lineitem:
+          metrics: [
+            "impressions",
+            "clicks",
+            "attributedOrders",
+            "attributedUnits",
+            "attributedSales",
+            "assistedSales",
+            "assistedUnits",
+            "ctr",
+            "spend",
+            "cpc",
+            "cpo",
+            "roas"
+          ]
+          dimensions: [
+            "campaignId",
+            "campaignName",
+            "lineItemId",
+            "lineItemName",
+            "campaignTypeName",
+            "retailerId",
+            "retailerName",
+            "keyword",
+            "date",
+            "searchTermTargeting"
+          ]
+          report_type: null
+          merge_key: [
+            "campaignId",
+            "lineItemId",
+            "keyword",
+            "date",
+            "retailerId",
+            "searchTermTargeting"
+          ]
+      api_version: "2025-07"
+      full_refresh: false
+      integration_test: false
+      target_database: stg_dev
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: True
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+  - name: test_criteo_to_snowflake
+    <<: *standard_config
+    work_pool: *production_work_pool
+    description: Pipeline to sync data between Criteo API and Snowflake
+    entrypoint: prefect/connectors/criteo/main.py:load_data_to_snowflake
+    parameters:
+      client_id: "067567ed6dbf408d9134be533a82c5c4"
+      tables:
+        criteo_product_report_lineitem:
+          metrics: null
+          dimensions: null
+          report_type: "product"
+          merge_key: ["campaignId", "lineItemId", "brand_id", "retailerId", "advProductId", "advProductCategory", "date"]
+      api_version: "2025-07"
+      full_refresh: false
+      integration_test: true
+      target_database: stg_dev
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: False

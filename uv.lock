@@ -2072,6 +2072,11 @@ zenloop = [
     { name = "prefect" },
     { name = "prefect-snowflake" },
 ]
+criteo = [
+    { name = "dlt", extra = ["snowflake"] },
+    { name = "prefect" },
+    { name = "prefect-snowflake" },
+]
 
 [package.metadata]
 
@@ -2172,6 +2177,11 @@ tagetik = [
     { name = "prefect-snowflake", specifier = "==0.28.5" },
 ]
 zenloop = [
+    { name = "dlt", extras = ["snowflake"], specifier = "~=1.12.3" },
+    { name = "prefect", specifier = "==3.3.7" },
+    { name = "prefect-snowflake", specifier = "==0.28.5" },
+]
+criteo = [
     { name = "dlt", extras = ["snowflake"], specifier = "~=1.12.3" },
     { name = "prefect", specifier = "==3.3.7" },
     { name = "prefect-snowflake", specifier = "==0.28.5" },
