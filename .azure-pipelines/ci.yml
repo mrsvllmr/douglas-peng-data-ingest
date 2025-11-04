@@ -1,11 +1,11 @@
 name: Continuous Integration
-trigger:
-  batch: false
-  branches:
-    include:
-      - main
+# trigger:
+#   batch: false
+#   branches:
+#     include:
+#       - main
 
-lockBehavior: sequential
+# lockBehavior: sequential
 
 pool:
   name: kube-base-agent
@@ -68,8 +68,7 @@ stages:
 
       - job: tag_release
         dependsOn: build_runner
-        target:
-          container: dif-devops-runner
+        container: dif-devops-runner
         displayName: 🏷️ Tag and push beta release
         steps:
           - checkout: self
@@ -102,8 +101,7 @@ stages:
 
       - job: connector_changes
         dependsOn: tag_release
-        target:
-          container: dif-devops-runner
+        container: dif-devops-runner
         variables:
           czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
         displayName: 🔍 Detect connector changes
@@ -135,8 +133,7 @@ stages:
         dependsOn:
           - tag_release
           - connector_changes
-        target:
-          container: dif-devops-runner
+        container: dif-devops-runner
         variables:
           czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
         condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
@@ -242,8 +239,7 @@ stages:
         strategy:
           matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
           maxParallel: 6
-        target:
-          container: dif-devops-runner
+        container: dif-devops-runner
         variables:
           czVersion: $[ stageDependencies.prepare_deployment.tag_release.outputs['set_version.czVersion'] ]
         condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
@@ -312,6 +308,7 @@ stages:
             displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
 
       - job: publish_mkdocs
+        container: dif-devops-runner
         displayName: 📖 Publish MkDocs content to Google Cloud Storage (QA)
         steps:
           - checkout: self
@@ -320,8 +317,6 @@ stages:
           - bash: |
               mkdocs build --strict --site-dir "$(Build.SourcesDirectory)/site"
             displayName: 📘 Build and validate Mkdocs artifacts
-            target:
-              container: dif-devops-runner
 
           - bash: |
               python .azure-pipelines/scripts/upload_to_gcs.py \
@@ -332,6 +327,4 @@ stages:
               --source "$(MKDOCS_PATH)"
             env:
               GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
-            displayName: '⏫ Upload to GCS'
-            target:
-              container: dif-devops-runner
+            displayName: ⏫ Upload to GCS Bucket

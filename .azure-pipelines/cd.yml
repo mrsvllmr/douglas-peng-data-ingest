@@ -41,8 +41,7 @@ stages:
   displayName: ☑️ Pre-Deployment tasks
   jobs:
     - job: tag_release
-      target:
-        container: dif-devops-runner
+      container: dif-devops-runner
       displayName: 🏷️ Tag and push release
       steps:
         - checkout: self
@@ -74,8 +73,7 @@ stages:
           displayName: 🔖 Update build number and add build tag
 
     - job: list_connectors
-      target:
-        container: dif-devops-runner
+      container: dif-devops-runner
       dependsOn: tag_release
       variables:
         czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
@@ -102,8 +100,7 @@ stages:
           displayName: 🔠 Generate matrix of all connector prefect.yaml files
 
     - job: prefect_blocks
-      target:
-        container: dif-devops-runner
+      container: dif-devops-runner
       dependsOn: tag_release
       variables:
         czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
@@ -209,8 +206,7 @@ stages:
     strategy:
       matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
       maxParallel: 6
-    target:
-      container: dif-devops-runner
+    container: dif-devops-runner
     variables:
       czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
     condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
@@ -307,8 +303,7 @@ stages:
           displayName: 📧 Notify approvers of release candidate
 
     - job: prefect_deploy
-      target:
-        container: dif-devops-runner
+      container: dif-devops-runner
       strategy:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         maxParallel: 6
@@ -379,6 +374,7 @@ stages:
           displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
 
     - job: publish_mkdocs
+      container: dif-devops-runner
       displayName: 📖 Publish MkDocs content to Google Cloud Storage (PROD)
       steps:
         - checkout: self
@@ -387,8 +383,6 @@ stages:
         - bash: |
             mkdocs build --strict --site-dir "$(Build.SourcesDirectory)/site"
           displayName: 📘 Build and validate Mkdocs artifacts
-          target:
-            container: dif-devops-runner
 
         - bash: |
             python .azure-pipelines/scripts/upload_to_gcs.py \
@@ -399,6 +393,4 @@ stages:
               --source "$(MKDOCS_PATH)"
           env:
             GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
-          displayName: '⏫ Upload to GCS'
-          target:
-            container: dif-devops-runner
+          displayName: ⏫ Upload to GCS
