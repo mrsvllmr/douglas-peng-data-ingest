@@ -41,9 +41,8 @@ stages:
   displayName: ☑️ Pre-Deployment tasks
   jobs:
     - job: tag_release
-      container:
-        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-        endpoint: "gcp-artifact-registry-service-connection"
+      target:
+        container: dif-devops-runner
       displayName: 🏷️ Tag and push release
       steps:
         - checkout: self
@@ -75,9 +74,8 @@ stages:
           displayName: 🔖 Update build number and add build tag
 
     - job: list_connectors
-      container:
-        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-        endpoint: "gcp-artifact-registry-service-connection"
+      target:
+        container: dif-devops-runner
       dependsOn: tag_release
       variables:
         czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
@@ -104,9 +102,8 @@ stages:
           displayName: 🔠 Generate matrix of all connector prefect.yaml files
 
     - job: prefect_blocks
-      container:
-        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-        endpoint: "gcp-artifact-registry-service-connection"
+      target:
+        container: dif-devops-runner
       dependsOn: tag_release
       variables:
         czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
@@ -212,9 +209,8 @@ stages:
     strategy:
       matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
       maxParallel: 6
-    container:
-      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-      endpoint: "gcp-artifact-registry-service-connection"
+    target:
+      container: dif-devops-runner
     variables:
       czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
     condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
@@ -311,9 +307,8 @@ stages:
           displayName: 📧 Notify approvers of release candidate
 
     - job: prefect_deploy
-      container:
-        image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-        endpoint: "gcp-artifact-registry-service-connection"
+      target:
+        container: dif-devops-runner
       strategy:
         matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         maxParallel: 6
