@@ -62,7 +62,7 @@ graph TD
         subgraph REG["Artifact Registry"]
             AR["Container Images"]
         end
-        
+
         subgraph GKE["GKE – Kubernetes Cluster"]
             subgraph PREFECT["Prefect Cluster"]
                 PS["Prefect Orion API<br>+ UI"]
@@ -78,7 +78,7 @@ graph TD
                 F1 --> F2
             end
         end
-        
+
         subgraph STORAGE["Persistenter Speicher"]
             GCS["Google Cloud Storage<br>(dlt cache / staging / logs)"]
             SQL["Cloud SQL (Postgres)<br>(Prefect DB)"]
@@ -88,7 +88,7 @@ graph TD
         subgraph SNOW["Snowflake"]
             SF["Database: stg_prd<br>Destination Tables"]
         end
-        
+
         %% Optional: Zukünftiger Lakehouse Pfad
         subgraph FUTURE["(Optional) Future: Lakehouse"]
             DL["Data Lake (e.g. GCS + DuckDB/Parquet)"]

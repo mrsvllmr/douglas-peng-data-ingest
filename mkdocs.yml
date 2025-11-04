@@ -6,6 +6,15 @@ use_directory_urls: False
 
 nav:
   - Home: index.md
+  - Principles:
+      - Introduction: principles/index.md
+      - Connector Structure: principles/connector_structure.md
+      - Configuration: principles/configuration.md
+      - Data Ingestion: principles/data_ingestion.md
+      - Data Loading: principles/data_loading.md
+      - Orchestration: principles/orchestration.md
+      - Testing: principles/testing.md
+      - Monitoring: principles/monitoring.md
   - Style Guides:
       - Python: style_guides/python.md
       - dlt: style_guides/dlt.md
@@ -152,8 +161,6 @@ markdown_extensions:
   - pymdownx.arithmatex:
       generic: true
   - pymdownx.betterem
-  - pymdownx.caret
-  - pymdownx.details
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
@@ -165,19 +172,6 @@ markdown_extensions:
       alternate_style: true
   - pymdownx.tasklist:
       custom_checkbox: true
-  - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
-  - pymdownx.tabbed:
-      alternate_style: true
-  - pymdownx.tasklist:
-      custom_checkbox: true
-  - pymdownx.tilde
 
 extra:
   social:
