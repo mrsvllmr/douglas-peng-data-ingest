@@ -91,7 +91,7 @@ deployments:
     <<: *standard_config
     work_pool: *production_work_pool
     description: Pipeline to sync data between Criteo API and Snowflake
-    entrypoint: prefect/connectors/criteo/main.py:criteo_to_snowflake
+    entrypoint: prefect/connectors/criteo/main.py:load_data_to_snowflake
     parameters:
       client_id: "067567ed6dbf408d9134be533a82c5c4"
       tables:
@@ -214,7 +214,7 @@ deployments:
     <<: *standard_config
     work_pool: *production_work_pool
     description: Pipeline to sync data between Criteo API and Snowflake
-    entrypoint: prefect/connectors/criteo/main.py:criteo_to_snowflake
+    entrypoint: prefect/connectors/criteo/main.py:load_data_to_snowflake
     parameters:
       client_id: "067567ed6dbf408d9134be533a82c5c4"
       tables:
