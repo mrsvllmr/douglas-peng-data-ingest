@@ -290,30 +290,6 @@ stages:
       - checkout: self
         displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-      - task: AzureCLI@2
-        target: host
-        inputs:
-          azureSubscription: arm-sc-azure-pipelines
-          scriptType: bash
-          scriptLocation: inlineScript
-          arguments: "$(prefectrg) $(prefectnsg)"
-          inlineScript: |
-            HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
-            az network nsg rule create \
-              --resource-group $1 \
-              --nsg-name $2 \
-              --name AllowAzurePipelinesHostedRunnerPr$(system.pullRequest.pullRequestId)-$(System.JobId) \
-              --priority $(( RANDOM % 501 + 1100 )) \
-              --direction Inbound \
-              --access Allow \
-              --protocol '*' \
-              --source-address-prefixes $HOSTED_AGENT_IP/32 \
-              --source-port-ranges '*' \
-              --destination-address-prefixes '*' \
-              --destination-port-ranges 4200 \
-              --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PR $(system.pullRequest.pullRequestId))"
-        displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
-
       - script: |
           prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
           prefect config set PREFECT_API_DEFAULT_LIMIT=500
@@ -361,20 +337,6 @@ stages:
         retryCountOnTaskFailure: 2
         displayName: 🔑 Set credentials for Prefect Blocks
 
-      - task: AzureCLI@2
-        target: host
-        inputs:
-          azureSubscription: arm-sc-azure-pipelines
-          scriptType: bash
-          scriptLocation: inlineScript
-          arguments: "$(prefectrg) $(prefectnsg)"
-          inlineScript: |
-            az network nsg rule delete \
-              --resource-group $1 \
-              --nsg-name $2 \
-              --name AllowAzurePipelinesHostedRunnerPr$(system.pullRequest.pullRequestId)-$(System.JobId)
-        displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
-
 - stage: testing_connectors
   displayName: 🕵️‍♂️ Testing Prefect connectors
   dependsOn: prepare_and_check
@@ -396,30 +358,6 @@ stages:
         fetchDepth: "0"
         displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-      - task: AzureCLI@2
-        target: host
-        inputs:
-          azureSubscription: arm-sc-azure-pipelines
-          scriptType: bash
-          scriptLocation: inlineScript
-          arguments: "$(prefectrg) $(prefectnsg)"
-          inlineScript: |
-            HOSTED_AGENT_IP=$(curl ipinfo.io/ip)
-            az network nsg rule create \
-              --resource-group $1 \
-              --nsg-name $2 \
-              --name AllowAzurePipelinesHostedRunnerPr$(system.pullRequest.pullRequestId)-$(System.JobId) \
-              --priority $(( RANDOM % 501 + 1100 )) \
-              --direction Inbound \
-              --access Allow \
-              --protocol '*' \
-              --source-address-prefixes $HOSTED_AGENT_IP/32 \
-              --source-port-ranges '*' \
-              --destination-address-prefixes '*' \
-              --destination-port-ranges 4200 \
-              --description "Allow Azure Pipelines Hosted Agent to connect to Prefect environment (PR $(system.pullRequest.pullRequestId))"
-        displayName: ➕ Add IP of Hosted Agent to Network Security Group of Azure VM
-
       - script: |
           prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
           prefect config set PREFECT_API_DEFAULT_LIMIT=500
@@ -440,18 +378,3 @@ stages:
         timeoutInMinutes: 30
         retryCountOnTaskFailure: 1
         displayName: 🧪 Run integration test flows in Prefect test environment
-
-      - task: AzureCLI@2
-        target: host
-        inputs:
-          azureSubscription: arm-sc-azure-pipelines
-          scriptType: bash
-          scriptLocation: inlineScript
-          arguments: "$(prefectrg) $(prefectnsg)"
-          inlineScript: |
-            az network nsg rule delete \
-              --resource-group $1 \
-              --nsg-name $2 \
-              --name AllowAzurePipelinesHostedRunnerPr$(system.pullRequest.pullRequestId)-$(System.JobId)
-        condition: always()
-        displayName: ➖ Delete IP of Hosted Agent from Network Security Group of Azure VM
