@@ -13,6 +13,9 @@ if __name__ == "__main__":
                 env="DEV",
                 dataset_name="message_broker_dlt",
                 messages_types=["Profiles", "Cards", "Customers"],
+                message_type_table_name_mapping={
+                    "PurchaseMappings": "transaction_personalization",
+                },
                 refresh_mode="drop_resources",
                 dev_mode=False,
                 gcs_config=GcsBucketSource(

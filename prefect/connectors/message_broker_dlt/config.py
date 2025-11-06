@@ -166,6 +166,9 @@ class MessageBrokerConfig(BaseModel):
             Defaults to False.
         delete_completed_jobs (bool): Whether to delete completed pipeline jobs.
             Defaults to True.
+        message_type_table_name_mapping (dict[str, str]): Optional mapping of message
+            types to custom table names. If a message type is not in the mapping, the
+            lowercase version of the message type will be used. Defaults to empty dict.
 
     """
 
@@ -194,6 +197,7 @@ class MessageBrokerConfig(BaseModel):
     copy_files_to_local_dir: bool = False
     integration_test_mode: bool = False
     delete_completed_jobs: bool = True
+    message_type_table_name_mapping: dict[str, str] = {}
 
     def model_post_init(self, _: dict | None = None) -> None:
         """Set dlt configuration parameters after model initialization.

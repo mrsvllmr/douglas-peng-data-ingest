@@ -98,9 +98,12 @@ def message_broker_source(
             logger.info("Copying files to local directory before processing…")
             json_files = json_files.add_map(copy_files_to_local_dir)
 
-        yield (json_files | read_json_files()).with_name(
-            f"{message_type.lower()}",
+        table_name = config.message_type_table_name_mapping.get(
+            message_type,
+            message_type.lower(),
         )
+
+        yield (json_files | read_json_files()).with_name(table_name)
 
 
 @task()
