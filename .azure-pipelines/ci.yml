@@ -1,11 +1,11 @@
 name: Continuous Integration
-# trigger:
-#   batch: false
-#   branches:
-#     include:
-#       - main
+trigger:
+  batch: false
+  branches:
+    include:
+      - main
 
-# lockBehavior: sequential
+lockBehavior: sequential
 
 pool:
   name: kube-base-agent
