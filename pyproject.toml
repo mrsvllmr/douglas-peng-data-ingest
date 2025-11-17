@@ -68,7 +68,7 @@ adobe_analytics_dlt = [
 bigquery_emarsys = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
-    "dlt[snowflake]~=1.12.3",
+    "dlt[snowflake]~=1.16.0",
     "prefect-gcp==0.6.6",
     "sqlalchemy-bigquery[bqstorage]==1.14.0",
     "numpy>=1.26.0",
