@@ -10,11 +10,9 @@ entire ETL process.
 """
 
 import hashlib
-import os
 import time
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import dlt
 import dlt.pipeline
@@ -22,10 +20,6 @@ from config import CriteoAPIClient, SnowflakeConfig
 
 from prefect import flow, task
 from prefect.logging import get_run_logger
-
-file_path = Path(__file__).resolve()
-SCRIPT_DIR = Path(file_path).parent
-os.chdir(SCRIPT_DIR)
 
 
 def split_list_into_chunks(lst: list, chunk_size: int = 20) -> list:
@@ -377,6 +371,7 @@ def create_report_payload(  # noqa: PLR0913
     metrics: list[str] | None,
     dimensions: list[str] | None,
     report_type: str | None,
+    timezone_for_report: str | None,
 ) -> dict:
     """Create payload for report API requests.
 
@@ -387,6 +382,7 @@ def create_report_payload(  # noqa: PLR0913
         metrics: List of metrics to collect or None
         dimensions: List of dimensions to collect or None
         report_type: Predefined report type or None
+        timezone_for_report: Timezone string or None
 
     Returns:
         dict: API request payload
@@ -399,7 +395,6 @@ def create_report_payload(  # noqa: PLR0913
                 "endDate": end_date,
                 "ids": batch_id,
                 "startDate": start_date,
-                "timeZone": "Etc/GMT-2",
             },
         },
     }
@@ -409,6 +404,9 @@ def create_report_payload(  # noqa: PLR0913
     else:
         payload["data"]["attributes"]["metrics"] = metrics
         payload["data"]["attributes"]["dimensions"] = dimensions
+
+    if timezone_for_report:
+        payload["data"]["attributes"]["timeZone"] = timezone_for_report
 
     return payload
 
@@ -425,6 +423,7 @@ def get_report_ids(  # noqa: PLR0913
     report_type: str | None = None,
     batch_size: int = 40,
     deepest_recursion: bool = False,
+    timezone_for_report: str | None = None,
 ) -> list[tuple[str, list[str]]]:
     """Request report generation for specified line items and date range.
 
@@ -440,6 +439,7 @@ def get_report_ids(  # noqa: PLR0913
         report_type: Optional predefined report type
         batch_size: Maximum number of line items per API request
         deepest_recursion: Flag for deepest recursion mode
+        timezone_for_report: Timezone string for the report
 
     Returns:
         list: List of tuples containing (report_id, associated_line_item_ids)
@@ -464,6 +464,7 @@ def get_report_ids(  # noqa: PLR0913
             metrics=metrics,
             dimensions=dimensions,
             report_type=report_type,
+            timezone_for_report=timezone_for_report,
         )
 
         report_response = api_client.post_json(
@@ -486,6 +487,7 @@ def get_report_ids(  # noqa: PLR0913
             metrics=metrics,
             dimensions=dimensions,
             report_type=report_type,
+            timezone_for_report=timezone_for_report,
         )
 
         report_response = api_client.post_json(
@@ -517,6 +519,7 @@ def get_full_report(  # noqa: C901, D417, PLR0912, PLR0913, PLR0915
     merge_key: list | None = None,
     *,
     integration_test: bool = False,
+    timezone_for_report: str | None = None,
 ) -> Generator[list, None, None]:
     """Retrieve report data for each report ID.
 
@@ -535,6 +538,7 @@ def get_full_report(  # noqa: C901, D417, PLR0912, PLR0913, PLR0915
         dimensions: Optional list of dimensions to include
         report_type: Optional predefined report type
         counter: Internal counter for recursive calls
+        timezone_for_report: Timezone string for the report
 
     Yields:
         list: Report data as a list of records
@@ -574,6 +578,7 @@ def get_full_report(  # noqa: C901, D417, PLR0912, PLR0913, PLR0915
                 report_type=report_type,
                 batch_size=1,
                 deepest_recursion=True,
+                timezone_for_report=timezone_for_report,
             )
 
             all_report_ids.extend(window_report_id)
@@ -627,6 +632,7 @@ def get_full_report(  # noqa: C901, D417, PLR0912, PLR0913, PLR0915
             report_type=report_type,
             batch_size=batch_size,
             deepest_recursion=False,
+            timezone_for_report=timezone_for_report,
         )
     else:
         report_ids = report_ids_list
@@ -707,6 +713,7 @@ def get_full_report(  # noqa: C901, D417, PLR0912, PLR0913, PLR0915
             counter=counter + 1,
             merge_key=merge_key,
             integration_test=integration_test,
+            timezone_for_report=timezone_for_report,
         )
     # End of processing all reports
     logger.info("Completed processing reports at recursion level %s", counter)
@@ -763,6 +770,7 @@ def load_data_to_snowflake(  # noqa: PLR0913
     full_refresh: bool,
     integration_test: bool = False,
     target_database: str = "stg_dev",
+    timezone_for_report: str | None,
 ) -> None:
     """Orchestrate extraction of Criteo Retail Media data and load into Snowflake.
 
@@ -789,6 +797,7 @@ def load_data_to_snowflake(  # noqa: PLR0913
             recent data
         integration_test: When True, limits data extraction for testing purposes
         target_database: Snowflake target database name, defaults to "stg_dev"
+        timezone_for_report: Timezone string for report generation
 
     Returns:
         None
@@ -916,6 +925,7 @@ def load_data_to_snowflake(  # noqa: PLR0913
                     counter=0,
                     merge_key=merge_key,
                     integration_test=integration_test,
+                    timezone_for_report=timezone_for_report,
                 ),
                 table_name=table_name,
                 write_disposition=write_disposition,

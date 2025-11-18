@@ -1,19 +1,19 @@
-########################
-#                      #
-#        criteo       #
-#   (powered by dlt)   #
-#                      #
-########################
+#################################
+#                               #
+#            Criteo             #
+#        (powered by dlt)       #
+#                               #
+#################################
 
-name: Dbt
+name: criteo
 prefect-version: 3.3.7
 
 build:
   - prefect.deployments.steps.run_shell_script:
       id: get-execution-env
       script: |
-        chmod +x ./prefect/get_env.py
-        ./prefect/get_env.py
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
       stream_output: true
       expand_env_vars: true
 
@@ -44,7 +44,7 @@ push:
 
 pull:
   - prefect.deployments.steps.set_working_directory:
-      directory: /opt/prefect/criteo/
+      directory: /opt
 
 definitions:
   work_pools:
@@ -200,6 +200,7 @@ deployments:
       full_refresh: false
       integration_test: false
       target_database: stg_prd
+      timezone_for_report: null
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
@@ -323,6 +324,7 @@ deployments:
       full_refresh: false
       integration_test: false
       target_database: stg_dev
+      timezone_for_report: null
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
@@ -350,6 +352,7 @@ deployments:
       full_refresh: false
       integration_test: true
       target_database: stg_dev
+      timezone_for_report: null
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
