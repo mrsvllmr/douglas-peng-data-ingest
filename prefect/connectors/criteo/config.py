@@ -330,7 +330,7 @@ class SnowflakeConfig:
         if self.target_database == "stg_prd":
             self.snowflake_destination_block = "snowflake-criteo-connector-prd"
         else:
-            self.snowflake_destination_block = "snowflake-criteo-connector-prd"
+            self.snowflake_destination_block = "snowflake-criteo-connector-dev"
 
     def set_snowflake_credentials(self) -> None:
         """Create a dictionary of Snowflake credentials."""

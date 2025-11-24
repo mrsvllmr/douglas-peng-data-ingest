@@ -201,6 +201,8 @@ deployments:
       integration_test: false
       target_database: stg_prd
       timezone_for_report: null
+      start_date: null
+      end_date: null
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
@@ -325,6 +327,8 @@ deployments:
       integration_test: false
       target_database: stg_dev
       timezone_for_report: null
+      start_date: null
+      end_date: null
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
@@ -353,6 +357,8 @@ deployments:
       integration_test: true
       target_database: stg_dev
       timezone_for_report: null
+      start_date: null
+      end_date: null
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"

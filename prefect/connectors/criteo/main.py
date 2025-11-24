@@ -26,6 +26,7 @@ def split_list_into_chunks(lst: list, chunk_size: int = 20) -> list:
     """Split a list into chunks of a specified size."""
     return [lst[i : i + chunk_size] for i in range(0, len(lst), chunk_size)]
 
+
 def add_hash_keys_to_records(records: list, merge_key: list) -> None:
     """Add MD5 hash keys to each record based on specified fields.
 
@@ -54,6 +55,7 @@ def add_hash_keys_to_records(records: list, merge_key: list) -> None:
         hash_value = hashlib.md5(combined.encode("utf-8")).hexdigest()  # noqa: S324
 
         record["merge_hash_key"] = hash_value
+
 
 def generate_date_windows(
     window_size: int = 30,
@@ -228,7 +230,6 @@ def filter_line_items_by_date_range(
                 filtered_items.append(item[0])
         except ValueError as e:
             logger.warning("Error parsing date for item %s: %s", item[0], str(e))
-
 
     if integration_test:
         filtered_items = filtered_items[:10]
@@ -742,7 +743,8 @@ def get_line_item_ids(
     if integration_test and account_ids:
         account_ids = account_ids[:2]
         logger.info(
-            "Integration test mode: Using only first two account: %s", account_ids,
+            "Integration test mode: Using only first two account: %s",
+            account_ids,
         )
 
     for account_id in account_ids:
@@ -771,6 +773,8 @@ def load_data_to_snowflake(  # noqa: PLR0913
     integration_test: bool = False,
     target_database: str = "stg_dev",
     timezone_for_report: str | None,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> None:
     """Orchestrate extraction of Criteo Retail Media data and load into Snowflake.
 
@@ -798,6 +802,8 @@ def load_data_to_snowflake(  # noqa: PLR0913
         integration_test: When True, limits data extraction for testing purposes
         target_database: Snowflake target database name, defaults to "stg_dev"
         timezone_for_report: Timezone string for report generation
+        start_date: Optional start date for data extraction in 'YYYY-MM-DD' format
+        end_date: Optional end date for data extraction in 'YYYY-MM-DD' format
 
     Returns:
         None
@@ -859,7 +865,9 @@ def load_data_to_snowflake(  # noqa: PLR0913
     # Step 4: Generate date windows for data extraction
     # In full_refresh mode, this will create windows going back 3 years
     # In normal mode, it will only include recent data
-    date_window = generate_date_windows(full_refresh=full_refresh)
+    date_window = generate_date_windows(
+        full_refresh=full_refresh, start_date=start_date, end_date=end_date,
+    )
 
     # For testing, only use the most recent window
     if integration_test:
