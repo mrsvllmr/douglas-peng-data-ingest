@@ -15,11 +15,6 @@ from snowflake.connector.errors import ProgrammingError
 from prefect import flow, task
 from prefect.logging import get_run_logger
 
-# Change to the directory with the .dlt folder so dlt can find secrets.toml.
-file_path = Path(__file__).resolve()
-SCRIPT_DIR = Path(file_path).parent
-os.chdir(SCRIPT_DIR)
-
 
 def get_latest_timestamp_from_table(
     table_name: str,
@@ -227,6 +222,11 @@ def load_tagetik_data_to_snowflake(  # noqa: C901, PLR0912, PLR0913, PLR0915
         Default is False.
 
     """
+    # Change to the directory with the .dlt folder so dlt can find secrets.toml.
+    file_path = Path(__file__).resolve()
+    SCRIPT_DIR = Path(file_path).parent  # noqa: N806
+    os.chdir(SCRIPT_DIR)
+
     logger = get_run_logger()
 
     config = Config(
