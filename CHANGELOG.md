@@ -1,3 +1,91 @@
+## 1.0.0b11 (2025-11-24)
+
+### Fix
+
+- **tagetik**: 🐛 move directory change for .dlt folder to load_tagetik_data_to_snowflake function
+
+## 1.0.0b10 (2025-11-24)
+
+### Feat
+
+- **criteo**: ✨ add start_date, end_date parameters for data extraction and fix config
+
+## 1.0.0b9 (2025-11-21)
+
+### Feat
+
+- **criteo**: ✨ add timezone parameter to report generation
+
+## 1.0.0b8 (2025-11-17)
+
+## 1.0.0b7 (2025-11-06)
+
+## 1.0.0b6 (2025-11-06)
+
+### Feat
+
+- **message_broker_dlt**: ✨ add message type table name mapping feature
+
+## 1.0.0b5 (2025-11-06)
+
+### Fix
+
+- **criteo**: 🐛 correct entrypoint and work pool assignment in all deployments
+
+## 1.0.0b4 (2025-11-06)
+
+### Fix
+
+- **devops**: 🐛 enable trigger for main branch in CI configuration
+
+## 1.0.0b3 (2025-11-05)
+
+### Feat
+
+- **tagetik**: ✨ add timestamp_field and write_disposition to database code mappings
+- **tagetik**: ✨ refactor database configuration to support dynamic write_disposition and timestamp_field
+
+## 1.0.0b2 (2025-11-05)
+
+### Feat
+
+- **criteo**: ✨ add complete criteo connector with API client and DLT Pipeline
+
+## 1.0.0b1 (2025-11-05)
+
+### Fix
+
+- **zenloop**: 🐛 fix pagination for all_time loads by determining total_pages upfront
+
+## 1.0.0b0 (2025-11-05)
+
+### Feat
+
+- **adobe_analytics_gen1**: 💥 remove legacy Adobe Analytics Gen1 connector
+
+## 0.5.0b1 (2025-11-04)
+
+### Fix
+
+- **devops**: 🐛 define resources and update container configuration
+
+## 0.5.0b0 (2025-11-04)
+
+### Feat
+
+- **devops**: ✨ add MkDocs publishing job and GCS upload to CI/CD pipeline
+- **devops**: ✨ add upload_to_gcs.py for GCP file uploads
+
+### Fix
+
+- **devops**: 🐛 define resources and update container configuration
+
+### Refactor
+
+- **devops**: 🔧 update container configuration to use target syntax in CI/CD pipelines
+
+## 0.4.0 (2025-11-04)
+
 ## 0.4.0b11 (2025-10-30)
 
 ### Fix
