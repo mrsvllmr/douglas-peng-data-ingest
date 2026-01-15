@@ -114,6 +114,27 @@ azure_blob = [
 ]
 geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5"]
 
+# TODO: We might to switch to uv workspaces. Workspaces are uv's primary solution for monorepos with multiple packages.
+[tool.uv]
+conflicts = [
+    [
+        { group = "bigquery-emarsys" },
+        { group = "adobe-analytics-dlt" },
+        { group = "adjust" },
+        { group = "adtriba" },
+        { group = "azure_blob" },
+        { group = "criteo" },
+        { group = "funnel" },
+        { group = "geocoding" },
+        { group = "message_broker_dlt" },
+        { group = "message_broker_gen1" },
+        { group = "tagetik" },
+        { group = "zenloop" },
+        { group = "adobe_analytics_gen1" },
+    ],
+]
+
+
 ############################
 #                          #
 #           Ruff           #
