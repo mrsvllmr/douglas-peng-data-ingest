@@ -21,33 +21,6 @@ stages:
 - stage: prepare_and_check
   displayName: 👀 Prepare testing and check development guidelines
   jobs:
-  - job: update_pr_status
-    pool:
-      vmImage: "ubuntu-latest"
-    displayName: 📣 Update Pull Request Status
-    steps:
-      - checkout: self
-        persistCredentials: true
-        displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
-
-      - task: UsePythonVersion@0
-        inputs:
-          versionSpec: '3.11'
-          addToPath: true
-        displayName: 🐍 Setup Python
-
-      - script: |
-          python -m pip install --upgrade pip
-          pip install requests==2.32.5 tenacity==9.1.2
-        displayName: 📦 Install dependencies
-
-      - script: |
-          python .azure-pipelines/scripts/set_pr_status.py
-        env:
-          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-        condition: and(succeeded(), ne(variables['System.PullRequest.PullRequestId'], ''))
-        displayName: 🚀 Post PR status update
-
   - job: build_runner
     displayName: 🛠 Build Docker image for PENG DevOps runner
     steps:
@@ -88,6 +61,26 @@ stages:
             --tag  "${IMAGE}:$(set_tag.runnerTag)"
         condition: ne(variables['set_tag.runnerTag'], 'main')
         displayName: 🏗️ Build Docker image for PENG DevOps runner
+
+  - job: update_pr_status
+    dependsOn: build_runner
+    container:
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+      endpoint: "gcp-artifact-registry-service-connection"
+    variables:
+      runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+    displayName: 📣 Update Pull Request Status
+    steps:
+      - checkout: self
+        persistCredentials: true
+        displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+      - script: |
+          python .azure-pipelines/scripts/set_pr_status.py
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        condition: and(succeeded(), ne(variables['System.PullRequest.PullRequestId'], ''))
+        displayName: 🚀 Post PR status update
 
   - job: check_commit_messages
     dependsOn: build_runner
