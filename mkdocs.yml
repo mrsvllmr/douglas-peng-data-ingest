@@ -8,10 +8,11 @@ nav:
   - Home: index.md
   - Principles:
       - Introduction: principles/index.md
+      - General Guidelines: principles/general_guidelines.md
       - Connector Structure: principles/connector_structure.md
       - Configuration: principles/configuration.md
-      - Data Ingestion: principles/data_ingestion.md
-      - Data Loading: principles/data_loading.md
+      - Extraction: principles/extraction.md
+      - Loading: principles/loading.md
       - Orchestration: principles/orchestration.md
       - Testing: principles/testing.md
       - Monitoring: principles/monitoring.md

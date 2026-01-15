@@ -49,7 +49,7 @@ class GcsBucketSource:
 
 #### 2. Destination Configuration Dataclass
 
-Define a dataclass for the destination system (typically [:simple-snowflake: Snowflake](data_loading.md)):
+Define a dataclass for the destination system (typically [:simple-snowflake: Snowflake](loading.md)):
 
 ```python
 from dataclasses import dataclass
@@ -173,7 +173,7 @@ def get_gcs_credentials(self) -> GcpServiceAccountCredentials:
 
 ### Loading Snowflake Credentials
 
-[:simple-snowflake: Snowflake](data_loading.md) credentials are loaded and set as environment variables (see the `set_snowflake_credentials` method above). This approach allows `dlt` to [**automatically discover**](https://dlthub.com/docs/walkthroughs/add_credentials#reading-credentials-from-environment-variables) and use the credentials.
+[:simple-snowflake: Snowflake](loading.md) credentials are loaded and set as environment variables (see the `set_snowflake_credentials` method above). This approach allows `dlt` to [**automatically discover**](https://dlthub.com/docs/walkthroughs/add_credentials#reading-credentials-from-environment-variables) and use the credentials.
 
 **Important**: Always call `set_snowflake_credentials()` before creating the `dlt` [pipeline](connector_structure.md#pipelines-dltpipeline):
 

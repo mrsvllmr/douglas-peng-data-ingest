@@ -1,6 +1,6 @@
 # 🧪 Testing
 
-A robust testing strategy is essential for building reliable [data pipelines](data_ingestion.md). This document describes our comprehensive testing requirements and best practices for [connectors](connector_structure.md) in the [`dlt`](https://dlthub.com/docs/intro)/[:simple-prefect: Prefect](https://docs.prefect.io/) ecosystem.
+A robust testing strategy is essential for building reliable [data pipelines](extraction.md). This document describes our comprehensive testing requirements and best practices for [connectors](connector_structure.md) in the [`dlt`](https://dlthub.com/docs/intro)/[:simple-prefect: Prefect](https://docs.prefect.io/) ecosystem.
 
 ## 🎯 Testing Philosophy
 
@@ -192,7 +192,7 @@ A proper integration test deployment must:
 3. **Enable Dev Mode**: Set `dev_mode: true`
 4. **Limit Data**: Process minimal data (1 day, sample size, etc.)
 5. **Use `QA` Environment**: Set `env: QA`
-6. **Clean Up**: Drop [:simple-snowflake: Snowflake](data_loading.md) objects after completion
+6. **Clean Up**: Drop [:simple-snowflake: Snowflake](loading.md) objects after completion
 7. **Fast Execution**: Complete within 5-10 minutes
 
 ### Understanding `dev_mode` vs `integration_test_mode`
@@ -204,10 +204,10 @@ These two configuration flags serve different purposes:
 - Built-in [`dlt` pipeline mode](https://dlthub.com/docs/general-usage/pipeline#do-experiments-with-dev-mode) for experimentation
 - Modifies pipeline behavior to allow rapid iteration
 - **Effects**:
-    - Drops and recreates the pipeline's schema with each run
-    - Removes pipeline state between runs
-    - Allows breaking schema changes without manual intervention
-    - Useful during development when schema is still evolving
+  - Drops and recreates the pipeline's schema with each run
+  - Removes pipeline state between runs
+  - Allows breaking schema changes without manual intervention
+  - Useful during development when schema is still evolving
 - Use for: Local development, schema design, rapid iteration
 
 **`integration_test_mode`** (Custom connector feature):
@@ -215,14 +215,14 @@ These two configuration flags serve different purposes:
 - User-defined flag in [connector configuration](configuration.md)
 - Signals that the connector should perform cleanup after execution
 - **Effects**:
-    - Triggers cleanup of [:simple-snowflake: Snowflake](data_loading.md) objects (schemas, tables) after the flow completes
-    - Implemented via custom `cleanup_pipeline()` function (see [:simple-git: example](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework?version=GBmain&path=/prefect/connectors/adobe_analytics_dlt/utils.py))
-    - Ensures test artifacts don't accumulate in destination
-    - **Mandatory** for all integration test deployments
+  - Triggers cleanup of [:simple-snowflake: Snowflake](loading.md) objects (schemas, tables) after the flow completes
+  - Implemented via custom `cleanup_pipeline()` function (see [:simple-git: example](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework?version=GBmain&path=/prefect/connectors/adobe_analytics_dlt/utils.py))
+  - Ensures test artifacts don't accumulate in destination
+  - **Mandatory** for all integration test deployments
 - Use for: CI/CD integration tests, automated testing
 
 !!! important "Cleanup is Mandatory for Integration Tests"
-    All integration test deployments **must** implement and execute a `cleanup_pipeline()` function when `integration_test_mode: true`. This function should drop all created [:simple-snowflake: Snowflake](data_loading.md) objects (schemas, tables) to prevent test data accumulation. See [:simple-git: `adobe_analytics_dlt/utils.py`](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework?version=GBmain&path=/prefect/connectors/adobe_analytics_dlt/utils.py) for a reference implementation.
+    All integration test deployments **must** implement and execute a `cleanup_pipeline()` function when `integration_test_mode: true`. This function should drop all created [:simple-snowflake: Snowflake](loading.md) objects (schemas, tables) to prevent test data accumulation. See [:simple-git: `adobe_analytics_dlt/utils.py`](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework?version=GBmain&path=/prefect/connectors/adobe_analytics_dlt/utils.py) for a reference implementation.
 
 ### Supporting Integration Test Mode in Code
 
@@ -545,7 +545,7 @@ Before submitting a PR:
 - [ ] Connector runs successfully with local [:simple-prefect: Prefect](https://docs.prefect.io/latest/develop/run-flows-locally/) server
 - [ ] Data is extracted from source
 - [ ] [`dev_mode`](https://dlthub.com/docs/general-usage/pipeline#do-experiments-with-dev-mode) enabled for test deployment
-- [ ] Data is loaded to [:simple-snowflake: Snowflake](data_loading.md) destination
+- [ ] Data is loaded to [:simple-snowflake: Snowflake](loading.md) destination
 - [ ] Schema is created correctly
 - [ ] Incremental loading works (run twice, verify no duplicates)
 - [ ] Error handling works (test with invalid credentials)
@@ -557,7 +557,7 @@ Before submitting a PR:
 
 - [ ] `test_` deployment exists in `prefect.yaml`
 - [ ] `integration_test_mode` supported in [:simple-pydantic: config](configuration.md)
-- [ ] Cleanup implemented in `utils.py` (drops [:simple-snowflake: Snowflake](data_loading.md) objects)
+- [ ] Cleanup implemented in `utils.py` (drops [:simple-snowflake: Snowflake](loading.md) objects)
 - [ ] Test processes minimal data (< 10 minutes)
 - [ ] All edge cases considered
 - [ ] Multiple test scenarios covered (if applicable)

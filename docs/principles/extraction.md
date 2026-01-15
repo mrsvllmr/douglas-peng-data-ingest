@@ -1,19 +1,8 @@
-# 🚀 Data Ingestion with `dlt`
+# 🚀 Data Extraction with `dlt`
 
-This section provides comprehensive guidelines for using [`dlt`](https://dlthub.com/docs/intro) (data load tool) to build robust, idempotent, and maintainable data ingestion pipelines within the [:simple-prefect: Prefect](orchestration.md) framework.
+This section provides comprehensive guidelines for using [`dlt`](https://dlthub.com/docs/intro) (data load tool) to build robust, idempotent, and maintainable data extraction pipelines within the [:simple-prefect: Prefect](orchestration.md) framework.
 
-## 🎯 Core Principles
-
-### Idempotency
-
-All connectors **must** be idempotent, meaning that re-running a pipeline with the same parameters should not result in duplicate data or corrupted state. This is critical for:
-
-- Automatic retries after failures
-- Manual re-runs for troubleshooting
-- Backfilling historical data
-- Disaster recovery scenarios
-
-### Pipeline Architecture
+## 🏛️ Pipeline Architecture
 
 Each [connector](connector_structure.md) should follow a clear separation of concerns:
 
@@ -288,10 +277,10 @@ See how this is implemented in:
 - **Better performance**: Columnar format with zero-copy reads
 - **Lower memory footprint**: Efficient memory representation
 - **Native `dlt` integration**: Direct support for Arrow tables
-- **Compatibility**: Works seamlessly with [:simple-snowflake: Snowflake](data_loading.md) and [:simple-apacheparquet: Parquet](https://dlthub.com/docs/dlt-ecosystem/file-formats/parquet)
+- **Compatibility**: Works seamlessly with [:simple-snowflake: Snowflake](loading.md) and [:simple-apacheparquet: Parquet](https://dlthub.com/docs/dlt-ecosystem/file-formats/parquet)
 
 !!! important "Mandatory: Enable `dlt` Metadata Columns"
-    When using Arrow/PyArrow with [:simple-apacheparquet: Parquet](https://dlthub.com/docs/dlt-ecosystem/file-formats/parquet), you **must** enable `dlt` metadata columns for data lineage tracking. See the [Data Loading documentation](data_loading.md#snowflake-specific-configuration) for configuration details and the [`dlt` Arrow documentation](https://dlthub.com/docs/dlt-ecosystem/verified-sources/arrow-pandas#add-_dlt_load_id-and-_dlt_id-to-your-tables) for more information.
+    When using Arrow/PyArrow with [:simple-apacheparquet: Parquet](https://dlthub.com/docs/dlt-ecosystem/file-formats/parquet), you **must** enable `dlt` metadata columns for data lineage tracking. See the [Loading documentation](loading.md#snowflake-specific-configuration) for configuration details and the [`dlt` Arrow documentation](https://dlthub.com/docs/dlt-ecosystem/verified-sources/arrow-pandas#add-_dlt_load_id-and-_dlt_id-to-your-tables) for more information.
 
 **Example implementation** from [`adobe_analytics_dlt/utils.py`](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework?version=GBmain&path=/prefect/connectors/adobe_analytics_dlt/utils.py):
 
@@ -441,7 +430,7 @@ pipeline.run(**pipeline_args)
 3. Resets the schema for the source
 4. Executes `extract` and `normalize` steps (creates fresh state and schema)
 5. Drops collected tables from staging and regular dataset
-6. Removes schema from [:simple-snowflake: destination's](data_loading.md) `_dlt_version` table
+6. Removes schema from [:simple-snowflake: destination's](loading.md) `_dlt_version` table
 7. Executes `load` step normally (tables re-created with fresh data)
 
 **Usage scenarios**:
@@ -495,7 +484,7 @@ See the [`dlt` documentation on state](https://dlthub.com/docs/general-usage/sta
 
 ### Integration Test Mode
 
-Support integration test mode in your [connector](connector_structure.md) to enable automated testing with real source and [:simple-snowflake: destination](data_loading.md) systems. Integration tests validate the entire ETL pipeline including:
+Support integration test mode in your [connector](connector_structure.md) to enable automated testing with real source and [:simple-snowflake: destination](loading.md) systems. Integration tests validate the entire ETL pipeline including:
 
 - **Source connectivity**: Verifying credentials and API access
 - **Data extraction**: Testing actual data retrieval from source systems

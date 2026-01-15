@@ -1,4 +1,4 @@
-# 📦 Data Loading to [:simple-snowflake: Snowflake](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake)
+# 📦 Loading to [:simple-snowflake: Snowflake](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake)
 
 This document explains our standardized approach for loading data into [:simple-snowflake: Snowflake](https://dlthub.com/docs/dlt-ecosystem/destinations/snowflake) using [`dlt`](https://dlthub.com/docs/intro) pipelines. Understanding the database and schema targeting strategy is crucial for maintaining consistent data organization across environments.
 
@@ -273,7 +273,7 @@ keep_staged_files = true
 ```
 
 !!! important "Mandatory: Add `dlt` Metadata Columns"
-    When using [:simple-apacheparquet: Parquet](https://dlthub.com/docs/dlt-ecosystem/file-formats/parquet) with Arrow/PyArrow (see [Data Ingestion guidelines](data_ingestion.md#using-arrowpyarrow-for-data-processing)), it is **mandatory** to enable `dlt` metadata columns (`_dlt_load_id` and `_dlt_id`) for data lineage tracking:
+    When using [:simple-apacheparquet: Parquet](https://dlthub.com/docs/dlt-ecosystem/file-formats/parquet) with Arrow/PyArrow (see [Extraction guidelines](extraction.md#using-arrowpyarrow-for-data-processing)), it is **mandatory** to enable `dlt` metadata columns (`_dlt_load_id` and `_dlt_id`) for data lineage tracking:
 
     ```python
     dlt.config["normalize.parquet_normalizer.add_dlt_id"] = True
@@ -407,7 +407,7 @@ query_tag = '{{"source":"{source}", "resource":"{resource}", "table": "{table}",
 ### Internal Documentation
 
 - [Configuration Management](configuration.md)
-- [Data Ingestion Patterns](data_ingestion.md)
+- [Extraction Patterns](extraction.md)
 - [Orchestration with Prefect](orchestration.md)
 - [Testing Guidelines](testing.md)
 - [Connector Structure](connector_structure.md)

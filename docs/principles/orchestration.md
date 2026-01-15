@@ -1,6 +1,6 @@
 # :simple-prefect: Orchestration with Prefect
 
-[:simple-prefect: Prefect](https://docs.prefect.io/) is our orchestrator of choice for managing [data ingestion](data_ingestion.md) workflows. This document outlines how to structure Prefect flows, tasks, and deployments to build robust, observable, and maintainable data pipelines within our [`dlt`](https://dlthub.com/docs/intro)-based framework.
+[:simple-prefect: Prefect](https://docs.prefect.io/) is our orchestrator of choice for managing [data extraction](extraction.md) workflows. This document outlines how to structure Prefect flows, tasks, and deployments to build robust, observable, and maintainable data pipelines within our [`dlt`](https://dlthub.com/docs/intro)-based framework.
 
 ## 🎯 Core Concepts
 
@@ -350,7 +350,7 @@ Each connector **must** have at least three deployments:
 - Uses production work pool/queue
 - Has production credentials
 - Includes schedule
-- Strict [:simple-snowflake: schema contract](data_loading.md)
+- Strict [:simple-snowflake: schema contract](loading.md)
 - Active [concurrency limits](https://docs.prefect.io/latest/develop/global-concurrency-limits/)
 
 #### 2. QA Deployment (`_qa` suffix)

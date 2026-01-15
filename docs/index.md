@@ -2,7 +2,7 @@
 
 Glad you found your way to our **Data Ingest Framework** documentation. You may be wondering where exactly you ended up here… so let us explain.
 
-On this documentation we – **the Platform Engineering Team, which is part of the Douglas DataHub** – want to inform you from now on about different topics around **:simple-prefect: Prefect-orchestrated** data ingestion powered by **dlt**, e.g.
+On this documentation we – **the Platform Engineering Team, which is part of the Douglas DataHub** – want to inform you from now on about different topics around **:simple-prefect: Prefect-orchestrated** data extraction powered by **dlt**, e.g.
 
 * What is our [**Git Workflow**](./devops/git.md) and why did we choose trunk-based development?
 * How do I create a [**Pull Request**](./howto/pr.md) and what checks are enforced?

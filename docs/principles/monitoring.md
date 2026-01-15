@@ -1,6 +1,6 @@
-# 📊 Monitoring
+# 📊 Monitoring and Observability
 
-Monitoring is a key aspect of maintaining a healthy [data ingestion framework](data_ingestion.md). This document outlines our current monitoring capabilities and future plans for comprehensive observability.
+Monitoring is a key aspect of maintaining a healthy [data ingestion framework](general_guidelines.md). This document outlines our current monitoring capabilities and future plans for comprehensive observability.
 
 ## 👁️ Current Monitoring
 
@@ -59,7 +59,7 @@ The [:simple-prefect: Prefect UI](https://docs.prefect.io/latest/ui/overview/) p
 
 ### Pipeline State Tables
 
-[`dlt` creates special tables](https://dlthub.com/docs/general-usage/destination-tables#load-packages-and-load-ids) in the [:simple-snowflake: destination](data_loading.md) that store metadata:
+[`dlt` creates special tables](https://dlthub.com/docs/general-usage/destination-tables#load-packages-and-load-ids) in the [:simple-snowflake: destination](loading.md) that store metadata:
 
 - `_dlt_loads`: History of all load operations with timestamps and status
 - `_dlt_version`: Schema version history
@@ -211,7 +211,7 @@ Add health check endpoints or flows to verify [connector](connector_structure.md
 
 ## 🎯 Future Plans
 
-We are working on a more comprehensive monitoring solution to provide deeper insights into data quality and [pipeline](data_ingestion.md) health.
+We are working on a more comprehensive monitoring solution to provide deeper insights into data quality and [pipeline](extraction.md) health.
 
 ### Grafana Dashboards
 

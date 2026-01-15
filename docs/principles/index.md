@@ -15,13 +15,13 @@ These guidelines are designed to help data engineers across our organization bui
 - ✅ Are **idempotent** (1) and safe to re-run
 - ✅ Follow [**consistent patterns**](connector_structure.md) and structures
 - ✅ Are [**observable**](monitoring.md) and easy to troubleshoot
-- ✅ Handle [**errors gracefully**](data_ingestion.md#error-handling-and-resilience) with appropriate retries
+- ✅ Handle [**errors gracefully**](extraction.md#error-handling-and-resilience) with appropriate retries
 - ✅ Are [**well-tested**](testing.md) with automated integration tests
 - ✅ Support **multiple environments** (`DEV`, `QA`, `PROD`)
 - ✅ Are **maintainable** by any team member
 </div>
 
-1.   **Idempotency** means a pipeline can be run multiple times with the same input without causing unintended side effects. Re-running an idempotent pipeline with the same parameters produces the same result as running it once. This is crucial for reliable data pipelines that may need to be retried due to transient failures.
+1. **Idempotency** means a pipeline can be run multiple times with the same input without causing unintended side effects. Re-running an idempotent pipeline with the same parameters produces the same result as running it once. This is crucial for reliable data pipelines that may need to be retried due to transient failures.
 
 ## 🔧 What is `dlt`?
 
@@ -103,7 +103,7 @@ During the loading phase, **`dlt`** first runs schema migrations as needed on yo
 
 **`dlt`** also creates special tables that store the internal **`dlt`** schema, information about all load packages, and state information which is used by incrementals to restore state from previous runs.
 
-## 🎭 Why **Prefect**?
+## 🎭 What is **Prefect**?
 
 **:simple-prefect: Prefect** is our orchestration platform of choice. It's an open-source orchestration engine that turns your Python functions into production-grade data pipelines with minimal friction. You can build and schedule workflows in pure Python—no DSLs or complex config files—and run them anywhere you can run Python.
 

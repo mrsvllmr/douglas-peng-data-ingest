@@ -30,10 +30,9 @@ Makes the connector directory a Python package. Keep it minimal:
     """My New Connector for extracting data from [Source] to [Destination]."""
     ```
 
-
 #### `config.py`
 
-Defines all [configuration](configuration.md) for the connector using **:simple-pydantic: Pydantic models**. This file centralizes source-specific settings, [:simple-snowflake: destination configuration](data_loading.md), and operational parameters.
+Defines all [configuration](configuration.md) for the connector using **:simple-pydantic: Pydantic models**. This file centralizes source-specific settings, [:simple-snowflake: destination configuration](loading.md), and operational parameters.
 
 ???+ example "`config.py` Template"
 
@@ -109,7 +108,7 @@ See the [Configuration Management](configuration.md) guide for detailed requirem
 
 #### `main.py`
 
-The main entrypoint containing [:simple-prefect: Prefect](orchestration.md) flows/tasks and `dlt` [data ingestion](data_ingestion.md) logic.
+The main entrypoint containing [:simple-prefect: Prefect](orchestration.md) flows/tasks and `dlt` [data extraction](extraction.md) logic.
 
 **Before implementing your connector**, review:
 
@@ -251,7 +250,7 @@ The main entrypoint containing [:simple-prefect: Prefect](orchestration.md) flow
 - Always use `get_run_logger()` for logging within tasks/flows
 - Set credentials before creating the pipeline
 - Support `integration_test_mode` for cleanup
-- See [Data Ingestion Principles](data_ingestion.md) for best practices
+- See [Extraction Principles](extraction.md) for best practices
 - See [Testing Guidelines](testing.md) for integration test requirements
 - See [Understanding `dlt` Core Concepts](#-understanding-dlt-core-concepts) for sources, resources, and pipelines
 - See [Prefect Task Granularity](orchestration.md#-prefect-task-granularity-trade-offs) for architectural patterns
@@ -523,7 +522,7 @@ Utility functions used across the connector for common operations like cleanup, 
 
 #### `schema.py`
 
-For connectors with complex schemas requiring explicit definitions. See [Data Ingestion Principles](data_ingestion.md) for schema best practices.
+For connectors with complex schemas requiring explicit definitions. See [Extraction Principles](extraction.md) for schema best practices.
 
 ??? example "`schema.py` Template"
 
@@ -571,7 +570,7 @@ Each demonstrates best practices for different source types and loading patterns
 
 ## 📚 Understanding `dlt` Core Concepts
 
-Before implementing connectors, it's essential to understand the three core `dlt` building blocks that power the [data ingestion](data_ingestion.md) process.
+Before implementing connectors, it's essential to understand the three core `dlt` building blocks that power the [data extraction](extraction.md) process.
 
 ### Sources (`@dlt.source`)
 
@@ -606,7 +605,7 @@ A pipeline orchestrates the complete ETL process:
 
 - **Extract**: Evaluates sources/resources and collects data
 - **Normalize**: Validates schemas, applies transformations, prepares load packages
-- **Load**: Writes data to the destination ([:simple-snowflake: Snowflake](data_loading.md) in our case)
+- **Load**: Writes data to the destination ([:simple-snowflake: Snowflake](loading.md) in our case)
 
 When you call `pipeline.run(source)`, `dlt` executes all three phases. Alternatively, you can separate these phases for finer control:
 
