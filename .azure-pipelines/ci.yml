@@ -62,7 +62,9 @@ stages:
           - bash: |
               docker-buildx \
                 --file .azure-pipelines/config/Dockerfile \
-                --tag  "${IMAGE}:main"
+                --tag  "${IMAGE}:main" \
+                --push \
+                .
             condition: ne(variables.changedImageFiles, '')
             displayName: 🏗️️ Build Docker image for DevOps runner
 

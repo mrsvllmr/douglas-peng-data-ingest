@@ -58,7 +58,9 @@ stages:
       - bash: |
           docker-buildx \
             --file .azure-pipelines/config/Dockerfile \
-            --tag  "${IMAGE}:$(set_tag.runnerTag)"
+            --tag "${IMAGE}:$(set_tag.runnerTag)" \
+            --push \
+            .
         condition: ne(variables['set_tag.runnerTag'], 'main')
         displayName: 🏗️ Build Docker image for PENG DevOps runner
 
