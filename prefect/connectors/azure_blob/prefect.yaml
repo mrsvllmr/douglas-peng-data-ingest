@@ -26,7 +26,7 @@ build:
   - prefect_docker.deployments.steps.build_docker_image:
       id: build_image
       requires: prefect-docker==0.6.2
-      image_name: prefectacr.azurecr.io/datahub-peng-dif-azure-blob
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-azure-blob
       tag: "{{ get-execution-env.stdout }}"
       dockerfile: prefect/connectors/azure_blob/Dockerfile
       platform: linux/amd64
