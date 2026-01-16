@@ -287,7 +287,7 @@ The [deployment definition](orchestration.md) file for the connector. **Must** i
     - prefect_docker.deployments.steps.build_docker_image:
         id: build_image
         requires: prefect-docker==0.6.2
-        image_name: prefectacr.azurecr.io/datahub-peng-dif-my-connector
+        image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-my-connector
         tag: "{{ get-execution-env.stdout }}"
         dockerfile: prefect/connectors/my_new_connector/Dockerfile
         platform: linux/amd64
@@ -300,7 +300,7 @@ The [deployment definition](orchestration.md) file for the connector. **Must** i
         requires: prefect-docker==0.6.2
         image_name: "{{ build_image.image_name }}"
         tag: "{{ build_image.tag }}"
-        credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+        credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
 
     pull:
     - prefect.deployments.steps.set_working_directory:
@@ -309,7 +309,7 @@ The [deployment definition](orchestration.md) file for the connector. **Must** i
     definitions:
     work_pools:
         base_pool: &base_pool
-        name: docker
+        name: standard
         job_variables:
             image: "{{ build_image.image_name }}:{{ build_image.tag }}"
             volume: "{{ get-dlt-dir.stdout }}"

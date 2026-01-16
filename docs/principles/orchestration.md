@@ -452,7 +452,7 @@ Each connector **must** have at least three deployments:
     definitions:
       work_pools:
         base_pool: &base_pool
-          name: docker
+          name: standard
           job_variables:
             image: "{{ build_image.image_name }}:{{ build_image.tag }}"
             volume: "{{ get-dlt-dir.stdout }}"  # Mount dlt state directory

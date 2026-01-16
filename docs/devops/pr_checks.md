@@ -48,7 +48,7 @@ The pipeline consists of two main stages: preparation/validation checks and inte
 
 **Output**: Sets the `runnerTag` variable (`main` or PR ID) used by all downstream jobs.
 
-**Container Registry**: `prefectacr.azurecr.io/datahub-peng-dif-devops-runner`
+**Container Registry**: `europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-devops-runner`
 
 !!! info "Efficient Resource Usage"
     By conditionally building the Docker image only when dependencies change, we significantly reduce pipeline execution time and Azure Container Registry storage costs.

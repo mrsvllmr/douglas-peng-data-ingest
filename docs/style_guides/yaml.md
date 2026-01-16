@@ -88,7 +88,7 @@ deployments:
 definitions:
   work_pools:
     base_pool: &base_pool
-      name: docker
+      name: standard
       job_variables:
         image: "{{ build_image.image_name }}:{{ build_image.tag }}"
         volume: "{{ get-dlt-dir.stdout }}"
@@ -365,7 +365,7 @@ build:
   - prefect_docker.deployments.steps.build_docker_image:
       id: build_image
       requires: prefect-docker==0.6.2
-      image_name: prefectacr.azurecr.io/datahub-peng-dif-bigquery-emarsys-dlt
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-bigquery-emarsys-dlt
       tag: "{{ get-execution-env.stdout }}"
       dockerfile: prefect/connectors/bigquery_emarsys/Dockerfile
       platform: linux/amd64
@@ -390,7 +390,7 @@ push:
       requires: prefect-docker==0.6.2
       image_name: "{{ build_image.image_name }}"
       tag: "{{ build_image.tag }}"
-      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
 ```
 
 ### Pull Configuration
@@ -510,7 +510,7 @@ description: |
 image: "{{ build_image.image_name }}:{{ build_image.tag }}"
 
 # Prefect block references
-credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
 
 # Environment variable expansion
 tags:
