@@ -30,6 +30,8 @@ variables:
     value: peng/dif-mkdocs
   - name: MKDOCS_PATH
     value: $(Build.SourcesDirectory)/site
+  - name: PREFECT_QA_API_URL
+    value: https://prefect-qa.svc.dglecom.net/api
 
 resources:
   containers:
@@ -150,9 +152,9 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
-            displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+            displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
           - script: |
               python prefect/blocks.py
@@ -223,9 +225,9 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
-            displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+            displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
           - script: |
               echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
