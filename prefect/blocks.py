@@ -586,7 +586,7 @@ docker_registry_credentials = DockerRegistryCredentials(
 )
 docker_gar_credentials = DockerRegistryCredentials(
     username="_json_key",
-    password=SecretStr(os.environ.get("PREFECT_GAR_SERVICE_ACCOUNT_JSON")),
+    password=SecretStr(decode_private_key("PREFECT_GAR_SERVICE_ACCOUNT_JSON")),
     registry_url=os.environ.get("PREFECT_GAR_REPO_URL"),
 )
 azure_devops_pat = Secret(value=SecretStr(os.environ.get("AZURE_DEVOPS_PAT")))

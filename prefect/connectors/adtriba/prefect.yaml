@@ -32,7 +32,7 @@ push:
       requires: prefect-docker==0.6.2
       image_name: "{{ build_image.image_name }}"
       tag: "{{ build_image.tag }}"
-      credentials: "{{ prefect.blocks.docker-registry-credentials.azure-container-registry }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
 
 pull:
   - prefect.deployments.steps.set_working_directory:
