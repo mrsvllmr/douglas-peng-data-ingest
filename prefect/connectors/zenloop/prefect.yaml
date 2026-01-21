@@ -99,162 +99,78 @@ deployments:
     entrypoint: prefect/connectors/zenloop/main.py:load_zenloop_data_to_snowflake
     parameters:
       zenloop_surveys:
-        TnpRNFptWmhOemd0TVRFMk1DMDBNekExTFRsaVkyTXROVGhrTVRBNE1qZ3lZekJq:
-          table: answers_DE_staging
-          survey_name: DE - STORE - CHECKOUT
-        WTJZNU5qbGlOamN0WVdRM1ppMDBOREV3TFRrMU1UTXRPRGxsWmpSa1pqZGxNR1po:
-          table: answers_NL_staging
-          survey_name: NL - STORE - CHECKOUT
-        Tm1SaVlUUmxNMll0WWpSaU1pMDBORGRtTFRoalpUWXRNRGRsTURRMVlXRXdNelEx:
-          table: answers_AT_staging
-          survey_name: AT - STORE - CHECKOUT
-        TmpJeFlUaGxPVGt0WVRjMU1DMDBOVGt6TFRnMk16Y3RORE15WldFNE56Y3hNRE5p:
-          table: answers_CH_DE_staging
-          survey_name: CH_DE - STORE - CHECKOUT
-        WW1SbFlqZG1OR0l0WWpGa09TMDBOV0V3TFdJNU9XWXROMk00TVRRM01ETm1aalJr:
-          table: answers_PL_staging
-          survey_name: PL - STORE - CHECKOUT
-        WmpobE1HTmpOR0V0WVdFek1pMDBOR0ZtTFdJd056VXRaRGRpTWpkbVpXUXpOVFU0:
-          table: answers_BE_staging
-          survey_name: BE_NL - STORE - CHECKOUT
-        TW1WbFpqYzFORE10TnpJNVl5MDBaRGhtTFRoa05qY3RNakJpTVdJNFl6ZzBOMkpr:
-          table: answers_IT_staging
-          survey_name: IT - STORE - CHECKOUT
-        TFBYSXd4aWhFZXVORkZSajVGRkNHdlpoNE5jK2IyVkhvZTFqUjRQRk5Hcz0=:
-          table: answers_PL_new_staging
-          survey_name: PL - SHOP (NEW) - TYP
-        bEJRVVozSUYzbkwrNWVteW0zVExOUnJXNldCdk84aHE4aitlZDFnaU5MST0=:
-          table: answers_DE_new_staging
-          survey_name: DE - SHOP (NEW) - TYP
-        ZFhxNTNkeVR0bnlqbDd2OXB1ZTNtODdsNk1ZU2NKclRoM0JTNnozTFBLRT0=:
-          table: answers_AT_new_staging
-          survey_name: AT - SHOP (NEW) - TYP
-        VUxqcklMU2hvQWhqS09hOFhRTFA4OU5sb3h5ZTdtaDVYeVpUbTVKZWF2OD0=:
-          table: answers_CH_FR_new_staging
-          survey_name: CH - SHOP (NEW) - TYP
-        bzEwMEE3L3phTUp0VzRqZDZRVWVFeXgzNFJUZFNnVHlaSHM5Tk1GeVVFND0=:
-          table: answers_CH_DE_new_staging
-          survey_name: CH - SHOP (NEW) - TYP
-        TnpaaU1ESTVOMlF0WkRVMFppMDBPRGhoTFRnME56Y3RPREExWm1WaU1XUmxNR1pq:
-          table: answers_NL_new_staging
-          survey_name: NL - SHOP (NEW) - TYP
-        YXYyVGJ4eUdndTZTRkhTZkJLdjZFcDFIdC9iWGxWdEswKy8yZzdkcWhPaz0=:
-          table: answers_IT_old_staging
-          survey_name: IT - SHOP (OLD) - TYP
-        WldFNVpUTTNNbVl0TkRFd01pMDBNVEF3TFdGaU5EZ3RNakE1TkRrek9Ua3lOVFZs:
-          table: answers_AT_email_after_delivery_staging
-          survey_name: AT - E-MAIL - AFTER DELIVERY
-        TlRZMFpUUXhOekl0TkRZeVpTMDBOMk0yTFdFeFptRXRZelF6T1dVek5XUXdNREpt:
-          table: answers_BE_NL_email_after_delivery_staging
-          survey_name: BE - E-MAIL - AFTER DELIVERY
-        TW1KbFpUY3pNRFl0WlRRM055MDBaV05pTFRrMU9XWXRNV1l4TmpkaE9USTNOVEE1:
-          table: answers_IT_email_after_delivery_staging
-          survey_name: IT - E-MAIL - AFTER DELIVERY
-        QmFyYlRWUW1qTCtidFJyaGcwRDhVYnY3WGNQVWhnekNHc1FJRGJObENLTT0=:
-          table: answers_AT_shop_new_pop_staging
-          survey_name: AT - SHOP (NEW) - POP
-        T1RVMU56SmxOamN0TUdSbU1pMDBPV1ZtTFdGaE5qVXRZVEJtTVRSbE5HWXdOMlJr:
-          table: answers_BE_FR_shop_new_pop_staging
-          survey_name: BE - SHOP (NEW) - POP
-        T0RJMlltUXlNakl0TjJGbU1DMDBNMlF5TFdJM1ptRXRNMlU1WWpJNFpqRXpPV0U1:
-          table: answers_BE_FR_shop_new_typ_staging
-          survey_name: BE - SHOP (NEW) - TYP
-        T0RZNU9XSmtORFl0WTJJNE1DMDBORFF3TFdGaVpXRXRNV0l3WlRka00yTXpOVGxt:
-          table: answers_BE_NL_shop_new_pop_staging
-          survey_name: BE - SHOP (NEW) - POP
-        TkRCbE9UZGtNMkl0TnpsaU5DMDBPRFl6TFdGaVpUWXRNalZsWW1Ka01qQTFNbVF5:
-          table: answers_BE_NL_shop_new_typ_staging
-          survey_name: BE - SHOP (NEW) - TYP
-        Nm9qd3U1eG0wM3d5QnJJb1c3OFNXbU8yWEZ3MlVRbFIyYUl1azJNckhHbz0=:
-          table: answers_CH_DE_shop_new_pop_staging
-          survey_name: CH - SHOP (NEW) - POP
-        VU5XdjFvbWlwSGdWM2hyWEtoQVRLRTVpV3pRdDI2alNsc3VCSGtiNWNUTT0=:
-          table: answers_CH_FR_shop_new_pop_staging
-          survey_name: CH - SHOP (NEW) - POP
-        S0pkTDNFQWthdTV0RGs4REI2REpWS1o1MHBDZHBxZyt2U2JRZUgwY29ycz0=:
-          table: answers_DE_shop_new_pop_staging
-          survey_name: DE - SHOP (NEW) - POP
-        TUdWaFptRmhNV1V0WmpkbE55MDBZVGhqTFdKbU9EQXRZbVJsT1Rka05EWXpOMk15:
-          table: answers_SK_shop_shopware_typ_staging
-          survey_name: SK - SHOP (SHOPWARE) - TYP
-        TkRJMk5XSmpORFl0TnpVM1pTMDBaR1JoTFRoaVl6RXRaVEV4TXpjMU0ySXdPVGN5:
-          table: answers_SI_shop_shopware_typ_staging
-          survey_name: SI - SHOP (SHOPWARE) - TYP
-        M01LMDBzMVdjalJCREJ1SGJPN1JTT0VBOFh3STlVV0lWbXdqdlhXUUhqMA:
-          table: answers_RO_shop_shopware_typ_staging
-          survey_name: RO - SHOP (SHOPWARE) - TYP
-        ay9nbVFsRzBnYTVYMmVSRy9rbzRsWER4RCtQOFVGNGhsRFpoS0hOeVZ1dz0=:
-          table: answers_PL_shop_new_pop_staging
-          survey_name: PL - SHOP (NEW) - POP
-        TVRObE5URXhZamd0T1RRNFlTMDBPRFZtTFRrM1kyWXRaak16WWpkak5qQTJNamd6:
-          table: answers_ES_online_shop_epp_staging
-          survey_name: ES - ONLINE SHOP (EPP) - POP
-        TlRsaE5EQm1NVGd0T1RobU9TMDBNREl6TFRnellqRXRaRFV3TWpNeE16TmpZelEx:
-          table: answers_ES_online_shop_thankyou_staging
-          survey_name: ES - ONLINE SHOP (EPP) - THANK YOU PAGE
-        WmpRNVkyVTRaRGd0TWpneE9TMDBOak13TFdFMVpUUXRZakZoTkRSa05USmpZbU01:
-          table: answers_ES_email_after_delivery_staging
-          survey_name: ES - E-MAIL - AFTER DELIVERY
-        TUdRM1pHRmhORFF0WVdZMk9TMDBaVFkyTFRneE1XVXRNalU1TUdVNU1HWmxNREky:
-          table: answers_CH_DE_email_after_delivery_staging
-          survey_name: CH - E-MAIL - AFTER DELIVERY
-        NGM3T2gvRU8rcHo0eTJTUWlZN1laRjQ4bzl5WkVxbnBKdElaSWN1dWtodw:
-          table: answers_CZ_shop_shopware_typ_staging
-          survey_name: CZ - SHOP (SHOPWARE) - TYP
-        T1dFek9EY3haakF0WW1JMVppMDBZMlppTFdJNU1tWXRPVEk0WVdVNU9UbGlaR1Zo:
-          table: answers_DE_email_after_delivery_staging
-          survey_name: DE - E-MAIL - AFTER DELIVERY
-        Tm1WaFpXUTFOVEl0TkdVNU1pMDBZMlU1TFdJellqa3RPVE5rWXpJME5qUmxZVGho:
-          table: answers_HR_shop_shopware_typ_staging
-          survey_name: HR - SHOP (SHOPWARE) - TYP
-        WTJZd01ERTJPV010TmpOaFlpMDBNelJsTFRsaVl6RXRObU0wWmpVME9EVTNOamMy:
-          table: answers_HU_shop_shopware_typ_staging
-          survey_name: HU - SHOP (SHOPWARE) - TYP
-        WTJNME5HWXlPVGt0TVRZNU55MDBOMlZqTFRnNE5UQXRaamRpT0RSa1lXVmhNek14:
-          table: answers_IT_email_after_delivery_staging
-          survey_name: IT - E-MAIL - AFTER DELIVERY
-        Tm1JM01UWTNaREV0T1RrNU55MDBZV1JqTFRrNVptUXRNV0poT0RNMU5XVmlZelEz:
-          table: answers_IT_shop_new_pop_staging
-          survey_name: IT - SHOP (NEW) - POP
-        TldFM05EQTJNamd0WldWbVppMDBObVZrTFdFeU1UTXRNakV6T0RrMU1qZGhNV0Zr:
-          table: answers_NL_email_after_delivery_staging
-          survey_name: NL - E-MAIL - AFTER DELIVERY
-        TkdRME1UUm1Zall0WVRnM1pTMDBPVGd6TFdJMlltSXROMkV3WVRSaU1UVmtOamMy:
-          table: answers_NL_shop_new_pop_staging
-          survey_name: NL - SHOP (NEW) - POP
-        WlROaU1qYzBPVE10TkdNMk5pMDBNV05pTFdFeU9EWXROV0l5WXpnMlpqQTBZemRp:
-          table: answers_PL_email_after_delivery_staging
-          survey_name: PL - E-MAIL - AFTER DELIVERY
-        TldJNE9HWXhZamd0WW1Ka1pTMDBaalU1TFRnek5UVXROV0V5WkdJMk5ERmxOelkw:
-          table: answers_PT_shop_shopware_typ_staging
-          survey_name: PT - SHOP (SHOPWARE) - TYP
+        TURsak0ySTFOamN0TVdZMU5TMDBNMlkwTFdKa05UQXRNVEkxWW1ReE5UazJORFps:
+          table: answers_fr_online_shop_epp_thank_you_page_staging
+          survey_name: FR - ONLINE SHOP (EPP) - THANK YOU PAGE
         WkRVek5XSmlNVFF0WTJNNFlTMDBZVFEwTFRreFpUQXROR05sTm1ZMk5qWmlaamMw:
           table: answers_lt_online_shop_epp_categories_staging
           survey_name: LT - ONLINE SHOP (EPP) - CATEGORIES
-        TWpGak5EUmpaRFl0WkdNMlppMDBNbVprTFRsaU1URXRZVFEyTVRGbU1qQTBaalky:
-          table: answers_lt_online_shop_epp_search_result_page_staging
-          survey_name: LT - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
-        WVdZeU1HWmhaVE10TURoaU55MDBaalkwTFdJM01UVXRZbVU0WWpRNVltTTFaVGc1:
-          table: answers_cz_online_shop_epp_categories_staging
-          survey_name: CZ - ONLINE SHOP (EPP) - CATEGORIES
+        T1dSbFl6YzBNbUV0TXpRd01TMDBZVGxsTFdGbU0yWXROMkkxT1RreU4yUXlORGRp:
+          table: answers_lt_online_shop_epp_homepage_staging
+          survey_name: LT - ONLINE SHOP (EPP) - HOMEPAGE
+        WldSbFlUZGpNRGt0WXpNd055MDBOREpoTFRrNFpHSXROVFEwTkdNME9EQXlOemxq:
+          table: answers_lt_online_shop_epp_mein_douglas_staging
+          survey_name: LT - ONLINE SHOP (EPP) - MEIN DOUGLAS
         T0Raa05HSXpZVEl0WkdGak5DMDBZMk00TFRoaU5HSXRNalZoTXpObVlUazRNVEkw:
           table: answers_cz_online_shop_epp_typ_staging
           survey_name: CZ - ONLINE SHOP (EPP) - THANK YOU PAGE
-        WmpCa1lUTTFPV1F0TWpsbE1pMDBNR0ZsTFRnNE5XUXROVGN3WXpSaVlXUmxaakJo:
-          table: answers_cz_online_shop_epp_search_result_page_staging
-          survey_name: CZ - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
-        WVRrek56Y3pPVFV0TkRCbVpDMDBaalEyTFdFMU9UQXRNR1F3TlROaU1XTTJOemt4:
-          table: answers_sk_online_shop_epp_categories_staging
-          survey_name: SK - ONLINE SHOP (EPP) - CATEGORIES
+        TmpBNU9ESXlPRFl0TURrd1lTMDBZemxoTFRsbFpETXROVFl6WVRsaE5tWTJNekk0:
+          table: answers_lt_online_shop_epp_pdp_staging
+          survey_name: LT - ONLINE SHOP (EPP) - PDP
+        TUdNNVl6WXdPRFV0TW1SaVlTMDBNamRpTFRneE16VXRZakpoTXpZeVpqazVZbVF6:
+          table: answers_lt_online_shop_epp_thank_you_page_staging
+          survey_name: LT - ONLINE SHOP (EPP) - THANK YOU PAGE
+        TWpGak5EUmpaRFl0WkdNMlppMDBNbVprTFRsaU1URXRZVFEyTVRGbU1qQTBaalky:
+          table: answers_lt_online_shop_epp_search_result_page_staging
+          survey_name: LT - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        WldVME16ZGtZbVV0TkdWbE1pMDBZams1TFdFNE5qVXRPV00wTURZNU1qQmtPRE0z:
+          table: answers_hu_online_shop_epp_categories_staging
+          survey_name: HU - ONLINE SHOP (EPP) - CATEGORIES
+        T0RFMlkyVm1aV0l0WlRReU15MDBPVGhrTFdJMU1USXRNemhrTkdGaE1qTmxOV00x:
+          table: answers_hu_online_shop_epp_homepage_staging
+          survey_name: HU - ONLINE SHOP (EPP) - HOMEPAGE
+        WVRreE1qQTVPVGN0TURObFlpMDBPREl4TFdGak1tVXRPRGN5WWpZMll6Sm1aakZt:
+          table: answers_hu_online_shop_epp_mein_douglas_staging
+          survey_name: HU - ONLINE SHOP (EPP) - MEIN DOUGLAS
+        TlRreE16ZzJNRFV0TURRMVl5MDBOV05tTFdJelpHRXRZVGhpTURNNU1qQTFZamc0:
+          table: answers_hu_online_shop_epp_pdp_staging
+          survey_name: HU - ONLINE SHOP (EPP) - PDP
+        TXpjNE9EWXhPVEV0Tm1RMVl5MDBNR0UxTFdKbU16WXRORGRpT1dZM1pqWTFOVEpo:
+          table: answers_hu_online_shop_epp_thank_you_page_staging
+          survey_name: HU - ONLINE SHOP (EPP) - THANK YOU PAGE
+        TWpoa01EVXdPVFF0WXprMU9DMDBPRFV4TFRnMk1HTXRPV1l3TkRrMk9EVmlNMkZq:
+          table: answers_hu_online_shop_epp_search_result_page_staging
+          survey_name: HU - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        WVdZeU1HWmhaVE10TURoaU55MDBaalkwTFdJM01UVXRZbVU0WWpRNVltTTFaVGc1:
+          table: answers_cz_online_shop_epp_categories_staging
+          survey_name: CZ - ONLINE SHOP (EPP) CATEGORIES
+        TkROaFlURmtPREl0WWpNeVlTMDBZbUZsTFRnellqUXRabUkxWTJZek1UaGlPR0l4:
+          table: answers_sk_online_shop_epp_homepage_staging
+          survey_name: SK - ONLINE SHOP (EPP) - HOMEPAGE
+        TVRGalkyUTBOREl0TnpNME1pMDBNRFUyTFdFNU5UWXROMk0yTm1Nd1pUSTBNR1U1:
+          table: answers_sk_online_shop_epp_mein_douglas_staging
+          survey_name: SK - ONLINE SHOP (EPP) - MEIN DOUGLAS
+        WkdFM01Ea3hOalV0WkRsak9DMDBaREJrTFdFNFptUXRZelU1TlRnMk1qbGpOVGRo:
+          table: answers_sk_online_shop_epp_pdp_staging
+          survey_name: SK - ONLINE SHOP (EPP) - PDP
         WXpFMU0yVTJNVEF0WmpSbFpDMDBZekUxTFdGall6Y3Raakl5WmpCaU1qRXdNalkz:
-          table: answers_sk_online_shop_epp_typ_staging
+          table: answers_sk_online_shop_epp_thank_you_page_staging
           survey_name: SK - ONLINE SHOP (EPP) - THANK YOU PAGE
         TmpZNE16Z3laV1V0T1RSaFppMDBOemszTFRoak16TXRZelF3TnpBeVpERXpNVE16:
           table: answers_sk_online_shop_epp_search_result_page_staging
           survey_name: SK - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        WmpRNVkyVTRaRGd0TWpneE9TMDBOak13TFdFMVpUUXRZakZoTkRSa05USmpZbU01:
+          table: answers_es_e_mail_after_delivery_staging
+          survey_name: ES - E-MAIL - AFTER DELIVERY
+        TlRsaE5EQm1NVGd0T1RobU9TMDBNREl6TFRnellqRXRaRFV3TWpNeE16TmpZelEx:
+          table: answers_es_online_shop_epp_thank_you_page_staging
+          survey_name: ES - ONLINE SHOP (EPP) - THANK YOU PAGE
         TnpSbVkyTTFZVGd0TnpReU5pMDBNRFEzTFdFNVlUQXROR1JsTmpOaFpEWmxaREZr:
           table: answers_de_online_shop_epp_mein_douglas_staging
           survey_name: DE - ONLINE SHOP (EPP) - MEIN DOUGLAS
+        WWpNMFpUUmxZVFV0TWpGaFlpMDBPV0ptTFRsbE1EZ3RPVE0wTVRnd01qbGpNREUy:
+          table: answers_de_online_shop_epp_pdp_staging
+          survey_name: DE - ONLINE SHOP (EPP) - PDP
         TWpZek16STJOREF0WkRNM1l5MDBaRFZoTFRoaU1EVXRNV1ZpTjJabE5UQmlORGt6:
           table: answers_de_online_shop_epp_search_result_page_staging
           survey_name: DE - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
@@ -262,203 +178,371 @@ deployments:
           table: answers_de_online_shop_epp_categories_staging
           survey_name: DE - ONLINE SHOP (EPP) - CATEGORIES
         TUdRNU5ESTJOREF0T0RVM055MDBNbVZrTFRrNFpHWXRNemhpTW1OaFpXWXlNbUU0:
-          table: answers_de_online_shop_epp_hompage_staging
+          table: answers_de_online_shop_epp_homepage_staging
           survey_name: DE - ONLINE SHOP (EPP) - HOMEPAGE
         TVRJd1kyTXhaV1F0TWpVeVpDMDBOekpsTFRoaE1qRXRPV1prTTJVeU9ERTFZemhq:
-          table: answers_de_online_shop_epp_typ_staging
+          table: answers_de_online_shop_epp_thank_you_page_staging
           survey_name: DE - ONLINE SHOP (EPP) - THANK YOU PAGE
+        WW1GaU0yUmtPRE10WmpnM05DMDBNRGsyTFRnM056Y3RPR0l4TVdNd05qZGtNakF5:
+          table: answers_lt_retail_store_checkout_staging
+          survey_name: LT - RETAIL STORE CHECKOUT
+        WmpjNE16SmhPVFl0TVRWaU1pMDBZMkl5TFRnNVl6a3RNRGhqTmpOaE1tUTVNekZs:
+          table: answers_hu_e_mail_after_delivery_staging
+          survey_name: HU - E-MAIL - AFTER DELIVERY
+        TURkbU9USXhaRGd0WVRCaE1TMDBOemMxTFdFNU1ERXROelE1TkRjMU9UY3pZMk5r:
+          table: answers_ch_online_shop_epp_de_rebounce_page_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - REBOUNCE PAGE
         T1RVMk1UQTVNamd0WVdNek1DMDBNR0U0TFRnMk56WXROamczTkRKa1ltVTJNVEky:
           table: answers_de_online_shop_epp_rebounce_page_staging
           survey_name: DE - ONLINE SHOP (EPP) - REBOUNCE PAGE
-        T0RsaFpEWTRZbVF0WXpsaU1DMDBOVGcyTFRneE1tSXRabU5tWmpSaE9UWTFZMlE1:
-          table: answers_de_online_shop_epp_chat_staging
-          survey_name: DE - ONLINE SHOP (EPP) - CHAT
-        T0dWbE1UUmtPRFl0TVRsbFlpMDBPVFF3TFdJMU1EZ3RPR0UzTnpabU1tUm1aamc1:
-          table: answers_hu_retail_checkout_store_staging
-          survey_name: HU - RETAIL STORE - CHECKOUT
-        WmpjNE16SmhPVFl0TVRWaU1pMDBZMkl5TFRnNVl6a3RNRGhqTmpOaE1tUTVNekZs:
-          table: answers_hu_email_after_delivery_staging
-          survey_name: HU - E-MAIL - AFTER DELIVERY
         WW1NelkySmpOelV0WmpFM09TMDBPR1F4TFdFeU9EZ3RaakprTXpkbE5UQTBabUZt:
           table: answers_at_online_shop_epp_rebounce_page_staging
           survey_name: AT - ONLINE SHOP (EPP) - REBOUNCE PAGE
+        WkRFeFlXSmpZekl0T1RBMVl5MDBaRGM0TFRrNVpUVXRPVEEyT1RSbFptUTBNVE01:
+          table: answers_cz_retail_store_checkout_staging
+          survey_name: CZ - RETAIL STORE CHECKOUT
+        WmpobE1XUXpOamN0WlRBNFlpMDBPV1l6TFRneFlUVXRZVEJqWWpCaVpqUXlZak0z:
+          table: answers_sk_e_mail_after_delivery_staging
+          survey_name: SK - E-MAIL - AFTER DELIVERY
+        T0RsaFpEWTRZbVF0WXpsaU1DMDBOVGcyTFRneE1tSXRabU5tWmpSaE9UWTFZMlE1:
+          table: answers_de_online_shop_epp_chat_staging
+          survey_name: DE - ONLINE SHOP (EPP) - CHAT
         TXpNM1pEZ3laamt0TkdRNFpTMDBZVFUwTFRobU5EQXROMlpqTnprNU1tWm1aak01:
-          table: answers_be_fr_retail_store_checkout_staging
-          survey_name: BE_FR - RETAIL STORE - CHECKOUT
+          table: answers_be_retail_store_checkout_fr_staging
+          survey_name: BE - RETAIL STORE - CHECKOUT - FR
         WkRrek9HUTFPV1F0WlRJMFlTMDBaREJrTFdKalkyTXRORGN6TXpVNFpEa3pNVFV5:
-          table: answers_dach_online_shop_epp_help_pages_staging
-          survey_name: DACH - ONLINE SHOP (EPP) - HELP PAGES
+          table: answers_dach_online_shop_epp_de_help_pages_staging
+          survey_name: DACH - ONLINE SHOP (EPP) - DE - HELP PAGES
         Wm1VNU16ZGtOR0V0WTJSak5TMDBOMlZqTFdJd09XVXRNamswTjJRMU9ETTJNVEZp:
-          table: answers_nl_general_cs_email_template_staging
+          table: answers_nl_general_cs_e_mail_template_staging
           survey_name: NL - General CS - E-mail template
+        WkRSaE1qQmlPVGd0TURabU9DMDBZelUxTFRoalpEVXRNR0V6TWpFME5UTTJNVGN4:
+          table: answers_zzz_test_please_do_not_delete_staging
+          survey_name: ZZZ - TEST - Please do not delete
+        TVRrNVlUSmhNelF0TnpjM1pTMDBZVGs1TFdJeE1EY3RaalF6TmpBMk1UQXlNR1F5:
+          table: answers_test_06_23_nl_cs_template_staging
+          survey_name: Test 06-23 NL - CS - Template
+        TldJek0yVTVORGd0TmpVeFl5MDBOV0V6TFRnek5qVXRNMk5qT1RJeU1URmlaVEZs:
+          table: answers_do_not_delete_test_survey_spain_staging
+          survey_name: DO NOT DELETE - TEST SURVEY SPAIN
         TVRSallqWTBOMkl0T0RnMVpTMDBPV0UyTFdKbE1UTXRaak5rTUdReE1ETTNaVGs0:
           table: answers_it_online_shop_epp_help_contact_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - CONTACT
         TURJelpERXpaamt0TkRSa1pDMDBZV0V3TFdFNU16SXROV1l3TkRWaFpUUXlOREF5:
-          table: answers_it_online_shop_epp__help_faq_beauty_card_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
-        TkRBM05EUmhNall0TmpjM01DMDBabVk1TFdJM05qa3RNMkkzWVRVd01XTTRObU16:
-          table: answers_ch_fr_online_shop_epp_help_contact_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP CONTACT
-        WkdSbFltSXhZamd0TURVeVpTMDBaRFZqTFRsaVl6WXRaVEZpWVdFNE56WTNObVF4:
-          table: answers_ch_fr_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
-        TUdGbU1UQmpORGd0TkdReE1pMDBObUk0TFRrek1XVXRZVFZtWVRZMU5EVTJaRGt4:
-          table: answers_ch_fr_online_shop_epp_help_mein_douglas_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
-        T0RBeE1UbGxOMlF0T0Rka09DMDBOamN6TFRneE9UVXROakUzTVdGaE9UazRaVFV5:
-          table: answers_ch_fr_online_shop_epp_help_vouchers_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP VOUCHERS
-        TnpBNU0ySmhPRGt0T1dVME1TMDBPRE0xTFRneVltTXRaVFJrTmpGaU56SmtaVFl4:
-          table: answers_ch_fr_online_shop_epp_help_return_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP RETURN
-        TVRoaE5ERTFNRGt0WkdJMVpTMDBZek5sTFRrell6VXRORFF4TjJNNE5XTXdaak15:
-          table: answers_ch_fr_online_shop_epp_help_shipping_delivery_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
-        WmpVMU5qTmtZMlV0TkRabFppMDBObVJqTFdKaE1HVXROVFF5TjJNNU5tWXpORFV5:
-          table: answers_ch_fr_online_shop_epp_help_payment_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP PAYMENT
-        T0RJeFpUZzVNamN0WVdZM05pMDBaalJrTFRrek1EWXRORGhqWkdRME1HVmlPREpr:
-          table: answers_ch_fr_online_shop_epp_help_orders_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP ORDERS
-        T1dObU9UYzNNakV0TkRabE5pMDBZek16TFRreFpHVXRZall4TjJGbU1EbGlNV1E0:
-          table: answers_ch_fr_online_shop_epp_help_home_entry_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP HOME ENTRY
-        TkRrNE1UQTFZbVl0TlRCa1lTMDBPV0UwTFdKak5tSXRORFUyTlRJeVpEVXhNRFUy:
-          table: answers_ch_de_online_shop_epp_help_contact_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP CONTACT
-        WkRFNU5HVm1OR010Tnpsa1ppMDBNelZsTFRoaVpqQXROek0zTVRaaE1tSTJOelpr:
-          table: answers_ch_de_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
-        TTJVMlptWmtNREl0TjJSaVlTMDBaV1kwTFRnek9EQXROMlV5WVdOaE9EZGlOak5p:
-          table: answers_ch_de_online_shop_epp_help_mein_douglas_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
-        TVRSbFl6YzJNMlF0T1RReU5pMDBNekpsTFRrM1ltSXROamhoT0RZMFpERTBaak0y:
-          table: answers_ch_de_online_shop_epp_help_vouchers_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP VOUCHERS
-        WkRnek56QTBZMkl0TVRVeE55MDBaRFF5TFRnMlpEWXRNbU5oWWpFNU56Um1OalJq:
-          table: answers_ch_de_online_shop_epp_help_return_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP RETURN
-        WWpsbVpXWXhOakF0T0RrMk1pMDBaRFEzTFdJek9UVXRZalEzTURWbFltRTVZV1po:
-          table: answers_ch_de_online_shop_epp_help_shipping_delivery_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
-        WkRVNE5HUmlORFV0WVRkak5TMDBNbUV3TFdFeU4yTXRaVGhqTnpNME56RTFNek5r:
-          table: answers_ch_de_online_shop_epp_help_payment_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP PAYMENT
-        TjJZNU9EazRNMll0T1RSak1TMDBZakkyTFdFM01Ua3ROV0kwTVdJNU1ERmhZMkl4:
-          table: answers_ch_de_online_shop_epp_help_orders_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP ORDERS
-        TWpRMU1tSm1OR0V0TlRSa05TMDBOelZsTFdGaU0yWXRORFZtWm1ReU5EVmtOamt4:
-          table: answers_ch_de_online_shop_epp_help_home_entry_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP HOME ENTRY
-        TkROallUWXhZakl0WkdJMFl5MDBOREF3TFdKaVlXRXROR1ZpWTJZNE1XVTJNVE00:
-          table: answers_ch_fr_e_mail_after_delivery_staging
-          survey_name: CH - E-MAIL - AFTER DELIVERY
-        TW1JME1qQTNNRE10TnpZd05DMDBNekl6TFRnNFlUVXROemt6WWpjM09XTTJNRFZt:
-          table: answers_be_fr_e_mail_after_delivery_staging
-          survey_name: BE - E-MAIL - AFTER DELIVERY
+          table: answers_it_online_shop_epp_help_faq_beauty_card_staging
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         Tm1GbE4yUmlNV010Wm1ObFpDMDBNbVEyTFRrM01XTXRObUpqWWpreU5USmlNek14:
           table: answers_it_online_shop_epp_help_mein_douglas_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         TXpOaE5URTRNemN0Wm1KbVpDMDBNamc1TFdGaVpqUXRZbUZqTkRJellXUmpZV1Jo:
           table: answers_it_online_shop_epp_help_vouchers_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - VOUCHERS
         WVdaallXSXpOV0l0WlRSaVpTMDBORGxrTFRrM1ptVXRPVEJrWW1ZMk1UUTRORFEz:
           table: answers_it_online_shop_epp_help_return_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - RETURN
         TmpjM1ptSTFNbUl0TlRjMU1pMDBabUUxTFdJd1pEVXROV0kwWVRjeVpqUTNObVUy:
-          table: answers_it_online_shop_epp_help_shipping_delivery_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_it_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         TXprM09HVmpaVEV0WW1ObU55MDBOVE0wTFdFM016UXRNVGt3WkdKaVl6aGpOR0V4:
           table: answers_it_online_shop_epp_help_payment_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - PAYMENT
         WVRGbU1HVmhOVGd0WldOaU9DMDBZakZpTFRrME9ERXRZall6TnpnME5Ea3lZek01:
           table: answers_it_online_shop_epp_help_orders_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - ORDERS
         TUdaaE5HRTRORE10TUdSa01DMDBNVFF5TFRsaU9UY3RNMlk1T0RnNU9HTTRPRGMw:
           table: answers_it_online_shop_epp_help_home_entry_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - HOME ENTRY
+        TkRBM05EUmhNall0TmpjM01DMDBabVk1TFdJM05qa3RNMkkzWVRVd01XTTRObU16:
+          table: answers_ch_online_shop_epp_fr_help_contact_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - CONTACT
+        WkdSbFltSXhZamd0TURVeVpTMDBaRFZqTFRsaVl6WXRaVEZpWVdFNE56WTNObVF4:
+          table: answers_ch_online_shop_epp_fr_help_faq_beauty_card_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - FAQ BEAUTY CARD
+        TUdGbU1UQmpORGd0TkdReE1pMDBObUk0TFRrek1XVXRZVFZtWVRZMU5EVTJaRGt4:
+          table: answers_ch_online_shop_epp_fr_help_mein_douglas_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - MEIN DOUGLAS
+        T0RBeE1UbGxOMlF0T0Rka09DMDBOamN6TFRneE9UVXROakUzTVdGaE9UazRaVFV5:
+          table: answers_ch_online_shop_epp_fr_help_vouchers_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - VOUCHERS
+        TnpBNU0ySmhPRGt0T1dVME1TMDBPRE0xTFRneVltTXRaVFJrTmpGaU56SmtaVFl4:
+          table: answers_ch_online_shop_epp_fr_help_return_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - RETURN
+        TVRoaE5ERTFNRGt0WkdJMVpTMDBZek5sTFRrell6VXRORFF4TjJNNE5XTXdaak15:
+          table: answers_ch_online_shop_epp_fr_help_shippinganddelivery_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - SHIPPING&DELIVERY
+        WmpVMU5qTmtZMlV0TkRabFppMDBObVJqTFdKaE1HVXROVFF5TjJNNU5tWXpORFV5:
+          table: answers_ch_online_shop_epp_fr_help_payment_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - PAYMENT
+        T0RJeFpUZzVNamN0WVdZM05pMDBaalJrTFRrek1EWXRORGhqWkdRME1HVmlPREpr:
+          table: answers_ch_online_shop_epp_fr_help_orders_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - ORDERS
+        T1dObU9UYzNNakV0TkRabE5pMDBZek16TFRreFpHVXRZall4TjJGbU1EbGlNV1E0:
+          table: answers_ch_online_shop_epp_fr_help_home_entry_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - HOME ENTRY
         T1dRNU5EZzNaV1F0WkRFeU5TMDBNVFUxTFdFMU5qWXRabVF6TXpjNFptTmlNVFl3:
           table: answers_pl_online_shop_epp_help_contact_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - CONTACT
         T0RNME5UY3pabVF0TjJVeU15MDBOek15TFRnMk16UXRPRGhoTmprd1l6Y3laV1Jq:
           table: answers_pl_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         WTJOa01XWTNNbVV0T1dWaVpTMDBOekkxTFdGaVlqUXRaRFkyTnpOaVlXWTJZVGt6:
           table: answers_pl_online_shop_epp_help_mein_douglas_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         WlRWbE1ETTROVFl0T1dKaFlpMDBPVFJoTFdFek5XVXRNbUpsWkRJeU5tRmxOekJp:
           table: answers_pl_online_shop_epp_help_vouchers_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - VOUCHERS
         WVRkaFpUUm1NR010WWpZM1pTMDBOMkpqTFdGbE5HSXROVGM1TnpVMVpHRmtaVEF5:
           table: answers_pl_online_shop_epp_help_return_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - RETURN
         WTJOaU5tRTBaalV0WkdKallTMDBPREZsTFdJME1UUXRNRFZsWm1Oak5tVTNNemRq:
-          table: answers_pl_online_shop_epp_help_shipping_delivery_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_pl_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         T0RreVpXWmlNamd0T1RNME15MDBPREEzTFRnd1pqUXRZMkZrTURRMk1qQmlZbVJp:
           table: answers_pl_online_shop_epp_help_payment_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - PAYMENT
         TkdJek1UbGlZMkV0WVRGaFl5MDBZalV3TFdKbVpXWXRNbUkwTmpFNVpETXlZall5:
           table: answers_pl_online_shop_epp_help_orders_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - ORDERS
         WXpSaE5qazVNREV0TnpneVpTMDBORFZpTFRsbVlXSXRZVFE0Wm1Kak5tUmhOalpt:
           table: answers_pl_online_shop_epp_help_home_entry_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - HOME ENTRY
+        TkRrNE1UQTFZbVl0TlRCa1lTMDBPV0UwTFdKak5tSXRORFUyTlRJeVpEVXhNRFUy:
+          table: answers_ch_online_shop_epp_de_help_contact_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - CONTACT
+        WkRFNU5HVm1OR010Tnpsa1ppMDBNelZsTFRoaVpqQXROek0zTVRaaE1tSTJOelpr:
+          table: answers_ch_online_shop_epp_de_help_faq_beauty_card_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - FAQ BEAUTY CARD
+        TTJVMlptWmtNREl0TjJSaVlTMDBaV1kwTFRnek9EQXROMlV5WVdOaE9EZGlOak5p:
+          table: answers_ch_online_shop_epp_de_help_mein_douglas_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - MEIN DOUGLAS
+        TVRSbFl6YzJNMlF0T1RReU5pMDBNekpsTFRrM1ltSXROamhoT0RZMFpERTBaak0y:
+          table: answers_ch_online_shop_epp_de_help_vouchers_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - VOUCHERS
+        WkRnek56QTBZMkl0TVRVeE55MDBaRFF5TFRnMlpEWXRNbU5oWWpFNU56Um1OalJq:
+          table: answers_ch_online_shop_epp_de_help_return_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - RETURN
+        WWpsbVpXWXhOakF0T0RrMk1pMDBaRFEzTFdJek9UVXRZalEzTURWbFltRTVZV1po:
+          table: answers_ch_online_shop_epp_de_help_shippinganddelivery_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - SHIPPING&DELIVERY
+        WkRVNE5HUmlORFV0WVRkak5TMDBNbUV3TFdFeU4yTXRaVGhqTnpNME56RTFNek5r:
+          table: answers_ch_online_shop_epp_de_help_payment_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - PAYMENT
+        TjJZNU9EazRNMll0T1RSak1TMDBZakkyTFdFM01Ua3ROV0kwTVdJNU1ERmhZMkl4:
+          table: answers_ch_online_shop_epp_de_help_orders_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - ORDERS
+        TWpRMU1tSm1OR0V0TlRSa05TMDBOelZsTFdGaU0yWXRORFZtWm1ReU5EVmtOamt4:
+          table: answers_ch_online_shop_epp_de_help_home_entry_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - HOME ENTRY
         TWpobE1UWXhPR0l0TWpkak5DMDBOelF5TFRrMU9HUXRPRFUwTmpJd05UZGlNMlF6:
           table: answers_at_online_shop_epp_help_contact_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - CONTACT
         WlRneVlUTTVaREl0TWpnd1l5MDBPRFUyTFRobVpHVXRaR0V6WXpBMFpHRTBaVFpp:
           table: answers_at_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         WkdJNU5UVXhNVEV0WWpVd1lpMDBNak5qTFdKbVpqRXRZMlV4TkRRMk5XVXdaVGN4:
           table: answers_at_online_shop_epp_help_mein_douglas_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         TWpsa1pqRXpaR1V0WkRFeE9DMDBZbUZtTFRrM01UTXRZV1kzTm1SaU9HTm1PRGc1:
           table: answers_at_online_shop_epp_help_vouchers_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - VOUCHERS
         TnpOa1ptUXpOek10WVdFeU9TMDBOMlE0TFRrek1XRXRPVFZrTXpobFpHTTFNV1F6:
           table: answers_at_online_shop_epp_help_return_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - RETURN
         WTJKa01UTTNNVGN0TUdSa01TMDBZall5TFRrM1ptWXRNR1k0TjJFek9EQmpPRFJq:
-          table: answers_at_online_shop_epp_help_shipping_delivery_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_at_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         Wmpaak5UZ3hZemN0WVRJd1pTMDBPVGN4TFdJelpUWXRaVEZrWlRWaE1HSmxNelE0:
           table: answers_at_online_shop_epp_help_payment_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - PAYMENT
         TURNeE1XUm1aR1V0Wm1WaU9TMDBOak0yTFdJNU56RXRNV1JsTWpsbFltWTVNamd4:
           table: answers_at_online_shop_epp_help_orders_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - ORDERS
         TnpVM05UUTNOakF0WkdWaE9DMDBORGs1TFRsaU1EVXROalJpWTJRd09UazNZV1Uy:
           table: answers_at_online_shop_epp_help_home_entry_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - HOME ENTRY
         TjJObE1URm1Zell0TkdRd1pTMDBOV0pqTFdGa1pXUXROVGRpTVRCaE5XTTRaV1po:
           table: answers_de_online_shop_epp_help_contact_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - CONTACT
         WVdGalkySmxNV0l0TmpOa09TMDBZakUwTFRsbE5qa3RPVE5sTVRZMk5qaGlZek13:
           table: answers_de_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         TXpNeE5XTXlNREF0TnpJMU1pMDBNall5TFRrM1l6UXROVGhsTnpNell6ZGhNV1U1:
           table: answers_de_online_shop_epp_help_mein_douglas_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         TVRFd1pqRXdPVFF0WVRNM1ppMDBZekJsTFRrMllUY3RNbUpsWXpFeU1UVmtaR1Ez:
           table: answers_de_online_shop_epp_help_vouchers_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - VOUCHERS
         WlRaaFlqSXlaakF0TlRCa1pTMDBaVFE1TFdKaU1HSXROak0wT0RFM05UWXlOVGhq:
           table: answers_de_online_shop_epp_help_return_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - RETURN
         WlRNNU56VTBOall0WlRJd05pMDBPR1l3TFdFelptVXRNMkkwWXpBNU5qSmxNbVV5:
-          table: answers_de_online_shop_epp_help_shipping_delivery_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_de_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         TnpFeU5UaGlaV0l0TlRjM01DMDBZVEkwTFdKa016SXRZak0wWm1ZNU1tTTRZakV5:
           table: answers_de_online_shop_epp_help_payment_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - PAYMENT
         TlRVMll6RTBPVGt0WXpGak9DMDBPR1ZtTFRreU5EY3ROREUwT1RZME1UazBNV0Uy:
           table: answers_de_online_shop_epp_help_orders_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - ORDERS
         TUdNd09HTTJOekV0TkRZd1pTMDBZVFl4TFRsaE5HWXROR0l4WlRoak1UY3pNbUUy:
           table: answers_de_online_shop_epp_help_home_entry_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - HOME ENTRY
+        TkROallUWXhZakl0WkdJMFl5MDBOREF3TFdKaVlXRXROR1ZpWTJZNE1XVTJNVE00:
+          table: answers_ch_e_mail_fr_after_delivery_staging
+          survey_name: CH - E-MAIL - FR - AFTER DELIVERY
+        TW1JME1qQTNNRE10TnpZd05DMDBNekl6TFRnNFlUVXROemt6WWpjM09XTTJNRFZt:
+          table: answers_be_e_mail_fr_after_delivery_staging
+          survey_name: BE - E-MAIL - FR - AFTER DELIVERY
+        TVRObE5URXhZamd0T1RRNFlTMDBPRFZtTFRrM1kyWXRaak16WWpkak5qQTJNamd6:
+          table: answers_es_online_shop_epp_categories_staging
+          survey_name: ES - ONLINE SHOP (EPP) - CATEGORIES
+        T1dFek9EY3haakF0WW1JMVppMDBZMlppTFdJNU1tWXRPVEk0WVdVNU9UbGlaR1Zo:
+          table: answers_de_e_mail_after_delivery_staging
+          survey_name: DE - E-MAIL - AFTER DELIVERY
+        TlRNMU5tSXhPVGd0WVRCbVpTMDBPRFJpTFRsbE56VXRPVGN6WTJJMVlUZ3dZMlk0:
+          table: answers_external_upload_dictionary_testing_staging
+          survey_name: External Upload Dictionary testing
+        WlRjd1l6Z3pabVF0Wm1Oa09TMDBaVGN4TFRsak1HSXROekZrWmpjd1lUQTJNemsx:
+          table: answers_copy_of_nl_cs_template_15_09_22_10_20_25_staging
+          survey_name: Copy of NL - CS - Template 15/09/22 10:20:25
+        TXpobU5UbGpZVEF0TW1FME9TMDBaV0l5TFRrNFpqQXRNVFJpTVdZMFpHSTJZVGcx:
+          table: answers_nl_cs_template_staging
+          survey_name: NL - CS - Template
+        WTJNME5HWXlPVGt0TVRZNU55MDBOMlZqTFRnNE5UQXRaamRpT0RSa1lXVmhNek14:
+          table: answers_it_e_mail_after_delivery_staging
+          survey_name: IT - E-MAIL - AFTER DELIVERY
+        TWpBeE1EQTRaVGd0WVRnME15MDBNMkkxTFdGa1l6Z3RNMlJqT0RjM1lXWTJPVEpo:
+          table: answers_zzz_inactive_dk_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE DK - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        TmpJeFlUaGxPVGt0WVRjMU1DMDBOVGt6TFRnMk16Y3RORE15WldFNE56Y3hNRE5p:
+          table: answers_ch_retail_store_checkout_de_staging
+          survey_name: CH - RETAIL STORE - CHECKOUT - DE
+        WTJZNU5qbGlOamN0WVdRM1ppMDBOREV3TFRrMU1UTXRPRGxsWmpSa1pqZGxNR1po:
+          table: answers_nl_retail_store_checkout_staging
+          survey_name: NL - RETAIL STORE - CHECKOUT
+        TUdWaFptRmhNV1V0WmpkbE55MDBZVGhqTFdKbU9EQXRZbVJsT1Rka05EWXpOMk15:
+          table: answers_zzz_inactive_sk_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE SK - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        Tm1WaFpXUTFOVEl0TkdVNU1pMDBZMlU1TFdJellqa3RPVE5rWXpJME5qUmxZVGho:
+          table: answers_hr_online_shop_shopware_thank_you_page_staging
+          survey_name: HR - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        WTJZd01ERTJPV010TmpOaFlpMDBNelJsTFRsaVl6RXRObU0wWmpVME9EVTNOamMy:
+          table: answers_zzz_inactive_hu_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE HU - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        TldJNE9HWXhZamd0WW1Ka1pTMDBaalU1TFRnek5UVXROV0V5WkdJMk5ERmxOelkw:
+          table: answers_pt_online_shop_shopware_thank_you_page_staging
+          survey_name: PT - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        TkRJMk5XSmpORFl0TnpVM1pTMDBaR1JoTFRoaVl6RXRaVEV4TXpjMU0ySXdPVGN5:
+          table: answers_si_online_shop_shopware_thank_you_page_staging
+          survey_name: SI - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        WmpobE1HTmpOR0V0WVdFek1pMDBOR0ZtTFdJd056VXRaRGRpTWpkbVpXUXpOVFU0:
+          table: answers_be_retail_store_checkout_nl_staging
+          survey_name: BE - RETAIL STORE - CHECKOUT - NL
+        TW1WbFpqYzFORE10TnpJNVl5MDBaRGhtTFRoa05qY3RNakJpTVdJNFl6ZzBOMkpr:
+          table: answers_it_retail_store_checkout_staging
+          survey_name: IT - RETAIL STORE - CHECKOUT
+        Tm1SaVlUUmxNMll0WWpSaU1pMDBORGRtTFRoalpUWXRNRGRsTURRMVlXRXdNelEx:
+          table: answers_at_retail_store_checkout_staging
+          survey_name: AT - RETAIL STORE - CHECKOUT
+        WW1SbFlqZG1OR0l0WWpGa09TMDBOV0V3TFdJNU9XWXROMk00TVRRM01ETm1aalJr:
+          table: answers_pl_retail_store_checkout_staging
+          survey_name: PL - RETAIL STORE - CHECKOUT
+        WldFNVpUTTNNbVl0TkRFd01pMDBNVEF3TFdGaU5EZ3RNakE1TkRrek9Ua3lOVFZs:
+          table: answers_at_e_mail_after_delivery_staging
+          survey_name: AT - E-MAIL - AFTER DELIVERY
+        TUdRM1pHRmhORFF0WVdZMk9TMDBaVFkyTFRneE1XVXRNalU1TUdVNU1HWmxNREky:
+          table: answers_ch_e_mail_de_after_delivery_staging
+          survey_name: CH - E-MAIL - DE - AFTER DELIVERY
+        WlROaU1qYzBPVE10TkdNMk5pMDBNV05pTFdFeU9EWXROV0l5WXpnMlpqQTBZemRp:
+          table: answers_pl_e_mail_after_delivery_staging
+          survey_name: PL - E-MAIL - AFTER DELIVERY
+        TldFM05EQTJNamd0WldWbVppMDBObVZrTFdFeU1UTXRNakV6T0RrMU1qZGhNV0Zr:
+          table: answers_nl_e_mail_after_delivery_staging
+          survey_name: NL - E-MAIL - AFTER DELIVERY
+        TlRZMFpUUXhOekl0TkRZeVpTMDBOMk0yTFdFeFptRXRZelF6T1dVek5XUXdNREpt:
+          table: answers_be_e_mail_nl_after_delivery_staging
+          survey_name: BE - E-MAIL - NL - AFTER DELIVERY
+        TnpRNFptWmhOemd0TVRFMk1DMDBNekExTFRsaVkyTXROVGhrTVRBNE1qZ3lZekJq:
+          table: answers_de_retail_store_checkout_staging
+          survey_name: DE - RETAIL STORE - CHECKOUT
+        TW1KbFpUY3pNRFl0WlRRM055MDBaV05pTFRrMU9XWXRNV1l4TmpkaE9USTNOVEE1:
+          table: answers_it_online_shop_epp_thank_you_page_staging
+          survey_name: IT - ONLINE SHOP (EPP) - THANK YOU PAGE
+        Tm1JM01UWTNaREV0T1RrNU55MDBZV1JqTFRrNVptUXRNV0poT0RNMU5XVmlZelEz:
+          table: answers_it_online_shop_epp_categories_staging
+          survey_name: IT - ONLINE SHOP (EPP) - CATEGORIES
+        T0RJMlltUXlNakl0TjJGbU1DMDBNMlF5TFdJM1ptRXRNMlU1WWpJNFpqRXpPV0U1:
+          table: answers_be_online_shop_epp_fr_thank_you_page_staging
+          survey_name: BE - ONLINE SHOP (EPP) - FR - THANK YOU PAGE
+        T1RVMU56SmxOamN0TUdSbU1pMDBPV1ZtTFdGaE5qVXRZVEJtTVRSbE5HWXdOMlJr:
+          table: answers_be_online_shop_epp_fr_categories_staging
+          survey_name: BE - ONLINE SHOP (EPP) - FR - CATEGORIES
+        T0RZNU9XSmtORFl0WTJJNE1DMDBORFF3TFdGaVpXRXRNV0l3WlRka00yTXpOVGxt:
+          table: answers_be_online_shop_epp_nl_categories_staging
+          survey_name: BE - ONLINE SHOP (EPP)- NL - CATEGORIES
+        TkRCbE9UZGtNMkl0TnpsaU5DMDBPRFl6TFdGaVpUWXRNalZsWW1Ka01qQTFNbVF5:
+          table: answers_be_online_shop_epp_nl_thank_you_page_staging
+          survey_name: BE - ONLINE SHOP (EPP) - NL - THANK YOU PAGE
+        TnpaaU1ESTVOMlF0WkRVMFppMDBPRGhoTFRnME56Y3RPREExWm1WaU1XUmxNR1pq:
+          table: answers_nl_online_shop_epp_thank_you_page_staging
+          survey_name: NL - ONLINE SHOP (EPP) - THANK YOU PAGE
+        TkdRME1UUm1Zall0WVRnM1pTMDBPVGd6TFdJMlltSXROMkV3WVRSaU1UVmtOamMy:
+          table: answers_nl_online_shop_epp_categories_staging
+          survey_name: NL - ONLINE SHOP (EPP) - CATEGORIES
+        M01LMDBzMVdjalJCREJ1SGJPN1JTT0VBOFh3STlVV0lWbXdqdlhXUUhqMA:
+          table: answers_ro_online_shop_shopware_thank_you_page_staging
+          survey_name: RO - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        NGM3T2gvRU8rcHo0eTJTUWlZN1laRjQ4bzl5WkVxbnBKdElaSWN1dWtodw:
+          table: answers_zzz_inactive_cz_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE CZ - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        UlN6akkwSmtPWElDditZdGJvUnFaZldNbEdENXZBZW1EYWJjMC9ZUnVjST0=:
+          table: answers_zzz_inactive_es_online_shop_php_thank_you_page_staging
+          survey_name: ZZZ INACTIVE ES - ONLINE SHOP (PHP) - THANK YOU PAGE
+        S0pkTDNFQWthdTV0RGs4REI2REpWS1o1MHBDZHBxZyt2U2JRZUgwY29ycz0=:
+          table: answers_zzz_inactive_de_online_shop_epp_categories_staging
+          survey_name: ZZZ INACTIVE DE - ONLINE SHOP (EPP) - CATEGORIES
+        ay9nbVFsRzBnYTVYMmVSRy9rbzRsWER4RCtQOFVGNGhsRFpoS0hOeVZ1dz0=:
+          table: answers_pl_online_shop_epp_categories_staging
+          survey_name: PL - ONLINE SHOP (EPP) - CATEGORIES
+        TFBYSXd4aWhFZXVORkZSajVGRkNHdlpoNE5jK2IyVkhvZTFqUjRQRk5Hcz0=:
+          table: answers_pl_online_shop_epp_thank_you_page_staging
+          survey_name: PL - ONLINE SHOP (EPP) - THANK YOU PAGE
+        bEJRVVozSUYzbkwrNWVteW0zVExOUnJXNldCdk84aHE4aitlZDFnaU5MST0=:
+          table: answers_zzz_inactive_de_online_shop_epp_thank_you_page_staging
+          survey_name: ZZZ INACTIVE DE - ONLINE SHOP (EPP) - THANK YOU PAGE
+        QmFyYlRWUW1qTCtidFJyaGcwRDhVYnY3WGNQVWhnekNHc1FJRGJObENLTT0=:
+          table: answers_at_online_shop_epp_categories_staging
+          survey_name: AT - ONLINE SHOP (EPP) - CATEGORIES
+        VU5XdjFvbWlwSGdWM2hyWEtoQVRLRTVpV3pRdDI2alNsc3VCSGtiNWNUTT0=:
+          table: answers_ch_online_shop_epp_fr_categories_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - CATEGORIES
+        ZFhxNTNkeVR0bnlqbDd2OXB1ZTNtODdsNk1ZU2NKclRoM0JTNnozTFBLRT0=:
+          table: answers_at_online_shop_epp_thank_you_page_staging
+          survey_name: AT - ONLINE SHOP (EPP) - THANK YOU PAGE
+        Nm9qd3U1eG0wM3d5QnJJb1c3OFNXbU8yWEZ3MlVRbFIyYUl1azJNckhHbz0=:
+          table: answers_ch_online_shop_epp_de_categories_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - CATEGORIES
+        VUxqcklMU2hvQWhqS09hOFhRTFA4OU5sb3h5ZTdtaDVYeVpUbTVKZWF2OD0=:
+          table: answers_ch_online_shop_epp_fr_thank_you_page_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - THANK YOU PAGE
+        bzEwMEE3L3phTUp0VzRqZDZRVWVFeXgzNFJUZFNnVHlaSHM5Tk1GeVVFND0=:
+          table: answers_ch_online_shop_epp_de_thank_you_page_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - THANK YOU PAGE
+        dFMweE83ZTJlaXdiMmRyL1grRXVwaFJoWTVITG16OWJOOERYOWZSMm0wST0=:
+          table: answers_zzz_inactive_de_e_mail_after_delivery_staging
+          survey_name: ZZZ INACTIVE DE - E-MAIL - AFTER DELIVERY
+        YXYyVGJ4eUdndTZTRkhTZkJLdjZFcDFIdC9iWGxWdEswKy8yZzdkcWhPaz0=:
+          table: answers_zzz_inactive_it_shop_old_thank_you_page_staging
+          survey_name: ZZZ INACTIVE IT - SHOP (OLD) - THANK YOU
+        WVRrek56Y3pPVFV0TkRCbVpDMDBaalEyTFdFMU9UQXRNR1F3TlROaU1XTTJOemt4:
+          table: answers_sk_online_shop_epp_categories_staging
+          survey_name: SK - ONLINE SHOP (EPP) - CATEGORIES
+        WmpCa1lUTTFPV1F0TWpsbE1pMDBNR0ZsTFRnNE5XUXROVGN3WXpSaVlXUmxaakJo:
+          table: answers_cz_online_shop_epp_search_result_page_staging
+          survey_name: CZ - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        T0dWbE1UUmtPRFl0TVRsbFlpMDBPVFF3TFdJMU1EZ3RPR0UzTnpabU1tUm1aamc1:
+          table: answers_hu_retail_checkout_store_staging
+          survey_name: HU - RETAIL STORE - CHECKOUT
       base_url: "https://api.zenloop.com/v1/surveys/"
       zenloop_database: stg_prd
       full_refresh: false
@@ -481,162 +565,78 @@ deployments:
     entrypoint: prefect/connectors/zenloop/main.py:load_zenloop_data_to_snowflake
     parameters:
       zenloop_surveys:
-        TnpRNFptWmhOemd0TVRFMk1DMDBNekExTFRsaVkyTXROVGhrTVRBNE1qZ3lZekJq:
-          table: answers_DE_staging
-          survey_name: DE - STORE - CHECKOUT
-        WTJZNU5qbGlOamN0WVdRM1ppMDBOREV3TFRrMU1UTXRPRGxsWmpSa1pqZGxNR1po:
-          table: answers_NL_staging
-          survey_name: NL - STORE - CHECKOUT
-        Tm1SaVlUUmxNMll0WWpSaU1pMDBORGRtTFRoalpUWXRNRGRsTURRMVlXRXdNelEx:
-          table: answers_AT_staging
-          survey_name: AT - STORE - CHECKOUT
-        TmpJeFlUaGxPVGt0WVRjMU1DMDBOVGt6TFRnMk16Y3RORE15WldFNE56Y3hNRE5p:
-          table: answers_CH_DE_staging
-          survey_name: CH_DE - STORE - CHECKOUT
-        WW1SbFlqZG1OR0l0WWpGa09TMDBOV0V3TFdJNU9XWXROMk00TVRRM01ETm1aalJr:
-          table: answers_PL_staging
-          survey_name: PL - STORE - CHECKOUT
-        WmpobE1HTmpOR0V0WVdFek1pMDBOR0ZtTFdJd056VXRaRGRpTWpkbVpXUXpOVFU0:
-          table: answers_BE_staging
-          survey_name: BE_NL - STORE - CHECKOUT
-        TW1WbFpqYzFORE10TnpJNVl5MDBaRGhtTFRoa05qY3RNakJpTVdJNFl6ZzBOMkpr:
-          table: answers_IT_staging
-          survey_name: IT - STORE - CHECKOUT
-        TFBYSXd4aWhFZXVORkZSajVGRkNHdlpoNE5jK2IyVkhvZTFqUjRQRk5Hcz0=:
-          table: answers_PL_new_staging
-          survey_name: PL - SHOP (NEW) - TYP
-        bEJRVVozSUYzbkwrNWVteW0zVExOUnJXNldCdk84aHE4aitlZDFnaU5MST0=:
-          table: answers_DE_new_staging
-          survey_name: DE - SHOP (NEW) - TYP
-        ZFhxNTNkeVR0bnlqbDd2OXB1ZTNtODdsNk1ZU2NKclRoM0JTNnozTFBLRT0=:
-          table: answers_AT_new_staging
-          survey_name: AT - SHOP (NEW) - TYP
-        VUxqcklMU2hvQWhqS09hOFhRTFA4OU5sb3h5ZTdtaDVYeVpUbTVKZWF2OD0=:
-          table: answers_CH_FR_new_staging
-          survey_name: CH - SHOP (NEW) - TYP
-        bzEwMEE3L3phTUp0VzRqZDZRVWVFeXgzNFJUZFNnVHlaSHM5Tk1GeVVFND0=:
-          table: answers_CH_DE_new_staging
-          survey_name: CH - SHOP (NEW) - TYP
-        TnpaaU1ESTVOMlF0WkRVMFppMDBPRGhoTFRnME56Y3RPREExWm1WaU1XUmxNR1pq:
-          table: answers_NL_new_staging
-          survey_name: NL - SHOP (NEW) - TYP
-        YXYyVGJ4eUdndTZTRkhTZkJLdjZFcDFIdC9iWGxWdEswKy8yZzdkcWhPaz0=:
-          table: answers_IT_old_staging
-          survey_name: IT - SHOP (OLD) - TYP
-        WldFNVpUTTNNbVl0TkRFd01pMDBNVEF3TFdGaU5EZ3RNakE1TkRrek9Ua3lOVFZs:
-          table: answers_AT_email_after_delivery_staging
-          survey_name: AT - E-MAIL - AFTER DELIVERY
-        TlRZMFpUUXhOekl0TkRZeVpTMDBOMk0yTFdFeFptRXRZelF6T1dVek5XUXdNREpt:
-          table: answers_BE_NL_email_after_delivery_staging
-          survey_name: BE - E-MAIL - AFTER DELIVERY
-        TW1KbFpUY3pNRFl0WlRRM055MDBaV05pTFRrMU9XWXRNV1l4TmpkaE9USTNOVEE1:
-          table: answers_IT_email_after_delivery_staging
-          survey_name: IT - E-MAIL - AFTER DELIVERY
-        QmFyYlRWUW1qTCtidFJyaGcwRDhVYnY3WGNQVWhnekNHc1FJRGJObENLTT0=:
-          table: answers_AT_shop_new_pop_staging
-          survey_name: AT - SHOP (NEW) - POP
-        T1RVMU56SmxOamN0TUdSbU1pMDBPV1ZtTFdGaE5qVXRZVEJtTVRSbE5HWXdOMlJr:
-          table: answers_BE_FR_shop_new_pop_staging
-          survey_name: BE - SHOP (NEW) - POP
-        T0RJMlltUXlNakl0TjJGbU1DMDBNMlF5TFdJM1ptRXRNMlU1WWpJNFpqRXpPV0U1:
-          table: answers_BE_FR_shop_new_typ_staging
-          survey_name: BE - SHOP (NEW) - TYP
-        T0RZNU9XSmtORFl0WTJJNE1DMDBORFF3TFdGaVpXRXRNV0l3WlRka00yTXpOVGxt:
-          table: answers_BE_NL_shop_new_pop_staging
-          survey_name: BE - SHOP (NEW) - POP
-        TkRCbE9UZGtNMkl0TnpsaU5DMDBPRFl6TFdGaVpUWXRNalZsWW1Ka01qQTFNbVF5:
-          table: answers_BE_NL_shop_new_typ_staging
-          survey_name: BE - SHOP (NEW) - TYP
-        Nm9qd3U1eG0wM3d5QnJJb1c3OFNXbU8yWEZ3MlVRbFIyYUl1azJNckhHbz0=:
-          table: answers_CH_DE_shop_new_pop_staging
-          survey_name: CH - SHOP (NEW) - POP
-        VU5XdjFvbWlwSGdWM2hyWEtoQVRLRTVpV3pRdDI2alNsc3VCSGtiNWNUTT0=:
-          table: answers_CH_FR_shop_new_pop_staging
-          survey_name: CH - SHOP (NEW) - POP
-        S0pkTDNFQWthdTV0RGs4REI2REpWS1o1MHBDZHBxZyt2U2JRZUgwY29ycz0=:
-          table: answers_DE_shop_new_pop_staging
-          survey_name: DE - SHOP (NEW) - POP
-        TUdWaFptRmhNV1V0WmpkbE55MDBZVGhqTFdKbU9EQXRZbVJsT1Rka05EWXpOMk15:
-          table: answers_SK_shop_shopware_typ_staging
-          survey_name: SK - SHOP (SHOPWARE) - TYP
-        TkRJMk5XSmpORFl0TnpVM1pTMDBaR1JoTFRoaVl6RXRaVEV4TXpjMU0ySXdPVGN5:
-          table: answers_SI_shop_shopware_typ_staging
-          survey_name: SI - SHOP (SHOPWARE) - TYP
-        M01LMDBzMVdjalJCREJ1SGJPN1JTT0VBOFh3STlVV0lWbXdqdlhXUUhqMA:
-          table: answers_RO_shop_shopware_typ_staging
-          survey_name: RO - SHOP (SHOPWARE) - TYP
-        ay9nbVFsRzBnYTVYMmVSRy9rbzRsWER4RCtQOFVGNGhsRFpoS0hOeVZ1dz0=:
-          table: answers_PL_shop_new_pop_staging
-          survey_name: PL - SHOP (NEW) - POP
-        TVRObE5URXhZamd0T1RRNFlTMDBPRFZtTFRrM1kyWXRaak16WWpkak5qQTJNamd6:
-          table: answers_ES_online_shop_epp_staging
-          survey_name: ES - ONLINE SHOP (EPP) - POP
-        TlRsaE5EQm1NVGd0T1RobU9TMDBNREl6TFRnellqRXRaRFV3TWpNeE16TmpZelEx:
-          table: answers_ES_online_shop_thankyou_staging
-          survey_name: ES - ONLINE SHOP (EPP) - THANK YOU PAGE
-        WmpRNVkyVTRaRGd0TWpneE9TMDBOak13TFdFMVpUUXRZakZoTkRSa05USmpZbU01:
-          table: answers_ES_email_after_delivery_staging
-          survey_name: ES - E-MAIL - AFTER DELIVERY
-        TUdRM1pHRmhORFF0WVdZMk9TMDBaVFkyTFRneE1XVXRNalU1TUdVNU1HWmxNREky:
-          table: answers_CH_DE_email_after_delivery_staging
-          survey_name: CH - E-MAIL - AFTER DELIVERY
-        NGM3T2gvRU8rcHo0eTJTUWlZN1laRjQ4bzl5WkVxbnBKdElaSWN1dWtodw:
-          table: answers_CZ_shop_shopware_typ_staging
-          survey_name: CZ - SHOP (SHOPWARE) - TYP
-        T1dFek9EY3haakF0WW1JMVppMDBZMlppTFdJNU1tWXRPVEk0WVdVNU9UbGlaR1Zo:
-          table: answers_DE_email_after_delivery_staging
-          survey_name: DE - E-MAIL - AFTER DELIVERY
-        Tm1WaFpXUTFOVEl0TkdVNU1pMDBZMlU1TFdJellqa3RPVE5rWXpJME5qUmxZVGho:
-          table: answers_HR_shop_shopware_typ_staging
-          survey_name: HR - SHOP (SHOPWARE) - TYP
-        WTJZd01ERTJPV010TmpOaFlpMDBNelJsTFRsaVl6RXRObU0wWmpVME9EVTNOamMy:
-          table: answers_HU_shop_shopware_typ_staging
-          survey_name: HU - SHOP (SHOPWARE) - TYP
-        WTJNME5HWXlPVGt0TVRZNU55MDBOMlZqTFRnNE5UQXRaamRpT0RSa1lXVmhNek14:
-          table: answers_IT_email_after_delivery_staging
-          survey_name: IT - E-MAIL - AFTER DELIVERY
-        Tm1JM01UWTNaREV0T1RrNU55MDBZV1JqTFRrNVptUXRNV0poT0RNMU5XVmlZelEz:
-          table: answers_IT_shop_new_pop_staging
-          survey_name: IT - SHOP (NEW) - POP
-        TldFM05EQTJNamd0WldWbVppMDBObVZrTFdFeU1UTXRNakV6T0RrMU1qZGhNV0Zr:
-          table: answers_NL_email_after_delivery_staging
-          survey_name: NL - E-MAIL - AFTER DELIVERY
-        TkdRME1UUm1Zall0WVRnM1pTMDBPVGd6TFdJMlltSXROMkV3WVRSaU1UVmtOamMy:
-          table: answers_NL_shop_new_pop_staging
-          survey_name: NL - SHOP (NEW) - POP
-        WlROaU1qYzBPVE10TkdNMk5pMDBNV05pTFdFeU9EWXROV0l5WXpnMlpqQTBZemRp:
-          table: answers_PL_email_after_delivery_staging
-          survey_name: PL - E-MAIL - AFTER DELIVERY
-        TldJNE9HWXhZamd0WW1Ka1pTMDBaalU1TFRnek5UVXROV0V5WkdJMk5ERmxOelkw:
-          table: answers_PT_shop_shopware_typ_staging
-          survey_name: PT - SHOP (SHOPWARE) - TYP
+        TURsak0ySTFOamN0TVdZMU5TMDBNMlkwTFdKa05UQXRNVEkxWW1ReE5UazJORFps:
+          table: answers_fr_online_shop_epp_thank_you_page_staging
+          survey_name: FR - ONLINE SHOP (EPP) - THANK YOU PAGE
         WkRVek5XSmlNVFF0WTJNNFlTMDBZVFEwTFRreFpUQXROR05sTm1ZMk5qWmlaamMw:
           table: answers_lt_online_shop_epp_categories_staging
           survey_name: LT - ONLINE SHOP (EPP) - CATEGORIES
-        TWpGak5EUmpaRFl0WkdNMlppMDBNbVprTFRsaU1URXRZVFEyTVRGbU1qQTBaalky:
-          table: answers_lt_online_shop_epp_search_result_page_staging
-          survey_name: LT - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
-        WVdZeU1HWmhaVE10TURoaU55MDBaalkwTFdJM01UVXRZbVU0WWpRNVltTTFaVGc1:
-          table: answers_cz_online_shop_epp_categories_staging
-          survey_name: CZ - ONLINE SHOP (EPP) - CATEGORIES
+        T1dSbFl6YzBNbUV0TXpRd01TMDBZVGxsTFdGbU0yWXROMkkxT1RreU4yUXlORGRp:
+          table: answers_lt_online_shop_epp_homepage_staging
+          survey_name: LT - ONLINE SHOP (EPP) - HOMEPAGE
+        WldSbFlUZGpNRGt0WXpNd055MDBOREpoTFRrNFpHSXROVFEwTkdNME9EQXlOemxq:
+          table: answers_lt_online_shop_epp_mein_douglas_staging
+          survey_name: LT - ONLINE SHOP (EPP) - MEIN DOUGLAS
         T0Raa05HSXpZVEl0WkdGak5DMDBZMk00TFRoaU5HSXRNalZoTXpObVlUazRNVEkw:
           table: answers_cz_online_shop_epp_typ_staging
           survey_name: CZ - ONLINE SHOP (EPP) - THANK YOU PAGE
-        WmpCa1lUTTFPV1F0TWpsbE1pMDBNR0ZsTFRnNE5XUXROVGN3WXpSaVlXUmxaakJo:
-          table: answers_cz_online_shop_epp_search_result_page_staging
-          survey_name: CZ - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
-        WVRrek56Y3pPVFV0TkRCbVpDMDBaalEyTFdFMU9UQXRNR1F3TlROaU1XTTJOemt4:
-          table: answers_sk_online_shop_epp_categories_staging
-          survey_name: SK - ONLINE SHOP (EPP) - CATEGORIES
+        TmpBNU9ESXlPRFl0TURrd1lTMDBZemxoTFRsbFpETXROVFl6WVRsaE5tWTJNekk0:
+          table: answers_lt_online_shop_epp_pdp_staging
+          survey_name: LT - ONLINE SHOP (EPP) - PDP
+        TUdNNVl6WXdPRFV0TW1SaVlTMDBNamRpTFRneE16VXRZakpoTXpZeVpqazVZbVF6:
+          table: answers_lt_online_shop_epp_thank_you_page_staging
+          survey_name: LT - ONLINE SHOP (EPP) - THANK YOU PAGE
+        TWpGak5EUmpaRFl0WkdNMlppMDBNbVprTFRsaU1URXRZVFEyTVRGbU1qQTBaalky:
+          table: answers_lt_online_shop_epp_search_result_page_staging
+          survey_name: LT - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        WldVME16ZGtZbVV0TkdWbE1pMDBZams1TFdFNE5qVXRPV00wTURZNU1qQmtPRE0z:
+          table: answers_hu_online_shop_epp_categories_staging
+          survey_name: HU - ONLINE SHOP (EPP) - CATEGORIES
+        T0RFMlkyVm1aV0l0WlRReU15MDBPVGhrTFdJMU1USXRNemhrTkdGaE1qTmxOV00x:
+          table: answers_hu_online_shop_epp_homepage_staging
+          survey_name: HU - ONLINE SHOP (EPP) - HOMEPAGE
+        WVRreE1qQTVPVGN0TURObFlpMDBPREl4TFdGak1tVXRPRGN5WWpZMll6Sm1aakZt:
+          table: answers_hu_online_shop_epp_mein_douglas_staging
+          survey_name: HU - ONLINE SHOP (EPP) - MEIN DOUGLAS
+        TlRreE16ZzJNRFV0TURRMVl5MDBOV05tTFdJelpHRXRZVGhpTURNNU1qQTFZamc0:
+          table: answers_hu_online_shop_epp_pdp_staging
+          survey_name: HU - ONLINE SHOP (EPP) - PDP
+        TXpjNE9EWXhPVEV0Tm1RMVl5MDBNR0UxTFdKbU16WXRORGRpT1dZM1pqWTFOVEpo:
+          table: answers_hu_online_shop_epp_thank_you_page_staging
+          survey_name: HU - ONLINE SHOP (EPP) - THANK YOU PAGE
+        TWpoa01EVXdPVFF0WXprMU9DMDBPRFV4TFRnMk1HTXRPV1l3TkRrMk9EVmlNMkZq:
+          table: answers_hu_online_shop_epp_search_result_page_staging
+          survey_name: HU - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        WVdZeU1HWmhaVE10TURoaU55MDBaalkwTFdJM01UVXRZbVU0WWpRNVltTTFaVGc1:
+          table: answers_cz_online_shop_epp_categories_staging
+          survey_name: CZ - ONLINE SHOP (EPP) CATEGORIES
+        TkROaFlURmtPREl0WWpNeVlTMDBZbUZsTFRnellqUXRabUkxWTJZek1UaGlPR0l4:
+          table: answers_sk_online_shop_epp_homepage_staging
+          survey_name: SK - ONLINE SHOP (EPP) - HOMEPAGE
+        TVRGalkyUTBOREl0TnpNME1pMDBNRFUyTFdFNU5UWXROMk0yTm1Nd1pUSTBNR1U1:
+          table: answers_sk_online_shop_epp_mein_douglas_staging
+          survey_name: SK - ONLINE SHOP (EPP) - MEIN DOUGLAS
+        WkdFM01Ea3hOalV0WkRsak9DMDBaREJrTFdFNFptUXRZelU1TlRnMk1qbGpOVGRo:
+          table: answers_sk_online_shop_epp_pdp_staging
+          survey_name: SK - ONLINE SHOP (EPP) - PDP
         WXpFMU0yVTJNVEF0WmpSbFpDMDBZekUxTFdGall6Y3Raakl5WmpCaU1qRXdNalkz:
-          table: answers_sk_online_shop_epp_typ_staging
+          table: answers_sk_online_shop_epp_thank_you_page_staging
           survey_name: SK - ONLINE SHOP (EPP) - THANK YOU PAGE
         TmpZNE16Z3laV1V0T1RSaFppMDBOemszTFRoak16TXRZelF3TnpBeVpERXpNVE16:
           table: answers_sk_online_shop_epp_search_result_page_staging
           survey_name: SK - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        WmpRNVkyVTRaRGd0TWpneE9TMDBOak13TFdFMVpUUXRZakZoTkRSa05USmpZbU01:
+          table: answers_es_e_mail_after_delivery_staging
+          survey_name: ES - E-MAIL - AFTER DELIVERY
+        TlRsaE5EQm1NVGd0T1RobU9TMDBNREl6TFRnellqRXRaRFV3TWpNeE16TmpZelEx:
+          table: answers_es_online_shop_epp_thank_you_page_staging
+          survey_name: ES - ONLINE SHOP (EPP) - THANK YOU PAGE
         TnpSbVkyTTFZVGd0TnpReU5pMDBNRFEzTFdFNVlUQXROR1JsTmpOaFpEWmxaREZr:
           table: answers_de_online_shop_epp_mein_douglas_staging
           survey_name: DE - ONLINE SHOP (EPP) - MEIN DOUGLAS
+        WWpNMFpUUmxZVFV0TWpGaFlpMDBPV0ptTFRsbE1EZ3RPVE0wTVRnd01qbGpNREUy:
+          table: answers_de_online_shop_epp_pdp_staging
+          survey_name: DE - ONLINE SHOP (EPP) - PDP
         TWpZek16STJOREF0WkRNM1l5MDBaRFZoTFRoaU1EVXRNV1ZpTjJabE5UQmlORGt6:
           table: answers_de_online_shop_epp_search_result_page_staging
           survey_name: DE - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
@@ -644,203 +644,371 @@ deployments:
           table: answers_de_online_shop_epp_categories_staging
           survey_name: DE - ONLINE SHOP (EPP) - CATEGORIES
         TUdRNU5ESTJOREF0T0RVM055MDBNbVZrTFRrNFpHWXRNemhpTW1OaFpXWXlNbUU0:
-          table: answers_de_online_shop_epp_hompage_staging
+          table: answers_de_online_shop_epp_homepage_staging
           survey_name: DE - ONLINE SHOP (EPP) - HOMEPAGE
         TVRJd1kyTXhaV1F0TWpVeVpDMDBOekpsTFRoaE1qRXRPV1prTTJVeU9ERTFZemhq:
-          table: answers_de_online_shop_epp_typ_staging
+          table: answers_de_online_shop_epp_thank_you_page_staging
           survey_name: DE - ONLINE SHOP (EPP) - THANK YOU PAGE
+        WW1GaU0yUmtPRE10WmpnM05DMDBNRGsyTFRnM056Y3RPR0l4TVdNd05qZGtNakF5:
+          table: answers_lt_retail_store_checkout_staging
+          survey_name: LT - RETAIL STORE CHECKOUT
+        WmpjNE16SmhPVFl0TVRWaU1pMDBZMkl5TFRnNVl6a3RNRGhqTmpOaE1tUTVNekZs:
+          table: answers_hu_e_mail_after_delivery_staging
+          survey_name: HU - E-MAIL - AFTER DELIVERY
+        TURkbU9USXhaRGd0WVRCaE1TMDBOemMxTFdFNU1ERXROelE1TkRjMU9UY3pZMk5r:
+          table: answers_ch_online_shop_epp_de_rebounce_page_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - REBOUNCE PAGE
         T1RVMk1UQTVNamd0WVdNek1DMDBNR0U0TFRnMk56WXROamczTkRKa1ltVTJNVEky:
           table: answers_de_online_shop_epp_rebounce_page_staging
           survey_name: DE - ONLINE SHOP (EPP) - REBOUNCE PAGE
-        T0RsaFpEWTRZbVF0WXpsaU1DMDBOVGcyTFRneE1tSXRabU5tWmpSaE9UWTFZMlE1:
-          table: answers_de_online_shop_epp_chat_staging
-          survey_name: DE - ONLINE SHOP (EPP) - CHAT
-        T0dWbE1UUmtPRFl0TVRsbFlpMDBPVFF3TFdJMU1EZ3RPR0UzTnpabU1tUm1aamc1:
-          table: answers_hu_retail_checkout_store_staging
-          survey_name: HU - RETAIL STORE - CHECKOUT
-        WmpjNE16SmhPVFl0TVRWaU1pMDBZMkl5TFRnNVl6a3RNRGhqTmpOaE1tUTVNekZs:
-          table: answers_hu_email_after_delivery_staging
-          survey_name: HU - E-MAIL - AFTER DELIVERY
         WW1NelkySmpOelV0WmpFM09TMDBPR1F4TFdFeU9EZ3RaakprTXpkbE5UQTBabUZt:
           table: answers_at_online_shop_epp_rebounce_page_staging
           survey_name: AT - ONLINE SHOP (EPP) - REBOUNCE PAGE
+        WkRFeFlXSmpZekl0T1RBMVl5MDBaRGM0TFRrNVpUVXRPVEEyT1RSbFptUTBNVE01:
+          table: answers_cz_retail_store_checkout_staging
+          survey_name: CZ - RETAIL STORE CHECKOUT
+        WmpobE1XUXpOamN0WlRBNFlpMDBPV1l6TFRneFlUVXRZVEJqWWpCaVpqUXlZak0z:
+          table: answers_sk_e_mail_after_delivery_staging
+          survey_name: SK - E-MAIL - AFTER DELIVERY
+        T0RsaFpEWTRZbVF0WXpsaU1DMDBOVGcyTFRneE1tSXRabU5tWmpSaE9UWTFZMlE1:
+          table: answers_de_online_shop_epp_chat_staging
+          survey_name: DE - ONLINE SHOP (EPP) - CHAT
         TXpNM1pEZ3laamt0TkdRNFpTMDBZVFUwTFRobU5EQXROMlpqTnprNU1tWm1aak01:
-          table: answers_be_fr_retail_store_checkout_staging
-          survey_name: BE_FR - RETAIL STORE - CHECKOUT
+          table: answers_be_retail_store_checkout_fr_staging
+          survey_name: BE - RETAIL STORE - CHECKOUT - FR
         WkRrek9HUTFPV1F0WlRJMFlTMDBaREJrTFdKalkyTXRORGN6TXpVNFpEa3pNVFV5:
-          table: answers_dach_online_shop_epp_help_pages_staging
-          survey_name: DACH - ONLINE SHOP (EPP) - HELP PAGES
+          table: answers_dach_online_shop_epp_de_help_pages_staging
+          survey_name: DACH - ONLINE SHOP (EPP) - DE - HELP PAGES
         Wm1VNU16ZGtOR0V0WTJSak5TMDBOMlZqTFdJd09XVXRNamswTjJRMU9ETTJNVEZp:
-          table: answers_nl_general_cs_email_template_staging
+          table: answers_nl_general_cs_e_mail_template_staging
           survey_name: NL - General CS - E-mail template
+        WkRSaE1qQmlPVGd0TURabU9DMDBZelUxTFRoalpEVXRNR0V6TWpFME5UTTJNVGN4:
+          table: answers_zzz_test_please_do_not_delete_staging
+          survey_name: ZZZ - TEST - Please do not delete
+        TVRrNVlUSmhNelF0TnpjM1pTMDBZVGs1TFdJeE1EY3RaalF6TmpBMk1UQXlNR1F5:
+          table: answers_test_06_23_nl_cs_template_staging
+          survey_name: Test 06-23 NL - CS - Template
+        TldJek0yVTVORGd0TmpVeFl5MDBOV0V6TFRnek5qVXRNMk5qT1RJeU1URmlaVEZs:
+          table: answers_do_not_delete_test_survey_spain_staging
+          survey_name: DO NOT DELETE - TEST SURVEY SPAIN
         TVRSallqWTBOMkl0T0RnMVpTMDBPV0UyTFdKbE1UTXRaak5rTUdReE1ETTNaVGs0:
           table: answers_it_online_shop_epp_help_contact_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - CONTACT
         TURJelpERXpaamt0TkRSa1pDMDBZV0V3TFdFNU16SXROV1l3TkRWaFpUUXlOREF5:
-          table: answers_it_online_shop_epp__help_faq_beauty_card_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
-        TkRBM05EUmhNall0TmpjM01DMDBabVk1TFdJM05qa3RNMkkzWVRVd01XTTRObU16:
-          table: answers_ch_fr_online_shop_epp_help_contact_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP CONTACT
-        WkdSbFltSXhZamd0TURVeVpTMDBaRFZqTFRsaVl6WXRaVEZpWVdFNE56WTNObVF4:
-          table: answers_ch_fr_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
-        TUdGbU1UQmpORGd0TkdReE1pMDBObUk0TFRrek1XVXRZVFZtWVRZMU5EVTJaRGt4:
-          table: answers_ch_fr_online_shop_epp_help_mein_douglas_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
-        T0RBeE1UbGxOMlF0T0Rka09DMDBOamN6TFRneE9UVXROakUzTVdGaE9UazRaVFV5:
-          table: answers_ch_fr_online_shop_epp_help_vouchers_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP VOUCHERS
-        TnpBNU0ySmhPRGt0T1dVME1TMDBPRE0xTFRneVltTXRaVFJrTmpGaU56SmtaVFl4:
-          table: answers_ch_fr_online_shop_epp_help_return_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP RETURN
-        TVRoaE5ERTFNRGt0WkdJMVpTMDBZek5sTFRrell6VXRORFF4TjJNNE5XTXdaak15:
-          table: answers_ch_fr_online_shop_epp_help_shipping_delivery_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
-        WmpVMU5qTmtZMlV0TkRabFppMDBObVJqTFdKaE1HVXROVFF5TjJNNU5tWXpORFV5:
-          table: answers_ch_fr_online_shop_epp_help_payment_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP PAYMENT
-        T0RJeFpUZzVNamN0WVdZM05pMDBaalJrTFRrek1EWXRORGhqWkdRME1HVmlPREpr:
-          table: answers_ch_fr_online_shop_epp_help_orders_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP ORDERS
-        T1dObU9UYzNNakV0TkRabE5pMDBZek16TFRreFpHVXRZall4TjJGbU1EbGlNV1E0:
-          table: answers_ch_fr_online_shop_epp_help_home_entry_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP HOME ENTRY
-        TkRrNE1UQTFZbVl0TlRCa1lTMDBPV0UwTFdKak5tSXRORFUyTlRJeVpEVXhNRFUy:
-          table: answers_ch_de_online_shop_epp_help_contact_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP CONTACT
-        WkRFNU5HVm1OR010Tnpsa1ppMDBNelZsTFRoaVpqQXROek0zTVRaaE1tSTJOelpr:
-          table: answers_ch_de_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
-        TTJVMlptWmtNREl0TjJSaVlTMDBaV1kwTFRnek9EQXROMlV5WVdOaE9EZGlOak5p:
-          table: answers_ch_de_online_shop_epp_help_mein_douglas_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
-        TVRSbFl6YzJNMlF0T1RReU5pMDBNekpsTFRrM1ltSXROamhoT0RZMFpERTBaak0y:
-          table: answers_ch_de_online_shop_epp_help_vouchers_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP VOUCHERS
-        WkRnek56QTBZMkl0TVRVeE55MDBaRFF5TFRnMlpEWXRNbU5oWWpFNU56Um1OalJq:
-          table: answers_ch_de_online_shop_epp_help_return_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP RETURN
-        WWpsbVpXWXhOakF0T0RrMk1pMDBaRFEzTFdJek9UVXRZalEzTURWbFltRTVZV1po:
-          table: answers_ch_de_online_shop_epp_help_shipping_delivery_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
-        WkRVNE5HUmlORFV0WVRkak5TMDBNbUV3TFdFeU4yTXRaVGhqTnpNME56RTFNek5r:
-          table: answers_ch_de_online_shop_epp_help_payment_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP PAYMENT
-        TjJZNU9EazRNMll0T1RSak1TMDBZakkyTFdFM01Ua3ROV0kwTVdJNU1ERmhZMkl4:
-          table: answers_ch_de_online_shop_epp_help_orders_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP ORDERS
-        TWpRMU1tSm1OR0V0TlRSa05TMDBOelZsTFdGaU0yWXRORFZtWm1ReU5EVmtOamt4:
-          table: answers_ch_de_online_shop_epp_help_home_entry_staging
-          survey_name: CH - ONLINE SHOP (EPP) - HELP HOME ENTRY
-        TkROallUWXhZakl0WkdJMFl5MDBOREF3TFdKaVlXRXROR1ZpWTJZNE1XVTJNVE00:
-          table: answers_ch_fr_e_mail_after_delivery_staging
-          survey_name: CH - E-MAIL - AFTER DELIVERY
-        TW1JME1qQTNNRE10TnpZd05DMDBNekl6TFRnNFlUVXROemt6WWpjM09XTTJNRFZt:
-          table: answers_be_fr_e_mail_after_delivery_staging
-          survey_name: BE - E-MAIL - AFTER DELIVERY
+          table: answers_it_online_shop_epp_help_faq_beauty_card_staging
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         Tm1GbE4yUmlNV010Wm1ObFpDMDBNbVEyTFRrM01XTXRObUpqWWpreU5USmlNek14:
           table: answers_it_online_shop_epp_help_mein_douglas_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         TXpOaE5URTRNemN0Wm1KbVpDMDBNamc1TFdGaVpqUXRZbUZqTkRJellXUmpZV1Jo:
           table: answers_it_online_shop_epp_help_vouchers_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - VOUCHERS
         WVdaallXSXpOV0l0WlRSaVpTMDBORGxrTFRrM1ptVXRPVEJrWW1ZMk1UUTRORFEz:
           table: answers_it_online_shop_epp_help_return_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - RETURN
         TmpjM1ptSTFNbUl0TlRjMU1pMDBabUUxTFdJd1pEVXROV0kwWVRjeVpqUTNObVUy:
-          table: answers_it_online_shop_epp_help_shipping_delivery_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_it_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         TXprM09HVmpaVEV0WW1ObU55MDBOVE0wTFdFM016UXRNVGt3WkdKaVl6aGpOR0V4:
           table: answers_it_online_shop_epp_help_payment_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - PAYMENT
         WVRGbU1HVmhOVGd0WldOaU9DMDBZakZpTFRrME9ERXRZall6TnpnME5Ea3lZek01:
           table: answers_it_online_shop_epp_help_orders_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - ORDERS
         TUdaaE5HRTRORE10TUdSa01DMDBNVFF5TFRsaU9UY3RNMlk1T0RnNU9HTTRPRGMw:
           table: answers_it_online_shop_epp_help_home_entry_staging
-          survey_name: IT - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: IT - ONLINE SHOP (EPP) - HELP - HOME ENTRY
+        TkRBM05EUmhNall0TmpjM01DMDBabVk1TFdJM05qa3RNMkkzWVRVd01XTTRObU16:
+          table: answers_ch_online_shop_epp_fr_help_contact_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - CONTACT
+        WkdSbFltSXhZamd0TURVeVpTMDBaRFZqTFRsaVl6WXRaVEZpWVdFNE56WTNObVF4:
+          table: answers_ch_online_shop_epp_fr_help_faq_beauty_card_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - FAQ BEAUTY CARD
+        TUdGbU1UQmpORGd0TkdReE1pMDBObUk0TFRrek1XVXRZVFZtWVRZMU5EVTJaRGt4:
+          table: answers_ch_online_shop_epp_fr_help_mein_douglas_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - MEIN DOUGLAS
+        T0RBeE1UbGxOMlF0T0Rka09DMDBOamN6TFRneE9UVXROakUzTVdGaE9UazRaVFV5:
+          table: answers_ch_online_shop_epp_fr_help_vouchers_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - VOUCHERS
+        TnpBNU0ySmhPRGt0T1dVME1TMDBPRE0xTFRneVltTXRaVFJrTmpGaU56SmtaVFl4:
+          table: answers_ch_online_shop_epp_fr_help_return_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - RETURN
+        TVRoaE5ERTFNRGt0WkdJMVpTMDBZek5sTFRrell6VXRORFF4TjJNNE5XTXdaak15:
+          table: answers_ch_online_shop_epp_fr_help_shippinganddelivery_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - SHIPPING&DELIVERY
+        WmpVMU5qTmtZMlV0TkRabFppMDBObVJqTFdKaE1HVXROVFF5TjJNNU5tWXpORFV5:
+          table: answers_ch_online_shop_epp_fr_help_payment_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - PAYMENT
+        T0RJeFpUZzVNamN0WVdZM05pMDBaalJrTFRrek1EWXRORGhqWkdRME1HVmlPREpr:
+          table: answers_ch_online_shop_epp_fr_help_orders_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - ORDERS
+        T1dObU9UYzNNakV0TkRabE5pMDBZek16TFRreFpHVXRZall4TjJGbU1EbGlNV1E0:
+          table: answers_ch_online_shop_epp_fr_help_home_entry_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - HELP - HOME ENTRY
         T1dRNU5EZzNaV1F0WkRFeU5TMDBNVFUxTFdFMU5qWXRabVF6TXpjNFptTmlNVFl3:
           table: answers_pl_online_shop_epp_help_contact_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - CONTACT
         T0RNME5UY3pabVF0TjJVeU15MDBOek15TFRnMk16UXRPRGhoTmprd1l6Y3laV1Jq:
           table: answers_pl_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         WTJOa01XWTNNbVV0T1dWaVpTMDBOekkxTFdGaVlqUXRaRFkyTnpOaVlXWTJZVGt6:
           table: answers_pl_online_shop_epp_help_mein_douglas_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         WlRWbE1ETTROVFl0T1dKaFlpMDBPVFJoTFdFek5XVXRNbUpsWkRJeU5tRmxOekJp:
           table: answers_pl_online_shop_epp_help_vouchers_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - VOUCHERS
         WVRkaFpUUm1NR010WWpZM1pTMDBOMkpqTFdGbE5HSXROVGM1TnpVMVpHRmtaVEF5:
           table: answers_pl_online_shop_epp_help_return_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - RETURN
         WTJOaU5tRTBaalV0WkdKallTMDBPREZsTFdJME1UUXRNRFZsWm1Oak5tVTNNemRq:
-          table: answers_pl_online_shop_epp_help_shipping_delivery_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_pl_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         T0RreVpXWmlNamd0T1RNME15MDBPREEzTFRnd1pqUXRZMkZrTURRMk1qQmlZbVJp:
           table: answers_pl_online_shop_epp_help_payment_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - PAYMENT
         TkdJek1UbGlZMkV0WVRGaFl5MDBZalV3TFdKbVpXWXRNbUkwTmpFNVpETXlZall5:
           table: answers_pl_online_shop_epp_help_orders_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - ORDERS
         WXpSaE5qazVNREV0TnpneVpTMDBORFZpTFRsbVlXSXRZVFE0Wm1Kak5tUmhOalpt:
           table: answers_pl_online_shop_epp_help_home_entry_staging
-          survey_name: PL - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: PL - ONLINE SHOP (EPP) - HELP - HOME ENTRY
+        TkRrNE1UQTFZbVl0TlRCa1lTMDBPV0UwTFdKak5tSXRORFUyTlRJeVpEVXhNRFUy:
+          table: answers_ch_online_shop_epp_de_help_contact_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - CONTACT
+        WkRFNU5HVm1OR010Tnpsa1ppMDBNelZsTFRoaVpqQXROek0zTVRaaE1tSTJOelpr:
+          table: answers_ch_online_shop_epp_de_help_faq_beauty_card_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - FAQ BEAUTY CARD
+        TTJVMlptWmtNREl0TjJSaVlTMDBaV1kwTFRnek9EQXROMlV5WVdOaE9EZGlOak5p:
+          table: answers_ch_online_shop_epp_de_help_mein_douglas_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - MEIN DOUGLAS
+        TVRSbFl6YzJNMlF0T1RReU5pMDBNekpsTFRrM1ltSXROamhoT0RZMFpERTBaak0y:
+          table: answers_ch_online_shop_epp_de_help_vouchers_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - VOUCHERS
+        WkRnek56QTBZMkl0TVRVeE55MDBaRFF5TFRnMlpEWXRNbU5oWWpFNU56Um1OalJq:
+          table: answers_ch_online_shop_epp_de_help_return_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - RETURN
+        WWpsbVpXWXhOakF0T0RrMk1pMDBaRFEzTFdJek9UVXRZalEzTURWbFltRTVZV1po:
+          table: answers_ch_online_shop_epp_de_help_shippinganddelivery_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - SHIPPING&DELIVERY
+        WkRVNE5HUmlORFV0WVRkak5TMDBNbUV3TFdFeU4yTXRaVGhqTnpNME56RTFNek5r:
+          table: answers_ch_online_shop_epp_de_help_payment_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - PAYMENT
+        TjJZNU9EazRNMll0T1RSak1TMDBZakkyTFdFM01Ua3ROV0kwTVdJNU1ERmhZMkl4:
+          table: answers_ch_online_shop_epp_de_help_orders_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - ORDERS
+        TWpRMU1tSm1OR0V0TlRSa05TMDBOelZsTFdGaU0yWXRORFZtWm1ReU5EVmtOamt4:
+          table: answers_ch_online_shop_epp_de_help_home_entry_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - HELP - HOME ENTRY
         TWpobE1UWXhPR0l0TWpkak5DMDBOelF5TFRrMU9HUXRPRFUwTmpJd05UZGlNMlF6:
           table: answers_at_online_shop_epp_help_contact_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - CONTACT
         WlRneVlUTTVaREl0TWpnd1l5MDBPRFUyTFRobVpHVXRaR0V6WXpBMFpHRTBaVFpp:
           table: answers_at_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         WkdJNU5UVXhNVEV0WWpVd1lpMDBNak5qTFdKbVpqRXRZMlV4TkRRMk5XVXdaVGN4:
           table: answers_at_online_shop_epp_help_mein_douglas_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         TWpsa1pqRXpaR1V0WkRFeE9DMDBZbUZtTFRrM01UTXRZV1kzTm1SaU9HTm1PRGc1:
           table: answers_at_online_shop_epp_help_vouchers_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - VOUCHERS
         TnpOa1ptUXpOek10WVdFeU9TMDBOMlE0TFRrek1XRXRPVFZrTXpobFpHTTFNV1F6:
           table: answers_at_online_shop_epp_help_return_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - RETURN
         WTJKa01UTTNNVGN0TUdSa01TMDBZall5TFRrM1ptWXRNR1k0TjJFek9EQmpPRFJq:
-          table: answers_at_online_shop_epp_help_shipping_delivery_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_at_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         Wmpaak5UZ3hZemN0WVRJd1pTMDBPVGN4TFdJelpUWXRaVEZrWlRWaE1HSmxNelE0:
           table: answers_at_online_shop_epp_help_payment_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - PAYMENT
         TURNeE1XUm1aR1V0Wm1WaU9TMDBOak0yTFdJNU56RXRNV1JsTWpsbFltWTVNamd4:
           table: answers_at_online_shop_epp_help_orders_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - ORDERS
         TnpVM05UUTNOakF0WkdWaE9DMDBORGs1TFRsaU1EVXROalJpWTJRd09UazNZV1Uy:
           table: answers_at_online_shop_epp_help_home_entry_staging
-          survey_name: AT - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: AT - ONLINE SHOP (EPP) - HELP - HOME ENTRY
         TjJObE1URm1Zell0TkdRd1pTMDBOV0pqTFdGa1pXUXROVGRpTVRCaE5XTTRaV1po:
           table: answers_de_online_shop_epp_help_contact_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP CONTACT
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - CONTACT
         WVdGalkySmxNV0l0TmpOa09TMDBZakUwTFRsbE5qa3RPVE5sTVRZMk5qaGlZek13:
           table: answers_de_online_shop_epp_help_faq_beauty_card_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP FAQ BEAUTY CARD
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - FAQ BEAUTY CARD
         TXpNeE5XTXlNREF0TnpJMU1pMDBNall5TFRrM1l6UXROVGhsTnpNell6ZGhNV1U1:
           table: answers_de_online_shop_epp_help_mein_douglas_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP MEIN DOUGLAS
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - MEIN DOUGLAS
         TVRFd1pqRXdPVFF0WVRNM1ppMDBZekJsTFRrMllUY3RNbUpsWXpFeU1UVmtaR1Ez:
           table: answers_de_online_shop_epp_help_vouchers_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP VOUCHERS
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - VOUCHERS
         WlRaaFlqSXlaakF0TlRCa1pTMDBaVFE1TFdKaU1HSXROak0wT0RFM05UWXlOVGhq:
           table: answers_de_online_shop_epp_help_return_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP RETURN
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - RETURN
         WlRNNU56VTBOall0WlRJd05pMDBPR1l3TFdFelptVXRNMkkwWXpBNU5qSmxNbVV5:
-          table: answers_de_online_shop_epp_help_shipping_delivery_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP SHIPPING&DELIVERY
+          table: answers_de_online_shop_epp_help_shippinganddelivery_staging
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - SHIPPING&DELIVERY
         TnpFeU5UaGlaV0l0TlRjM01DMDBZVEkwTFdKa016SXRZak0wWm1ZNU1tTTRZakV5:
           table: answers_de_online_shop_epp_help_payment_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP PAYMENT
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - PAYMENT
         TlRVMll6RTBPVGt0WXpGak9DMDBPR1ZtTFRreU5EY3ROREUwT1RZME1UazBNV0Uy:
           table: answers_de_online_shop_epp_help_orders_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP ORDERS
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - ORDERS
         TUdNd09HTTJOekV0TkRZd1pTMDBZVFl4TFRsaE5HWXROR0l4WlRoak1UY3pNbUUy:
           table: answers_de_online_shop_epp_help_home_entry_staging
-          survey_name: DE - ONLINE SHOP (EPP) - HELP HOME ENTRY
+          survey_name: DE - ONLINE SHOP (EPP) - HELP - HOME ENTRY
+        TkROallUWXhZakl0WkdJMFl5MDBOREF3TFdKaVlXRXROR1ZpWTJZNE1XVTJNVE00:
+          table: answers_ch_e_mail_fr_after_delivery_staging
+          survey_name: CH - E-MAIL - FR - AFTER DELIVERY
+        TW1JME1qQTNNRE10TnpZd05DMDBNekl6TFRnNFlUVXROemt6WWpjM09XTTJNRFZt:
+          table: answers_be_e_mail_fr_after_delivery_staging
+          survey_name: BE - E-MAIL - FR - AFTER DELIVERY
+        TVRObE5URXhZamd0T1RRNFlTMDBPRFZtTFRrM1kyWXRaak16WWpkak5qQTJNamd6:
+          table: answers_es_online_shop_epp_categories_staging
+          survey_name: ES - ONLINE SHOP (EPP) - CATEGORIES
+        T1dFek9EY3haakF0WW1JMVppMDBZMlppTFdJNU1tWXRPVEk0WVdVNU9UbGlaR1Zo:
+          table: answers_de_e_mail_after_delivery_staging
+          survey_name: DE - E-MAIL - AFTER DELIVERY
+        TlRNMU5tSXhPVGd0WVRCbVpTMDBPRFJpTFRsbE56VXRPVGN6WTJJMVlUZ3dZMlk0:
+          table: answers_external_upload_dictionary_testing_staging
+          survey_name: External Upload Dictionary testing
+        WlRjd1l6Z3pabVF0Wm1Oa09TMDBaVGN4TFRsak1HSXROekZrWmpjd1lUQTJNemsx:
+          table: answers_copy_of_nl_cs_template_15_09_22_10_20_25_staging
+          survey_name: Copy of NL - CS - Template 15/09/22 10:20:25
+        TXpobU5UbGpZVEF0TW1FME9TMDBaV0l5TFRrNFpqQXRNVFJpTVdZMFpHSTJZVGcx:
+          table: answers_nl_cs_template_staging
+          survey_name: NL - CS - Template
+        WTJNME5HWXlPVGt0TVRZNU55MDBOMlZqTFRnNE5UQXRaamRpT0RSa1lXVmhNek14:
+          table: answers_it_e_mail_after_delivery_staging
+          survey_name: IT - E-MAIL - AFTER DELIVERY
+        TWpBeE1EQTRaVGd0WVRnME15MDBNMkkxTFdGa1l6Z3RNMlJqT0RjM1lXWTJPVEpo:
+          table: answers_zzz_inactive_dk_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE DK - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        TmpJeFlUaGxPVGt0WVRjMU1DMDBOVGt6TFRnMk16Y3RORE15WldFNE56Y3hNRE5p:
+          table: answers_ch_retail_store_checkout_de_staging
+          survey_name: CH - RETAIL STORE - CHECKOUT - DE
+        WTJZNU5qbGlOamN0WVdRM1ppMDBOREV3TFRrMU1UTXRPRGxsWmpSa1pqZGxNR1po:
+          table: answers_nl_retail_store_checkout_staging
+          survey_name: NL - RETAIL STORE - CHECKOUT
+        TUdWaFptRmhNV1V0WmpkbE55MDBZVGhqTFdKbU9EQXRZbVJsT1Rka05EWXpOMk15:
+          table: answers_zzz_inactive_sk_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE SK - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        Tm1WaFpXUTFOVEl0TkdVNU1pMDBZMlU1TFdJellqa3RPVE5rWXpJME5qUmxZVGho:
+          table: answers_hr_online_shop_shopware_thank_you_page_staging
+          survey_name: HR - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        WTJZd01ERTJPV010TmpOaFlpMDBNelJsTFRsaVl6RXRObU0wWmpVME9EVTNOamMy:
+          table: answers_zzz_inactive_hu_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE HU - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        TldJNE9HWXhZamd0WW1Ka1pTMDBaalU1TFRnek5UVXROV0V5WkdJMk5ERmxOelkw:
+          table: answers_pt_online_shop_shopware_thank_you_page_staging
+          survey_name: PT - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        TkRJMk5XSmpORFl0TnpVM1pTMDBaR1JoTFRoaVl6RXRaVEV4TXpjMU0ySXdPVGN5:
+          table: answers_si_online_shop_shopware_thank_you_page_staging
+          survey_name: SI - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        WmpobE1HTmpOR0V0WVdFek1pMDBOR0ZtTFdJd056VXRaRGRpTWpkbVpXUXpOVFU0:
+          table: answers_be_retail_store_checkout_nl_staging
+          survey_name: BE - RETAIL STORE - CHECKOUT - NL
+        TW1WbFpqYzFORE10TnpJNVl5MDBaRGhtTFRoa05qY3RNakJpTVdJNFl6ZzBOMkpr:
+          table: answers_it_retail_store_checkout_staging
+          survey_name: IT - RETAIL STORE - CHECKOUT
+        Tm1SaVlUUmxNMll0WWpSaU1pMDBORGRtTFRoalpUWXRNRGRsTURRMVlXRXdNelEx:
+          table: answers_at_retail_store_checkout_staging
+          survey_name: AT - RETAIL STORE - CHECKOUT
+        WW1SbFlqZG1OR0l0WWpGa09TMDBOV0V3TFdJNU9XWXROMk00TVRRM01ETm1aalJr:
+          table: answers_pl_retail_store_checkout_staging
+          survey_name: PL - RETAIL STORE - CHECKOUT
+        WldFNVpUTTNNbVl0TkRFd01pMDBNVEF3TFdGaU5EZ3RNakE1TkRrek9Ua3lOVFZs:
+          table: answers_at_e_mail_after_delivery_staging
+          survey_name: AT - E-MAIL - AFTER DELIVERY
+        TUdRM1pHRmhORFF0WVdZMk9TMDBaVFkyTFRneE1XVXRNalU1TUdVNU1HWmxNREky:
+          table: answers_ch_e_mail_de_after_delivery_staging
+          survey_name: CH - E-MAIL - DE - AFTER DELIVERY
+        WlROaU1qYzBPVE10TkdNMk5pMDBNV05pTFdFeU9EWXROV0l5WXpnMlpqQTBZemRp:
+          table: answers_pl_e_mail_after_delivery_staging
+          survey_name: PL - E-MAIL - AFTER DELIVERY
+        TldFM05EQTJNamd0WldWbVppMDBObVZrTFdFeU1UTXRNakV6T0RrMU1qZGhNV0Zr:
+          table: answers_nl_e_mail_after_delivery_staging
+          survey_name: NL - E-MAIL - AFTER DELIVERY
+        TlRZMFpUUXhOekl0TkRZeVpTMDBOMk0yTFdFeFptRXRZelF6T1dVek5XUXdNREpt:
+          table: answers_be_e_mail_nl_after_delivery_staging
+          survey_name: BE - E-MAIL - NL - AFTER DELIVERY
+        TnpRNFptWmhOemd0TVRFMk1DMDBNekExTFRsaVkyTXROVGhrTVRBNE1qZ3lZekJq:
+          table: answers_de_retail_store_checkout_staging
+          survey_name: DE - RETAIL STORE - CHECKOUT
+        TW1KbFpUY3pNRFl0WlRRM055MDBaV05pTFRrMU9XWXRNV1l4TmpkaE9USTNOVEE1:
+          table: answers_it_online_shop_epp_thank_you_page_staging
+          survey_name: IT - ONLINE SHOP (EPP) - THANK YOU PAGE
+        Tm1JM01UWTNaREV0T1RrNU55MDBZV1JqTFRrNVptUXRNV0poT0RNMU5XVmlZelEz:
+          table: answers_it_online_shop_epp_categories_staging
+          survey_name: IT - ONLINE SHOP (EPP) - CATEGORIES
+        T0RJMlltUXlNakl0TjJGbU1DMDBNMlF5TFdJM1ptRXRNMlU1WWpJNFpqRXpPV0U1:
+          table: answers_be_online_shop_epp_fr_thank_you_page_staging
+          survey_name: BE - ONLINE SHOP (EPP) - FR - THANK YOU PAGE
+        T1RVMU56SmxOamN0TUdSbU1pMDBPV1ZtTFdGaE5qVXRZVEJtTVRSbE5HWXdOMlJr:
+          table: answers_be_online_shop_epp_fr_categories_staging
+          survey_name: BE - ONLINE SHOP (EPP) - FR - CATEGORIES
+        T0RZNU9XSmtORFl0WTJJNE1DMDBORFF3TFdGaVpXRXRNV0l3WlRka00yTXpOVGxt:
+          table: answers_be_online_shop_epp_nl_categories_staging
+          survey_name: BE - ONLINE SHOP (EPP)- NL - CATEGORIES
+        TkRCbE9UZGtNMkl0TnpsaU5DMDBPRFl6TFdGaVpUWXRNalZsWW1Ka01qQTFNbVF5:
+          table: answers_be_online_shop_epp_nl_thank_you_page_staging
+          survey_name: BE - ONLINE SHOP (EPP) - NL - THANK YOU PAGE
+        TnpaaU1ESTVOMlF0WkRVMFppMDBPRGhoTFRnME56Y3RPREExWm1WaU1XUmxNR1pq:
+          table: answers_nl_online_shop_epp_thank_you_page_staging
+          survey_name: NL - ONLINE SHOP (EPP) - THANK YOU PAGE
+        TkdRME1UUm1Zall0WVRnM1pTMDBPVGd6TFdJMlltSXROMkV3WVRSaU1UVmtOamMy:
+          table: answers_nl_online_shop_epp_categories_staging
+          survey_name: NL - ONLINE SHOP (EPP) - CATEGORIES
+        M01LMDBzMVdjalJCREJ1SGJPN1JTT0VBOFh3STlVV0lWbXdqdlhXUUhqMA:
+          table: answers_ro_online_shop_shopware_thank_you_page_staging
+          survey_name: RO - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        NGM3T2gvRU8rcHo0eTJTUWlZN1laRjQ4bzl5WkVxbnBKdElaSWN1dWtodw:
+          table: answers_zzz_inactive_cz_online_shop_shopware_thank_you_page_staging
+          survey_name: ZZZ INACTIVE CZ - ONLINE SHOP (SHOPWARE) - THANK YOU PAGE
+        UlN6akkwSmtPWElDditZdGJvUnFaZldNbEdENXZBZW1EYWJjMC9ZUnVjST0=:
+          table: answers_zzz_inactive_es_online_shop_php_thank_you_page_staging
+          survey_name: ZZZ INACTIVE ES - ONLINE SHOP (PHP) - THANK YOU PAGE
+        S0pkTDNFQWthdTV0RGs4REI2REpWS1o1MHBDZHBxZyt2U2JRZUgwY29ycz0=:
+          table: answers_zzz_inactive_de_online_shop_epp_categories_staging
+          survey_name: ZZZ INACTIVE DE - ONLINE SHOP (EPP) - CATEGORIES
+        ay9nbVFsRzBnYTVYMmVSRy9rbzRsWER4RCtQOFVGNGhsRFpoS0hOeVZ1dz0=:
+          table: answers_pl_online_shop_epp_categories_staging
+          survey_name: PL - ONLINE SHOP (EPP) - CATEGORIES
+        TFBYSXd4aWhFZXVORkZSajVGRkNHdlpoNE5jK2IyVkhvZTFqUjRQRk5Hcz0=:
+          table: answers_pl_online_shop_epp_thank_you_page_staging
+          survey_name: PL - ONLINE SHOP (EPP) - THANK YOU PAGE
+        bEJRVVozSUYzbkwrNWVteW0zVExOUnJXNldCdk84aHE4aitlZDFnaU5MST0=:
+          table: answers_zzz_inactive_de_online_shop_epp_thank_you_page_staging
+          survey_name: ZZZ INACTIVE DE - ONLINE SHOP (EPP) - THANK YOU PAGE
+        QmFyYlRWUW1qTCtidFJyaGcwRDhVYnY3WGNQVWhnekNHc1FJRGJObENLTT0=:
+          table: answers_at_online_shop_epp_categories_staging
+          survey_name: AT - ONLINE SHOP (EPP) - CATEGORIES
+        VU5XdjFvbWlwSGdWM2hyWEtoQVRLRTVpV3pRdDI2alNsc3VCSGtiNWNUTT0=:
+          table: answers_ch_online_shop_epp_fr_categories_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - CATEGORIES
+        ZFhxNTNkeVR0bnlqbDd2OXB1ZTNtODdsNk1ZU2NKclRoM0JTNnozTFBLRT0=:
+          table: answers_at_online_shop_epp_thank_you_page_staging
+          survey_name: AT - ONLINE SHOP (EPP) - THANK YOU PAGE
+        Nm9qd3U1eG0wM3d5QnJJb1c3OFNXbU8yWEZ3MlVRbFIyYUl1azJNckhHbz0=:
+          table: answers_ch_online_shop_epp_de_categories_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - CATEGORIES
+        VUxqcklMU2hvQWhqS09hOFhRTFA4OU5sb3h5ZTdtaDVYeVpUbTVKZWF2OD0=:
+          table: answers_ch_online_shop_epp_fr_thank_you_page_staging
+          survey_name: CH - ONLINE SHOP (EPP) - FR - THANK YOU PAGE
+        bzEwMEE3L3phTUp0VzRqZDZRVWVFeXgzNFJUZFNnVHlaSHM5Tk1GeVVFND0=:
+          table: answers_ch_online_shop_epp_de_thank_you_page_staging
+          survey_name: CH - ONLINE SHOP (EPP) - DE - THANK YOU PAGE
+        dFMweE83ZTJlaXdiMmRyL1grRXVwaFJoWTVITG16OWJOOERYOWZSMm0wST0=:
+          table: answers_zzz_inactive_de_e_mail_after_delivery_staging
+          survey_name: ZZZ INACTIVE DE - E-MAIL - AFTER DELIVERY
+        YXYyVGJ4eUdndTZTRkhTZkJLdjZFcDFIdC9iWGxWdEswKy8yZzdkcWhPaz0=:
+          table: answers_zzz_inactive_it_shop_old_thank_you_page_staging
+          survey_name: ZZZ INACTIVE IT - SHOP (OLD) - THANK YOU
+        WVRrek56Y3pPVFV0TkRCbVpDMDBaalEyTFdFMU9UQXRNR1F3TlROaU1XTTJOemt4:
+          table: answers_sk_online_shop_epp_categories_staging
+          survey_name: SK - ONLINE SHOP (EPP) - CATEGORIES
+        WmpCa1lUTTFPV1F0TWpsbE1pMDBNR0ZsTFRnNE5XUXROVGN3WXpSaVlXUmxaakJo:
+          table: answers_cz_online_shop_epp_search_result_page_staging
+          survey_name: CZ - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
+        T0dWbE1UUmtPRFl0TVRsbFlpMDBPVFF3TFdJMU1EZ3RPR0UzTnpabU1tUm1aamc1:
+          table: answers_hu_retail_checkout_store_staging
+          survey_name: HU - RETAIL STORE - CHECKOUT
       base_url: "https://api.zenloop.com/v1/surveys/"
       zenloop_database: stg_dev
       full_refresh: false
