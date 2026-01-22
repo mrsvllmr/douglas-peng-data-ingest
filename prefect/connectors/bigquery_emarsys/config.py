@@ -249,6 +249,12 @@ class SnowflakeDestination:
 
     def set_snowflake_credentials(self) -> None:
         """Create a dictionary of Snowflake credentials."""
+        logger = get_run_logger()
+        logger.info(
+            "Loading Snowflake credentials from Prefect block: %s",
+            self.snowflake_destination_block,
+        )
+
         self.snowflake_connector = SnowflakeConnector.load(
             self.snowflake_destination_block,
         )
@@ -259,14 +265,23 @@ class SnowflakeDestination:
         os.environ[f"{prefix}_USERNAME"] = self.snowflake_connector.credentials.user
         os.environ[f"{prefix}_ROLE"] = self.snowflake_connector.credentials.role
         os.environ[f"{prefix}_WAREHOUSE"] = self.snowflake_connector.warehouse
-        os.environ[f"{prefix}_PRIVATE_KEY_PASSPHRASE"] = (
-            self.snowflake_connector.credentials.private_key_passphrase.get_secret_value()
-        )
-        os.environ[f"{prefix}_PRIVATE_KEY"] = (
-            self.snowflake_connector.credentials.private_key.get_secret_value().decode(
-                "utf-8",
+
+        auth = self.snowflake_connector.credentials.authenticator
+        logger.info("Using Snowflake authenticator: %s", auth)
+
+        if auth == "externalbrowser":
+            os.environ[f"{prefix}_AUTHENTICATOR"] = auth
+        elif auth == "snowflake":
+            os.environ[f"{prefix}_PRIVATE_KEY_PASSPHRASE"] = (
+                self.snowflake_connector.credentials.private_key_passphrase.get_secret_value()
             )
-        )
+            os.environ[f"{prefix}_PRIVATE_KEY"] = (
+                self.snowflake_connector.credentials.private_key.get_secret_value().decode(
+                    "utf-8",
+                )
+            )
+        else:
+            logger.error("Unsupported Snowflake authenticator: %s", auth)
 
 
 class BigqueryEmarsysConfig(BaseModel):
