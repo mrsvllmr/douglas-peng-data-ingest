@@ -64,6 +64,7 @@ adobe_analytics_dlt = [
     "pyarrow==21.0.0",
     "pandas==2.2.0",
     "gcsfs>=2025.5.1",
+    "snowflake-connector-python[secure-local-storage]==4.2.0",
 ]
 bigquery_emarsys = [
     "prefect==3.3.7",
