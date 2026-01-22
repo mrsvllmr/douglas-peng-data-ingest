@@ -161,13 +161,11 @@ def adobe_analytics_data_files(
         logger.info("Copying files to local directory before processing…")
         data_files = data_files.add_map(copy_files_to_local_dir)
 
-    renamed_resource = data_files.with_name(
-        f"{config.friendly_tenant_id}_raw_data",
-    )
+    resource_name = f"{config.friendly_tenant_id}_raw_data"
 
     try:
         resource_state = dlt.current.source_state()["resources"][
-            f"filesystem_{renamed_resource.name}"
+            f"filesystem_{resource_name}"
         ]
     except KeyError:
         resource_state = {}
@@ -187,11 +185,11 @@ def adobe_analytics_data_files(
 
     logger.info(
         "Started loading data from resource: %s [%s].",
-        f"{config.friendly_tenant_id}_raw_data",
+        resource_name,
         msg,
     )
 
-    return renamed_resource | read_data_files(columns)
+    return (data_files | read_data_files(columns)).with_name(resource_name)
 
 
 @task(name="Extract Adobe Analytics Device Class Files from GCS")
