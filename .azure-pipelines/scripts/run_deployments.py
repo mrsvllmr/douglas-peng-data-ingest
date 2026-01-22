@@ -5,12 +5,11 @@ import asyncio
 import sys
 from typing import Any
 
+from prefect import get_client
 from prefect.client.schemas import FlowRun
 from prefect.client.schemas.filters import DeploymentFilter, DeploymentFilterName
 from prefect.flow_runs import wait_for_flow_run
 from prefect.logging import get_logger
-
-from prefect import get_client
 
 logger = get_logger("list_deployments")
 
@@ -79,7 +78,7 @@ async def create_and_wait_for_flow_run(
         for flow_run in flow_runs:
             flow_run_id = str(flow_run.id)
             base_url = str(client.api_url).replace("/api", "")
-            flow_run_url = f"{base_url}/flow-runs/flow-run/{flow_run_id}"
+            flow_run_url = f"{base_url}flow-runs/flow-run/{flow_run_id}"
             logger.info(
                 "Created flow run %s for deployment %s",
                 flow_run_id,
