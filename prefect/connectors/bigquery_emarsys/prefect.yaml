@@ -83,7 +83,7 @@ definitions:
 
   parameters:
     bigquery_table_defaults_qa: &bigquery_table_defaults_qa
-      initial_value: "2025-08-01T00:00:00Z"
+      initial_value: "2026-01-20T00:00:00Z"
       write_disposition: append
       cursor_field: loaded_at
     bigquery_table_defaults_prod: &bigquery_table_defaults_prod
