@@ -110,7 +110,7 @@ def type_adapter_callback(sql_type):  # noqa: ANN001, ANN201
 
 @task(name="Create dlt source object for BigQuery Emarsys")
 @dlt.source
-def bigquery_emarsys_source(  # noqa: PLR0912
+def bigquery_emarsys_source(  # noqa: C901, PLR0912, PLR0915
     config: BigqueryEmarsysConfig,
 ) -> Generator[DltResource]:
     """Create a data load tool (`dlt`) source for Emarsys data in Google BigQuery.
@@ -177,7 +177,14 @@ def bigquery_emarsys_source(  # noqa: PLR0912
             .with_name(table.table_name)
         )
 
-        if not table_resource.state.get("incremental"):
+        try:
+            resource_state = dlt.current.source_state(
+                source_state_key=config.pipeline_name,
+            )["resources"][table_resource.name]
+        except KeyError:
+            resource_state = {}
+
+        if not resource_state.get("incremental"):
             logger.info(
                 "Resource %s is being processed in initial mode (State is empty [%s]).",
                 table.table_name,
@@ -191,8 +198,9 @@ def bigquery_emarsys_source(  # noqa: PLR0912
             )
         else:
             logger.info(
-                "Resource %s is being processed in incremental mode.",
+                "Resource %s is being processed in incremental mode starting from %s.",
                 table.table_name,
+                resource_state["incremental"]["modification_date"]["last_value"],
             )
 
         if table.cursor_field:
@@ -424,6 +432,12 @@ def copy_bigquery_emarsys_to_snowflake(
         dev_mode=config.dev_mode,
         progress="log",
     )
+
+    logger.info(
+        "Syncing state for pipeline %s with destination Snowflake.",
+        pipeline.pipeline_name,
+    )
+    pipeline.sync_destination()
 
     source = bigquery_emarsys_source(config)
     failed_resources = []
