@@ -149,20 +149,6 @@ def adobe_analytics_data_files(
             ),
         )
 
-    if not data_files.state.get("incremental") or config.refresh_mode:
-        msg = f"Initial Run/Refresh Mode active ({config.refresh_mode})"
-    else:
-        msg = (
-            "Incremental update starting from "
-            f"{data_files.state['incremental']['modification_date']['last_value']}"
-        )
-
-    logger.info(
-        "Started loading data from resource: %s [%s].",
-        f"{config.friendly_tenant_id}_raw_data",
-        msg,
-    )
-
     if config.env != "PROD":
         logger.warning(
             "Environment is set to '%s': Only %d files will be processed.",
@@ -175,9 +161,37 @@ def adobe_analytics_data_files(
         logger.info("Copying files to local directory before processing…")
         data_files = data_files.add_map(copy_files_to_local_dir)
 
-    return (data_files | read_data_files(columns)).with_name(
+    renamed_resource = data_files.with_name(
         f"{config.friendly_tenant_id}_raw_data",
     )
+
+    try:
+        resource_state = dlt.current.source_state()["resources"][
+            f"filesystem_{renamed_resource.name}"
+        ]
+    except KeyError:
+        resource_state = {}
+
+    if not resource_state.get("incremental"):
+        msg = (
+            "State is empty. Full load will be performed since "
+            f"{config.gcs_config.initial_value if not None else 'ever'}."
+        )
+    elif config.refresh_mode:
+        msg = f"Refresh Mode active ({config.refresh_mode})."
+    else:
+        msg = (
+            "Incremental update starting from "
+            f"{resource_state['incremental']['modification_date']['last_value']}"
+        )
+
+    logger.info(
+        "Started loading data from resource: %s [%s].",
+        f"{config.friendly_tenant_id}_raw_data",
+        msg,
+    )
+
+    return renamed_resource | read_data_files(columns)
 
 
 @task(name="Extract Adobe Analytics Device Class Files from GCS")
@@ -345,6 +359,12 @@ def copy_adobe_analytics_datafeeds_to_snowflake(
         dev_mode=config.dev_mode,
         progress="log",
     )
+
+    logger.info(
+        "Syncing state for pipeline %s with destination Snowflake.",
+        pipeline.pipeline_name,
+    )
+    pipeline.sync_destination()
 
     if config.process_device_class:
         device_class_resources = adobe_analytics_device_class(config)
