@@ -200,10 +200,71 @@ docstring-code-line-length = "dynamic"
 ############################
 
 [tool.commitizen]
-name = "cz_conventional_commits"
+name = "cz_customize"
 tag_format = "$version"
 version_scheme = "pep440"
 version_provider = "uv"
 update_changelog_on_bump = false
 bump_message = "🔢 Bump: $current_version → $new_version [skip ci]"
 annotated_tag = true
+breaking_change_exclamation_in_title = true
+changelog_merge_prerelease = true
+template = ".azure-pipelines/config/CHANGELOG.md.j2"
+
+[tool.commitizen.customize]
+commit_parser = "^(?P<change_type>feat|fix|refactor|perf|docs|style|test|chore|ci|build|revert|BREAKING CHANGE)(?:\\((?P<scope>[^()\\r\\n]*)\\)|\\()?(?P<breaking>!)?:\\s(?P<message>.*)?"
+
+# Use conventional commits schema pattern for validation
+schema_pattern = "(build|bump|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\(\\S+\\))?!?: ([^\\n\\r]+)"
+
+# Custom patterns to include all commit types in changelog
+changelog_pattern = "^(feat|fix|refactor|perf|docs|style|test|chore|ci|build|revert|BREAKING\\ CHANGE)(\\(.+\\))?!?:"
+
+# Bump pattern and map (conventional commits behavior)
+bump_pattern = "^((BREAKING\\ CHANGE|\\w+)(\\(.+\\))?!?):"
+
+# Order of change types in changelog
+change_type_order = [
+    "💥 BREAKING CHANGE",
+    "✨ Features",
+    "🐛 Bugfixes",
+    "🔧 Refactor",
+    "⚡️ Performance",
+    "📚 Documentation",
+    "💅 Style",
+    "🧪 Tests",
+    "🏗️ Build",
+    "⚙️ CI",
+    "🧩 Chore",
+    "⏪ Revert",
+]
+
+# Include all conventional commit types in changelog
+[tool.commitizen.customize.change_type_map]
+feat = "✨ Features"
+fix = "🐛 Bugfixes"
+refactor = "🔧 Refactor"
+perf = "⚡️ Performance"
+docs = "📚 Documentation"
+style = "💅 Style"
+test = "🧪 Tests"
+chore = "🧩 Chore"
+ci = "⚙️ CI/CD"
+build = "🏗️ Build"
+revert = "⏪ Revert"
+
+# Bump mapping for commit types
+[tool.commitizen.customize.bump_map]
+"^.+!$" = "MAJOR"
+"^BREAKING CHANGE" = "MAJOR"
+"^feat" = "MINOR"
+"^fix" = "PATCH"
+"^refactor" = "MAJOR"
+"^perf" = "PATCH"
+"^docs" = "PATCH"
+"^style" = "PATCH"
+"^test" = "PATCH"
+"^chore" = "PATCH"
+"^ci" = "PATCH"
+"^build" = "PATCH"
+"^revert" = "PATCH"
