@@ -30,256 +30,256 @@ variables:
 
 resources:
   containers:
-  - container: dif-devops-runner
-    image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-    endpoint: "gcp-artifact-registry-service-connection"
+    - container: dif-devops-runner
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+      endpoint: "gcp-artifact-registry-service-connection"
 
 parameters:
   - name: annotatedTagMessage
     type: string
 
 stages:
-- stage: pre_deployment_tasks
-  displayName: ☑️ Pre-Deployment tasks
-  jobs:
-    - job: tag_release
-      container: dif-devops-runner
-      displayName: 🏷️ Tag and push release
-      steps:
-        - checkout: self
-          persistCredentials: true
-          fetchDepth: 0
-          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+  - stage: pre_deployment_tasks
+    displayName: ☑️ Pre-Deployment tasks
+    jobs:
+      - job: tag_release
+        container: dif-devops-runner
+        displayName: 🏷️ Tag and push release
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-        - script: |
-            git config --global user.email "commitizen@example.com"
-            git config --global user.name "Commitizen"
-          displayName: 👤 Set Git user for tagging
+          - script: |
+              git config --global user.email "commitizen@example.com"
+              git config --global user.name "Commitizen"
+            displayName: 👤 Set Git user for tagging
 
-        - script: |
-            cz bump --yes --changelog --annotated-tag-message "${{ parameters.annotatedTagMessage }}"
-            VERSION=$(cz version -p)
-            echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
-            echo "Bumped version: $VERSION"
-          name: set_version
-          displayName: 🔢 Bump version with Commitizen
+          - script: |
+              cz bump --yes --changelog --annotated-tag-message "${{ parameters.annotatedTagMessage }}"
+              VERSION=$(cz version -p)
+              echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
+              echo "Bumped version: $VERSION"
+            name: set_version
+            displayName: 🔢 Bump version with Commitizen
 
-        - script: |
-            git push origin HEAD:main
-            git push origin --tags
-          displayName: 🏷️ Tag and push release
+          - script: |
+              git push origin HEAD:main
+              git push origin --tags
+            displayName: 🏷️ Tag and push release
 
-        - script: |
-            echo "##vso[build.updatebuildnumber]$(cz version -p)"
-            echo "##vso[build.addbuildtag]$(cz version -p)"
-          displayName: 🔖 Update build number and add build tag
+          - script: |
+              echo "##vso[build.updatebuildnumber]$(cz version -p)"
+              echo "##vso[build.addbuildtag]$(cz version -p)"
+            displayName: 🔖 Update build number and add build tag
 
-    - job: list_connectors
-      container: dif-devops-runner
-      dependsOn: tag_release
-      variables:
-        czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
-      displayName: 📋 List all connectors with prefect.yaml
-      steps:
-        - checkout: self
-          persistCredentials: true
-          fetchDepth: 0
-          fetchTags: true
-          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+      - job: list_connectors
+        container: dif-devops-runner
+        dependsOn: tag_release
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+        displayName: 📋 List all connectors with prefect.yaml
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-        - script: |
-            git checkout tags/$(czVersion)
-          displayName: 🏷️ Switch to Git tag $(czVersion)
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
-        - script: |
-            MATRIX=$(python .azure-pipelines/scripts/list_connector_prefect_files.py)
+          - script: |
+              MATRIX=$(python .azure-pipelines/scripts/list_connector_prefect_files.py)
 
-            # Escape special characters and convert to a single line
-            MATRIX_ESCAPED=$(echo "$MATRIX" | jq -c . | sed 's/"/\"/g')
+              # Escape special characters and convert to a single line
+              MATRIX_ESCAPED=$(echo "$MATRIX" | jq -c . | sed 's/"/\"/g')
 
-            echo "##vso[task.setvariable variable=connectorMatrix;isOutput=true]$MATRIX_ESCAPED"
-          name: set_matrix
-          displayName: 🔠 Generate matrix of all connector prefect.yaml files
+              echo "##vso[task.setvariable variable=connectorMatrix;isOutput=true]$MATRIX_ESCAPED"
+            name: set_matrix
+            displayName: 🔠 Generate matrix of all connector prefect.yaml files
 
-    - job: prefect_blocks
-      container: dif-devops-runner
-      dependsOn: tag_release
-      variables:
-        czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
-      displayName: 🔑 Set credentials for Prefect Blocks
-      steps:
-        - checkout: self
-          fetchTags: true
-          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+      - job: prefect_blocks
+        container: dif-devops-runner
+        dependsOn: tag_release
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+        displayName: 🔑 Set credentials for Prefect Blocks
+        steps:
+          - checkout: self
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-        - script: |
-            git checkout tags/$(czVersion)
-          displayName: 🏷️ Switch to Git tag $(czVersion)
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
-        - script: |
-            prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
-          displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+          - script: |
+              prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+            displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
 
-        - script: |
-            python prefect/blocks.py
-          env:
-            PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
-            PREFECT_ACR_USER: $(prefectacruser)
-            PREFECT_ACR_PASSWORD: $(prefectacrpassword)
-            PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
-            PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
-            PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
-            PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
-            AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
-            AZURE_DEVOPS_PAT: $(azure_devops_pat)
-            GOOGLE_MAPS_API_KEY: $(GOOGLE_MAPS_API_KEY)
-            TAGETIK_API_KEY_DEV: $(TAGETIK_API_KEY_DEV)
-            TAGETIK_API_KEY_PROD: $(TAGETIK_API_KEY_PROD)
-            ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
-            AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN)
-            AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN)
-            SMTP_SENDER_EMAIL_FUNNEL: $(SMTP_SENDER_EMAIL_FUNNEL)
-            SMTP_RECEIVER_EMAIL_FUNNEL: $(SMTP_RECEIVER_EMAIL_FUNNEL)
-            SMTP_SERVER_FUNNEL: $(SMTP_SERVER_FUNNEL)
-            SMTP_PASSWORD_FUNNEL: $(SMTP_PASSWORD_FUNNEL)
-            BIGQUERY_EMARSYS_AT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_AT_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_BE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_BE_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_CH_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CH_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_CZ_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CZ_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_DE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_DE_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_ES_PRIVATE_KEY: $(BIGQUERY_EMARSYS_ES_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_FR_PRIVATE_KEY: $(BIGQUERY_EMARSYS_FR_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_IT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_IT_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_LT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_LT_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_NL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_NL_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_PL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_PL_PRIVATE_KEY)
-            BIGQUERY_EMARSYS_SK_PRIVATE_KEY: $(BIGQUERY_EMARSYS_SK_PRIVATE_KEY)
-            GCS_ADOBE_ANALYTICS_PRIVATE_KEY: $(GCS_ADOBE_ANALYTICS_PRIVATE_KEY)
-            ADTRIBA_S3_KEY_ID: $(ADTRIBA_S3_KEY_ID)
-            ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
-            GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
-            ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
-            CRITEO_API_KEY: $(CRITEO_API_KEY)
-          timeoutInMinutes: 10
-          retryCountOnTaskFailure: 2
-          displayName: 🔑 Set credentials for Prefect Blocks
+          - script: |
+              python prefect/blocks.py
+            env:
+              PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
+              PREFECT_ACR_USER: $(prefectacruser)
+              PREFECT_ACR_PASSWORD: $(prefectacrpassword)
+              PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
+              PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
+              PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
+              PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
+              AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
+              AZURE_DEVOPS_PAT: $(azure_devops_pat)
+              GOOGLE_MAPS_API_KEY: $(GOOGLE_MAPS_API_KEY)
+              TAGETIK_API_KEY_DEV: $(TAGETIK_API_KEY_DEV)
+              TAGETIK_API_KEY_PROD: $(TAGETIK_API_KEY_PROD)
+              ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
+              AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN)
+              AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN)
+              SMTP_SENDER_EMAIL_FUNNEL: $(SMTP_SENDER_EMAIL_FUNNEL)
+              SMTP_RECEIVER_EMAIL_FUNNEL: $(SMTP_RECEIVER_EMAIL_FUNNEL)
+              SMTP_SERVER_FUNNEL: $(SMTP_SERVER_FUNNEL)
+              SMTP_PASSWORD_FUNNEL: $(SMTP_PASSWORD_FUNNEL)
+              BIGQUERY_EMARSYS_AT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_AT_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_BE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_BE_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_CH_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CH_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_CZ_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CZ_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_DE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_DE_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_ES_PRIVATE_KEY: $(BIGQUERY_EMARSYS_ES_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_FR_PRIVATE_KEY: $(BIGQUERY_EMARSYS_FR_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_IT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_IT_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_LT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_LT_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_NL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_NL_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_PL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_PL_PRIVATE_KEY)
+              BIGQUERY_EMARSYS_SK_PRIVATE_KEY: $(BIGQUERY_EMARSYS_SK_PRIVATE_KEY)
+              GCS_ADOBE_ANALYTICS_PRIVATE_KEY: $(GCS_ADOBE_ANALYTICS_PRIVATE_KEY)
+              ADTRIBA_S3_KEY_ID: $(ADTRIBA_S3_KEY_ID)
+              ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
+              GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
+              ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
+              CRITEO_API_KEY: $(CRITEO_API_KEY)
+            timeoutInMinutes: 10
+            retryCountOnTaskFailure: 2
+            displayName: 🔑 Set credentials for Prefect Blocks
 
-- stage: testing_connectors
-  displayName: 🕵️‍♂️ Testing Prefect connectors
-  dependsOn: pre_deployment_tasks
-  jobs:
-  - job: prefect_testing
-    timeoutInMinutes: 720
-    strategy:
-      matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
-      maxParallel: 6
-    container: dif-devops-runner
-    variables:
-      czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
-    condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
-    displayName: 🧪 Testing connector…
-    steps:
-      - checkout: self
-        fetchTags: true
-        displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+  - stage: testing_connectors
+    displayName: 🕵️‍♂️ Testing Prefect connectors
+    dependsOn: pre_deployment_tasks
+    jobs:
+      - job: prefect_testing
+        timeoutInMinutes: 720
+        strategy:
+          matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+          maxParallel: 6
+        container: dif-devops-runner
+        variables:
+          czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
+        condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+        displayName: 🧪 Testing connector…
+        steps:
+          - checkout: self
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-      - script: |
-          git checkout tags/$(czVersion)
-        displayName: 🏷️ Switch to Git tag $(czVersion)
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
-      - script: |
-          prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
-          prefect config set PREFECT_API_DEFAULT_LIMIT=500
-        displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+          - script: |
+              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+              prefect config set PREFECT_API_DEFAULT_LIMIT=500
+            displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
-      - script: |
-            echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
-            prefect --no-prompt deploy -n 'test_*' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-        env:
-          EXECUTION_ENV: "test"
-        timeoutInMinutes: 15
-        retryCountOnTaskFailure: 1
-        displayName: ⏫ Deploy integration test flows to Prefect test environment
+          - script: |
+              echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
+              prefect --no-prompt deploy -n 'test_*' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
+            env:
+              EXECUTION_ENV: "test"
+            timeoutInMinutes: 15
+            retryCountOnTaskFailure: 1
+            displayName: ⏫ Deploy integration test flows to Prefect test environment
 
-      - script: |
-          echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"
-          python .azure-pipelines/scripts/run_deployments.py --deployment "test_$(connector_name)"
-        timeoutInMinutes: 30
-        retryCountOnTaskFailure: 1
-        displayName: 🧪 Run integration test flows in Prefect test environment
+          - script: |
+              echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"
+              python .azure-pipelines/scripts/run_deployments.py --deployment "test_$(connector_name)"
+            timeoutInMinutes: 30
+            retryCountOnTaskFailure: 1
+            displayName: 🧪 Run integration test flows in Prefect test environment
 
-- stage: deployment
-  dependsOn:
-    - pre_deployment_tasks
-    - testing_connectors
-  displayName: 🚀 Release to Production environment
-  jobs:
-    - job: wait_for_deployment_approval
-      pool: server
-      timeoutInMinutes: 1440
-      displayName: ⌛ Wait for approval for Production deployment
-      steps:
-        - task: ManualValidation@1
-          inputs:
-            notifyUsers: |
-              [DataHub]\Production-Deployment-Approvers
-            approvers: |
-              [DataHub]\Production-Deployment-Approvers
-            instructions: Please review Production deployment – Release $(Build.BuildNumber)
-            onTimeout: 'reject'
-          timeoutInMinutes: 1440
-          displayName: 📧 Notify approvers of release candidate
+  - stage: deployment
+    dependsOn:
+      - pre_deployment_tasks
+      - testing_connectors
+    displayName: 🚀 Release to Production environment
+    jobs:
+      - job: wait_for_deployment_approval
+        pool: server
+        timeoutInMinutes: 1440
+        displayName: ⌛ Wait for approval for Production deployment
+        steps:
+          - task: ManualValidation@1
+            inputs:
+              notifyUsers: |
+                [DataHub]\Production-Deployment-Approvers
+              approvers: |
+                [DataHub]\Production-Deployment-Approvers
+              instructions: Please review Production deployment – Release $(Build.BuildNumber)
+              onTimeout: "reject"
+            timeoutInMinutes: 1440
+            displayName: 📧 Notify approvers of release candidate
 
-    - job: prefect_deploy
-      container: dif-devops-runner
-      strategy:
-        matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
-        maxParallel: 6
-      variables:
-        czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
-      condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
-      dependsOn: wait_for_deployment_approval
-      displayName: 🚀 Deploying Flows to Prefect PROD environment
-      steps:
-        - checkout: self
-          fetchTags: true
-          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+      - job: prefect_deploy
+        container: dif-devops-runner
+        strategy:
+          matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+          maxParallel: 6
+        variables:
+          czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
+        condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
+        dependsOn: wait_for_deployment_approval
+        displayName: 🚀 Deploying Flows to Prefect PROD environment
+        steps:
+          - checkout: self
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-        - script: |
-            git checkout tags/$(czVersion)
-          displayName: 🏷️ Switch to Git tag $(czVersion)
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
-        - script: |
-            prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
-          displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+          - script: |
+              prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+            displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
 
-        - script: |
-            echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
-            prefect --no-prompt deploy -n '*_prod' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-          env:
-            EXECUTION_ENV: "prod"
-          timeoutInMinutes: 30
-          retryCountOnTaskFailure: 2
-          displayName: ⏫ Deploy Flows to Prefect PROD environment
+          - script: |
+              echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
+              prefect --no-prompt deploy -n '*_prod' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
+            env:
+              EXECUTION_ENV: "prod"
+            timeoutInMinutes: 30
+            retryCountOnTaskFailure: 2
+            displayName: ⏫ Deploy Flows to Prefect PROD environment
 
-    - job: publish_mkdocs
-      container: dif-devops-runner
-      displayName: 📖 Publish MkDocs content to Google Cloud Storage (PROD)
-      steps:
-        - checkout: self
-          displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+      - job: publish_mkdocs
+        container: dif-devops-runner
+        displayName: 📖 Publish MkDocs content to Google Cloud Storage (PROD)
+        steps:
+          - checkout: self
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-        - bash: |
-            mkdocs build --strict --site-dir "$(Build.SourcesDirectory)/site"
-          displayName: 📘 Build and validate Mkdocs artifacts
+          - bash: |
+              mkdocs build --strict --site-dir "$(Build.SourcesDirectory)/site"
+            displayName: 📘 Build and validate Mkdocs artifacts
 
-        - bash: |
-            python .azure-pipelines/scripts/upload_to_gcs.py \
-              --sa-key "$GCP_READER_SA_B64" \
-              --secret-name "gcp-bkt-dgl-p-assets-datahub-artifacts-prd-sa-key" \
-              --bucket "$(GCS_BUCKET)" \
-              --path "$(GCS_PATH)" \
-              --source "$(MKDOCS_PATH)"
-          env:
-            GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
-          displayName: ⏫ Upload to GCS
+          - bash: |
+              python .azure-pipelines/scripts/upload_to_gcs.py \
+                --sa-key "$GCP_READER_SA_B64" \
+                --secret-name "gcp-bkt-dgl-p-assets-datahub-artifacts-prd-sa-key" \
+                --bucket "$(GCS_BUCKET)" \
+                --path "$(GCS_PATH)" \
+                --source "$(MKDOCS_PATH)"
+            env:
+              GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
+            displayName: ⏫ Upload to GCS

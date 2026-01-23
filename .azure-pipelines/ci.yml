@@ -35,9 +35,9 @@ variables:
 
 resources:
   containers:
-  - container: dif-devops-runner
-    image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
-    endpoint: "gcp-artifact-registry-service-connection"
+    - container: dif-devops-runner
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+      endpoint: "gcp-artifact-registry-service-connection"
 
 stages:
   - stage: prepare_deployment
