@@ -36,6 +36,7 @@ azure-pipelines = [
     "commitizen==4.9.1",
     "google-cloud-storage>=2.18.2",
     "google-cloud-secret-manager>=2.23.1",
+    "mkdocs-include-dir-to-nav==1.2.0",
 ]
 
 ###############################

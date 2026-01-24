@@ -2057,6 +2057,18 @@ wheels = [
 ]
 
 [[package]]
+name = "mkdocs-include-dir-to-nav"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "mkdocs" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f9/d9/899622cb7cd99d0d53e696b63294c2a8e73196d17c7941fd9cfefbe575f2/mkdocs_include_dir_to_nav-1.2.0.tar.gz", hash = "sha256:2d7b0bb581471fce6f215b6381f1f4d90a3a069829281b7f5d01a5b7abee15d0", size = 5279, upload-time = "2022-03-01T08:50:48.713Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/78/4f/4e48a2757eb3d271084823cbafc2993ce0dede4f4b05f03fe8f77f14c763/mkdocs_include_dir_to_nav-1.2.0-py3-none-any.whl", hash = "sha256:b09de17ad754aa93aec7ba64acf8fdd53f7a2ceb92e8cffe21646b0e97f4ddf0", size = 5993, upload-time = "2022-03-01T08:50:46.155Z" },
+]
+
+[[package]]
 name = "mkdocs-material"
 version = "9.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2396,7 +2408,7 @@ wheels = [
 
 [[package]]
 name = "peng-data-ingest-framework"
-version = "1.1.0b1"
+version = "1.1.0b4"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -2439,6 +2451,7 @@ azure-pipelines = [
     { name = "google-cloud-secret-manager" },
     { name = "google-cloud-storage" },
     { name = "mkdocs-git-revision-date-localized-plugin" },
+    { name = "mkdocs-include-dir-to-nav" },
     { name = "mkdocs-material" },
     { name = "prefect" },
     { name = "prefect-docker" },
@@ -2466,6 +2479,7 @@ criteo = [
 dev = [
     { name = "commitizen" },
     { name = "mkdocs-git-revision-date-localized-plugin" },
+    { name = "mkdocs-include-dir-to-nav" },
     { name = "mkdocs-material" },
     { name = "prefect" },
     { name = "prefect-docker" },
@@ -2550,6 +2564,7 @@ azure-pipelines = [
     { name = "google-cloud-secret-manager", specifier = ">=2.23.1" },
     { name = "google-cloud-storage", specifier = ">=2.18.2" },
     { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.4.7" },
+    { name = "mkdocs-include-dir-to-nav", specifier = "==1.2.0" },
     { name = "mkdocs-material", specifier = "==9.5.0" },
     { name = "prefect", specifier = "==3.3.7" },
     { name = "prefect-docker", specifier = "==0.6.2" },
@@ -2577,6 +2592,7 @@ criteo = [
 dev = [
     { name = "commitizen", specifier = "==4.9.1" },
     { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.4.7" },
+    { name = "mkdocs-include-dir-to-nav", specifier = "==1.2.0" },
     { name = "mkdocs-material", specifier = "==9.5.0" },
     { name = "prefect", specifier = "==3.3.7" },
     { name = "prefect-docker", specifier = "==0.6.2" },
