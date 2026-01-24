@@ -19,6 +19,7 @@ dev = [
     "prefect-sqlalchemy==0.5.2",
     "prefect-gcp[bigquery]==0.6.6",
     "commitizen==4.9.1",
+    "mkdocs-include-dir-to-nav==1.2.0",
 ]
 azure-pipelines = [
     "ruff==0.11.5",

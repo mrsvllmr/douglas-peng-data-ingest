@@ -33,6 +33,7 @@ nav:
       - Adobe Analytics: integrations/adobe_analytics.md
   - Other Concepts:
       - Standard Integration Pattern: other/sip.md
+  - Release Notes: releases
   # ! TODO - RBAC Docs - Add link when new instance is available
 
 theme:
@@ -124,6 +125,9 @@ theme:
 # Plugins
 plugins:
   - search
+  - include_dir_to_nav:
+      file_name_as_title: false
+      reverse_sort_file: true
   - tags:
       tags_file: tags.md
   - git-revision-date-localized:
