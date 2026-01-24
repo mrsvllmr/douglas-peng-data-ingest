@@ -1,6 +1,6 @@
 {% for entry in tree %}
 
-# {% if release_name %}{{ release_name }}{% endif %} - {{ entry.version }}{% if entry.date %} ({{ entry.date }}){% endif %}
+# **{{ entry.version }}** – {% if release_name %}{{ release_name }}{% endif %} {% if entry.date %}<small>({{ entry.date }})</small>{% endif %}
 
 {% for change_key, changes in entry.changes.items() %}
 
@@ -10,9 +10,9 @@
 
 {% for change in changes %}
 {% if change.scope %}
-- **{{ change.scope }}**: {{ change.message }}
+- **{{ change.scope }}**: {{ change.message }} <sup>[{{ change.sha1[:7] }}](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework/commit/{{ change.sha1 }}?refName=refs%2Fheads%2Fmain)</sup>
 {% elif change.message %}
-- {{ change.message }}
+- {{ change.message }} <sup>[{{ change.sha1[:7] }}](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework/commit/{{ change.sha1 }}?refName=refs%2Fheads%2Fmain)</sup>
 {% endif %}
 {% endfor %}
 {% endfor %}
