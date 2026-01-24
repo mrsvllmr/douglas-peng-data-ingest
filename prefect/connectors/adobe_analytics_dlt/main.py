@@ -113,12 +113,14 @@ def adobe_analytics_lookup_files(
 def adobe_analytics_data_files(
     config: AdobeAnalyticsConfig,
     columns: list[TColumnSchema],
+    cursor_field: str = "modification_date",
 ) -> DltResource:
     """Extract Adobe Analytics files from GCS bucket and prepare for loading.
 
     Args:
         config (AdobeAnalyticsConfig): Adobe Analytics configuration object
         columns (list[TColumnSchema]): Column schemas for the data files
+        cursor_field (str): Field to use for incremental loading
 
     Returns:
         DltResource: Configured dlt resource for loading
@@ -139,11 +141,11 @@ def adobe_analytics_data_files(
     )
 
     if config.gcs_config.incremental:
-        logger.info("Configuring incremental loading based on file modification date.")
+        logger.info("Configuring incremental loading based on file %s.", cursor_field)
 
         data_files.apply_hints(
             incremental=dlt.sources.incremental(
-                cursor_path="modification_date",
+                cursor_path=cursor_field,
                 initial_value=config.gcs_config.initial_value,
                 end_value=config.gcs_config.end_value,
             ),
@@ -180,7 +182,7 @@ def adobe_analytics_data_files(
     else:
         msg = (
             "Incremental update starting from "
-            f"{resource_state['incremental']['modification_date']['last_value']}"
+            f"{resource_state['incremental'][cursor_field]['last_value']}"
         )
 
     logger.info(
