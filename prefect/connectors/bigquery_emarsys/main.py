@@ -200,7 +200,7 @@ def bigquery_emarsys_source(  # noqa: C901, PLR0912, PLR0915
             logger.info(
                 "Resource %s is being processed in incremental mode starting from %s.",
                 table.table_name,
-                resource_state["incremental"]["modification_date"]["last_value"],
+                resource_state["incremental"][table.cursor_field]["last_value"],
             )
 
         if table.cursor_field:
