@@ -223,7 +223,7 @@ deployments:
   #########################################
   - name: criteo_pipeline_qa
     <<: *standard_config
-    work_pool: *production_work_pool
+    work_pool: *qa_work_pool
     description: Pipeline to sync data between Criteo API and Snowflake
     entrypoint: prefect/connectors/criteo/main.py:load_data_to_snowflake
     parameters:
@@ -356,7 +356,7 @@ deployments:
   #########################################
   - name: test_criteo_to_snowflake
     <<: *standard_config
-    work_pool: *production_work_pool
+    work_pool: *integration_test_work_pool
     description: Pipeline to sync data between Criteo API and Snowflake
     entrypoint: prefect/connectors/criteo/main.py:load_data_to_snowflake
     parameters:
