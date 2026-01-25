@@ -95,6 +95,7 @@ definitions:
 
     production_work_pool: &production_work_pool
       <<: *base_pool
+      name: docker
       work_queue_name: emarsys-prod
 
     qa_work_pool: &qa_work_pool
