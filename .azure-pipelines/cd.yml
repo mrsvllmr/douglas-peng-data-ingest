@@ -186,7 +186,6 @@ stages:
         timeoutInMinutes: 720
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
-          maxParallel: 6
         container: dif-devops-runner
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
@@ -248,7 +247,6 @@ stages:
         container: dif-devops-runner
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
-          maxParallel: 6
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
         condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))

@@ -344,7 +344,6 @@ stages:
         timeoutInMinutes: 720
         strategy:
           matrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
-          maxParallel: 6
         container:
           image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
           endpoint: "gcp-artifact-registry-service-connection"
