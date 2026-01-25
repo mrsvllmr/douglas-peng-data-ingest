@@ -72,7 +72,7 @@ stages:
             displayName: 🔢 Bump version with Commitizen
 
           - script: |
-              FILE_NAME="docs/releases/$(date -u +%Y-%m-%d).md"
+              FILE_NAME="docs/releases/$(date -u +%Y-%m-%d)_$(cz version -p).md"
               cz changelog --start-rev="$(latestStableTag)" --extra release_name="${{ parameters.annotatedTagMessage }}" --file-name="$FILE_NAME"
               git add $FILE_NAME
               git commit -m "chore: update changelog [skip ci]"
