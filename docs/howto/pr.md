@@ -133,7 +133,7 @@ Code changes should include:
 - **Configuration documentation** in `prefect.yaml` files using clear comments and headers
 - **Test coverage** (unit tests, integration tests, schema validation tests)
 
-Additionally, depending on the change, adjustments to this [**documentation**](../index.md) in **MkDocs** may be required when new [**Data Sources :octicons-database-24:**](../integrations/data_sources.md) are added or CI/CD workflows are changed.
+Additionally, depending on the change, adjustments to this [**documentation**](../index.md) in **MkDocs** may be required when new **Data Sources :octicons-database-24:** are added or CI/CD workflows are changed.
 
 !!! info "Development Guidelines"
     Detailed development guidelines for documentation standards, testing requirements, and code quality will be defined and published in this documentation.

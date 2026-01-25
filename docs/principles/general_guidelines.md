@@ -8,7 +8,7 @@ This document provides overarching guidelines and best practices that apply to a
 
 This is the most important principle: All connectors **must** be idempotent, meaning that re-running a pipeline with the same parameters should not result in duplicate data or corrupted state. This is achieved through:
 
-- **Incremental loading**: Use cursor fields to track processed data (see [Extraction](extraction.md#-incremental-loading))
+- **Incremental loading**: Use cursor fields to track processed data (see [Extraction](extraction.md#incremental-loading))
 - **Merge write disposition**: Prefer `merge` over `append` for upsert behavior
 - **State management**: Leverage `dlt`'s built-in state persistence
 

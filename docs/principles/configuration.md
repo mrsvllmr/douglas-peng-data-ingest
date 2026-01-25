@@ -8,7 +8,7 @@ Each connector follows a three-layer configuration architecture:
 
 1. **Static Configuration**: Hardcoded defaults and immutable settings in `config.py`
 2. **Environment Configuration**: Environment-specific parameters passed via `prefect.yaml`
-3. **Secret Management**: Sensitive credentials stored in [:simple-prefect: Prefect Blocks]([orchestration.md](https://docs.prefect.io/v3/concepts/blocks))
+3. **Secret Management**: Sensitive credentials stored in [:simple-prefect: Prefect Blocks](https://docs.prefect.io/v3/concepts/blocks)
 
 ## 📝 `config.py` Structure
 

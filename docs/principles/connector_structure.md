@@ -112,10 +112,10 @@ The main entrypoint containing [:simple-prefect: Prefect](orchestration.md) flow
 
 **Before implementing your connector**, review:
 
-- [Understanding `dlt` Core Concepts](#-understanding-dlt-core-concepts) - Learn about sources, resources, and pipelines
+- [Understanding `dlt` Core Concepts](#understanding-dlt-core-concepts) - Learn about sources, resources, and pipelines
 
 !!! important "Prefect Task Granularity: Critical Architecture Decision"
-    When integrating `dlt` with [:simple-prefect: Prefect](orchestration.md), you must choose the right task granularity pattern for your connector. See the detailed [Prefect Task Granularity: Trade-offs](orchestration.md#-prefect-task-granularity-trade-offs) section in the orchestration guide for:
+    When integrating `dlt` with [:simple-prefect: Prefect](orchestration.md), you must choose the right task granularity pattern for your connector. See the detailed [Prefect Task Granularity: Trade-offs](orchestration.md#prefect-task-granularity-trade-offs) section in the orchestration guide for:
 
     - **Option A**: One Prefect task per source (recommended for most connectors)
     - **Option B**: Separate Prefect task per resource (for loosely-coupled resources)
@@ -252,8 +252,8 @@ The main entrypoint containing [:simple-prefect: Prefect](orchestration.md) flow
 - Support `integration_test_mode` for cleanup
 - See [Extraction Principles](extraction.md) for best practices
 - See [Testing Guidelines](testing.md) for integration test requirements
-- See [Understanding `dlt` Core Concepts](#-understanding-dlt-core-concepts) for sources, resources, and pipelines
-- See [Prefect Task Granularity](orchestration.md#-prefect-task-granularity-trade-offs) for architectural patterns
+- See [Understanding `dlt` Core Concepts](#understanding-dlt-core-concepts) for sources, resources, and pipelines
+- See [Prefect Task Granularity](orchestration.md#prefect-task-granularity-trade-offs) for architectural patterns
 
 #### `prefect.yaml`
 

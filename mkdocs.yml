@@ -5,137 +5,135 @@ site_url: !ENV SITE_URL
 use_directory_urls: False
 
 nav:
-  - Home: index.md
-  - Principles:
-      - Introduction: principles/index.md
-      - General Guidelines: principles/general_guidelines.md
-      - Connector Structure: principles/connector_structure.md
-      - Configuration: principles/configuration.md
-      - Extraction: principles/extraction.md
-      - Loading: principles/loading.md
-      - Orchestration: principles/orchestration.md
-      - Testing: principles/testing.md
-      - Monitoring: principles/monitoring.md
-  - Style Guides:
-      - Python: style_guides/python.md
-      - dlt: style_guides/dlt.md
-      - YAML: style_guides/yaml.md
-  - How Tos:
-      - How To Create A Pull Request: howto/pr.md
-      - How To Set Up Dev Environment: howto/setup.md
-  - DevOps:
-      - Git Workflow: devops/git.md
-      - Pull Request Checks: devops/pr_checks.md
-      - Continuous Integration: devops/ci.md
-      - Continuous Delivery: devops/cd.md
-      - Prefect: devops/prefect.md
-  - Integrations:
-      - Adobe Analytics: integrations/adobe_analytics.md
-  - Other Concepts:
-      - Standard Integration Pattern: other/sip.md
-  - Release Notes: releases
-  # ! TODO - RBAC Docs - Add link when new instance is available
+    - Home: index.md
+    - Principles:
+          - Introduction: principles/index.md
+          - General Guidelines: principles/general_guidelines.md
+          - Connector Structure: principles/connector_structure.md
+          - Configuration: principles/configuration.md
+          - Extraction: principles/extraction.md
+          - Loading: principles/loading.md
+          - Orchestration: principles/orchestration.md
+          - Testing: principles/testing.md
+          - Monitoring: principles/monitoring.md
+    - Style Guides:
+          - Python: style_guides/python.md
+          - dlt: style_guides/dlt.md
+          - YAML: style_guides/yaml.md
+    - How Tos:
+          - How To Create A Pull Request: howto/pr.md
+          - How To Set Up Dev Environment: howto/setup.md
+    - DevOps:
+          - Git Workflow: devops/git.md
+          - Pull Request Checks: devops/pr_checks.md
+          - Continuous Integration: devops/ci.md
+          - Continuous Delivery: devops/cd.md
+          - Prefect: devops/prefect.md
+    - Integrations:
+          - Adobe Analytics: integrations/adobe_analytics.md
+    - Other Concepts:
+          - Standard Integration Pattern: other/sip.md
+    - Release Notes: releases
+    # ! TODO - RBAC Docs - Add link when new instance is available
 
 theme:
-  name: material
-  icon:
-    repo: material/microsoft-azure-devops
+    name: material
+    icon:
+        repo: material/microsoft-azure-devops
 
-  # Adding template override config
-  custom_dir: docs/overrides
+    # Adding template override config
+    custom_dir: docs/overrides
 
-  # Colors
-  palette:
-    # Palette toggle for light mode
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: teal
-      accent: green
-      toggle:
-        icon: material/lightbulb
-        name: Switch to dark mode
+    # Colors
+    palette:
+        # Palette toggle for light mode
+        - media: "(prefers-color-scheme: light)"
+          scheme: default
+          primary: teal
+          accent: green
+          toggle:
+              icon: material/lightbulb
+              name: Switch to dark mode
 
-    # Palette toggle for dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: teal
-      accent: light green
-      toggle:
-        icon: material/lightbulb-outline
-        name: Switch to light mode
+        # Palette toggle for dark mode
+        - media: "(prefers-color-scheme: dark)"
+          scheme: slate
+          primary: teal
+          accent: light green
+          toggle:
+              icon: material/lightbulb-outline
+              name: Switch to light mode
 
-  # Logo & Icons
-  logo: assets/douglas_logo.png
-  favicon: assets/douglas_icon.png
+    # Logo & Icons
+    logo: assets/douglas_logo.png
+    favicon: assets/douglas_icon.png
 
-  # Features
-  features:
-    # Instant Loading
-    - navigation.instant
+    # Features
+    features:
+        # Instant Loading
+        - navigation.instant
 
-    # Anchor Tracking
-    - navigation.tracking
+        # Anchor Tracking
+        - navigation.tracking
 
-    # Navigation Tabs
-    - navigation.tabs
-    - navigation.tabs.sticky
+        # Navigation Tabs
+        - navigation.tabs
+        - navigation.tabs.sticky
 
-    # Navigation Sections
-    - navigation.sections
+        # Navigation Sections
+        - navigation.sections
 
-    # Section Index Pages
-    - navigation.indexes
+        # Section Index Pages
+        - navigation.indexes
 
-    # Navigation Path
-    - navigation.path
+        # Navigation Path
+        - navigation.path
 
-    # Anchor Following
-    - toc.follow
+        # Anchor Following
+        - toc.follow
 
-    # Back-to-top button
-    - navigation.top
+        # Back-to-top button
+        - navigation.top
 
-    # Search suggestions
-    - search.suggest
+        # Search suggestions
+        - search.suggest
 
-    # Search highlighting
-    - search.highlight
+        # Search highlighting
+        - search.highlight
 
-    # Search sharing
-    - search.share
+        # Search sharing
+        - search.share
 
-    # Header
-    - header.autohide
+        # Header
+        - header.autohide
 
-    # Code actions
-    - content.action.view
+        # Code actions
+        - content.action.view
 
-    # Navigation footer
-    - navigation.footer
+        # Navigation footer
+        - navigation.footer
 
-    # Dismiss Announce
-    - announce.dismiss
+        # Dismiss Announce
+        - announce.dismiss
 
-    # Content code annotate
-    - content.code.annotate
+        # Content code annotate
+        - content.code.annotate
 
-    # Content code copy
-    - content.code.copy
+        # Content code copy
+        - content.code.copy
 
 # Plugins
 plugins:
-  - search
-  - include_dir_to_nav:
-      file_name_as_title: false
-      reverse_sort_file: true
-  - tags:
-      tags_file: tags.md
-  - git-revision-date-localized:
-      enable_creation_date: true
-      type: date
-      timezone: Europe/Berlin
-      locale: de
-      fallback_to_build_date: false
+    - search
+    - include_dir_to_nav:
+          file_name_as_title: false
+          reverse_sort_file: true
+    - git-revision-date-localized:
+          enable_creation_date: true
+          type: date
+          timezone: Europe/Berlin
+          locale: de
+          fallback_to_build_date: false
 
 # Repository information
 repo_url: https://dev.azure.com/dglecom/DataHub/_git/Dbt
@@ -144,48 +142,48 @@ edit_uri: edit/prod/docs/
 
 # Markdown extensions
 markdown_extensions:
-  - abbr
-  - admonition
-  - attr_list
-  - def_list
-  - footnotes
-  - md_in_html
-  - tables
-  - pymdownx.critic
-  - pymdownx.caret
-  - pymdownx.keys
-  - pymdownx.mark
-  - pymdownx.tilde
-  - pymdownx.details
-  - pymdownx.superfences
-  - pymdownx.inlinehilite
-  - pymdownx.snippets
-  - toc:
-      permalink: true
-      toc_depth: 3
-  - pymdownx.arithmatex:
-      generic: true
-  - pymdownx.betterem
-  - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
-  - pymdownx.highlight:
-      anchor_linenums: true
-      line_spans: __span
-      pygments_lang_class: true
-  - pymdownx.tabbed:
-      alternate_style: true
-  - pymdownx.tasklist:
-      custom_checkbox: true
+    - abbr
+    - admonition
+    - attr_list
+    - def_list
+    - footnotes
+    - md_in_html
+    - tables
+    - pymdownx.critic
+    - pymdownx.caret
+    - pymdownx.keys
+    - pymdownx.mark
+    - pymdownx.tilde
+    - pymdownx.details
+    - pymdownx.superfences
+    - pymdownx.inlinehilite
+    - pymdownx.snippets
+    - toc:
+          permalink: true
+          toc_depth: 3
+    - pymdownx.arithmatex:
+          generic: true
+    - pymdownx.betterem
+    - pymdownx.emoji:
+          emoji_index: !!python/name:material.extensions.emoji.twemoji
+          emoji_generator: !!python/name:material.extensions.emoji.to_svg
+    - pymdownx.highlight:
+          anchor_linenums: true
+          line_spans: __span
+          pygments_lang_class: true
+    - pymdownx.tabbed:
+          alternate_style: true
+    - pymdownx.tasklist:
+          custom_checkbox: true
 
 extra:
-  social:
-    - icon: fontawesome/brands/microsoft
-      link: https://dev.azure.com/dglecom/DataHub/_git/Dbt
-      name: Azure DevOps Repository
-    - icon: simple/prefect
-      link: https://www.prefect.io
-      name: Prefect Documentation
+    social:
+        - icon: fontawesome/brands/microsoft
+          link: https://dev.azure.com/dglecom/DataHub/_git/Dbt
+          name: Azure DevOps Repository
+        - icon: simple/prefect
+          link: https://www.prefect.io
+          name: Prefect Documentation
 
 extra_css:
-  - stylesheets/extra.css
+    - stylesheets/extra.css
