@@ -4,11 +4,11 @@ import argparse
 import asyncio
 import sys
 from typing import Any
+from uuid import UUID
 
 from prefect import get_client
 from prefect.client.schemas import FlowRun
 from prefect.client.schemas.filters import DeploymentFilter, DeploymentFilterName
-from prefect.flow_runs import wait_for_flow_run
 from prefect.logging import get_logger
 
 logger = get_logger("list_deployments")
@@ -53,6 +53,54 @@ async def list_deployments(
         ]
 
 
+async def poll_multiple_flow_runs(
+    flow_run_ids: list[str],
+    timeout: int = 1800,  # noqa: ASYNC109
+    poll_interval: int = 10,
+) -> list[FlowRun]:
+    """Poll multiple flow runs until all reach terminal states.
+
+    Args:
+        flow_run_ids: List of flow run IDs to poll
+        timeout: Maximum time to wait in seconds
+        poll_interval: Time between polls in seconds
+
+    Returns:
+        List of completed flow runs
+
+    Raises:
+        TimeoutError: If timeout is exceeded
+
+    """
+    async with get_client() as client:
+        start_time = asyncio.get_event_loop().time()
+        pending_ids = set(flow_run_ids)
+        completed_runs = {}
+
+        while pending_ids:
+            elapsed = asyncio.get_event_loop().time() - start_time
+            if elapsed >= timeout:
+                msg = f"{len(pending_ids)} flow runs did not complete within {timeout}s"
+                raise TimeoutError(msg)
+
+            for flow_run_id in list(pending_ids):
+                flow_run = await client.read_flow_run(UUID(flow_run_id))
+
+                if flow_run.state and flow_run.state.is_final():
+                    completed_runs[flow_run_id] = flow_run
+                    pending_ids.remove(flow_run_id)
+                    logger.info(
+                        "Flow run %s completed with state: %s",
+                        flow_run_id,
+                        flow_run.state.name,
+                    )
+
+            if pending_ids:
+                await asyncio.sleep(poll_interval)
+
+        return [completed_runs[str(fid)] for fid in flow_run_ids]
+
+
 async def create_and_wait_for_flow_run(
     deployments: list[dict[str, Any]],
     timeout: int = 1800,  # noqa: ASYNC109
@@ -86,11 +134,12 @@ async def create_and_wait_for_flow_run(
             )
             logger.info("Flow run URL: %s", flow_run_url)
 
-        coros = [
-            wait_for_flow_run(flow_run_id=flow_run.id, timeout=timeout)
-            for flow_run in flow_runs
-        ]
-        return await asyncio.gather(*coros)
+    flow_run_ids = [str(flow_run.id) for flow_run in flow_runs]
+    return await poll_multiple_flow_runs(
+        flow_run_ids=flow_run_ids,
+        timeout=timeout,
+        poll_interval=10,
+    )
 
 
 async def rerun_until_terminal_state(
