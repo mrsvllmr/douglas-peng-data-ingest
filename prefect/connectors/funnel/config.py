@@ -1,6 +1,8 @@
 """Config for Snoflake -> Funnel.io connector flow."""
 
 
+from datetime import date
+
 from pydantic import BaseModel
 
 
@@ -9,4 +11,5 @@ class Config(BaseModel):
 
     prefect_snowflake_block: str
     debug_mode: bool
+    start_date: date
     timezone: str = "Europe/Berlin"

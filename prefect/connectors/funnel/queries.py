@@ -21,7 +21,7 @@ FROM calendar_dates)
 
 , seo_costs as (
     select *
-    from {database}.{schema}.seo_costs
+    from STG_PRD.X_EXCEL.seo_costs
     WHERE "entity" IN ('Douglas', 'Nocibe')
 
     -- avoid duplicates in the input table
@@ -52,6 +52,24 @@ SELECT
     TO_CHAR("date_", 'YYYY') AS Year,
     TO_CHAR("date_", 'MM') AS Month
 FROM base
-WHERE "date_" >= TO_DATE('{start_date}', 'YYYY-MM-DD')
+WHERE "date_" >= DATEADD(month, -1, TO_DATE('{start_date}', 'YYYY-MM-DD'))
 ORDER BY "date_" DESC
+"""
+
+
+CRM_CAMPAIGN_QUERY = """
+SELECT
+    country_cd AS country,
+    CAST(campaign_dt AS DATE) AS date,
+    campaign_channel AS channel,
+    campaign_name,
+    SUM(receivers) AS receivers,
+    SUM(openers) AS openers,
+    SUM(clickers) AS clickers,
+    SUM(purchases) AS purchase,
+    SUM(turnover) AS revenue
+FROM dm_crm_prd.rep.campaign_emarsys__matrix
+WHERE CAST(campaign_dt AS DATE) >= DATEADD(
+    month, -1, TO_DATE('{start_date}','YYYY-MM-DD'))
+GROUP BY ALL
 """

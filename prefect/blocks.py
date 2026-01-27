@@ -497,10 +497,16 @@ snowflake_send_cost_to_funnel_prd.save(
 )
 
 smtp_credentials = SmtpCredentialsBlock(
-    smtp_sender_email=os.environ.get("SMTP_SENDER_EMAIL_FUNNEL"),
-    smtp_receiver_email=os.environ.get("SMTP_RECEIVER_EMAIL_FUNNEL"),
-    smtp_password=SecretStr(os.environ.get("SMTP_PASSWORD_FUNNEL")),
-    smtp_server=os.environ.get("SMTP_SERVER_FUNNEL"),
+    smtp_sender_email=os.environ.get("SMTP_SENDER_EMAIL_FUNNEL", ""),
+    smtp_seo_costs_receiver_email=os.environ.get("SMTP_SEO_COSTS_EMAIL_FUNNEL", ""),
+    smtp_password=SecretStr(os.environ.get("SMTP_PASSWORD_FUNNEL", "")),
+    smtp_server=os.environ.get("SMTP_SERVER_FUNNEL", ""),
+    smtp_crm_receivers_mapping={
+        "sms": os.environ.get("SMTP_CRM_CHANNEL_EMAIL_SMS_FUNNEL", ""),
+        "email": os.environ.get("SMTP_CRM_CHANNEL_EMAIL_EMAIL_FUNNEL", ""),
+        "push": os.environ.get("SMTP_CRM_CHANNEL_EMAIL_PUSH_FUNNEL", ""),
+        "inbox": os.environ.get("SMTP_CRM_CHANNEL_EMAIL_INBOX_FUNNEL", ""),
+    },
 )
 
 smtp_credentials.save(name="smtp-credentials", overwrite=True)
