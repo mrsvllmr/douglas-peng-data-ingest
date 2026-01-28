@@ -340,7 +340,43 @@ stages:
     displayName: 🕵️‍♂️ Testing Prefect connectors
     dependsOn: prepare_and_check
     jobs:
+      - deployment: prefect_deploy
+        environment: development
+        condition: ne(stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        container:
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+          endpoint: "gcp-artifact-registry-service-connection"
+        variables:
+          runnerTag: $[ stageDependencies.prepare_and_check.build_runner.outputs['set_tag.runnerTag'] ]
+          connectorMatrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+        displayName: 🚀 Deploy all Prefect test deployments
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  fetchDepth: "0"
+                  displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+                - script: |
+                    prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+                    prefect config set PREFECT_API_DEFAULT_LIMIT=500
+                  displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+
+                - script: |
+                    echo "📦 Deploying all connectors from matrix..."
+                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
+                      prefect --no-prompt deploy -n 'test_*' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
+                    done
+                  env:
+                    EXECUTION_ENV: "test"
+                  timeoutInMinutes: 30
+                  retryCountOnTaskFailure: 1
+                  displayName: ⏫ Deploy all integration test flows to Prefect test environment
+
       - job: prefect_testing
+        dependsOn: prefect_deploy
         timeoutInMinutes: 720
         strategy:
           matrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
@@ -360,15 +396,6 @@ stages:
               prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
-
-          - script: |
-              echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
-              prefect --no-prompt deploy -n 'test_*' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-            env:
-              EXECUTION_ENV: "test"
-            timeoutInMinutes: 15
-            retryCountOnTaskFailure: 1
-            displayName: ⏫ Deploy integration test flows to Prefect test environment
 
           - script: |
               echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"

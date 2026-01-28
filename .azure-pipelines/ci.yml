@@ -204,38 +204,44 @@ stages:
     displayName: 🚀 Deploy Prefect connectors
     dependsOn: prepare_deployment
     jobs:
-      - job: prefect_deploy
+      - deployment: prefect_deploy
+        environment: stage
         timeoutInMinutes: 60
-        strategy:
-          matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+        condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         container: dif-devops-runner
         variables:
           czVersion: $[ stageDependencies.prepare_deployment.tag_release.outputs['set_version.czVersion'] ]
-        condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
-        displayName: 🚀 Deploy Prefect connector to QA environment…
-        steps:
-          - checkout: self
-            fetchDepth: "0"
-            fetchTags: true
-            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+          connectorMatrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+        displayName: 🚀 Deploy all Prefect connectors to STG environment
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  fetchDepth: "0"
+                  fetchTags: true
+                  displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-          - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
+                - script: |
+                    git checkout tags/$(czVersion)
+                  displayName: 🏷️ Switch to Git tag $(czVersion)
 
-          - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
-              prefect config set PREFECT_API_DEFAULT_LIMIT=500
-            displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+                - script: |
+                    prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+                    prefect config set PREFECT_API_DEFAULT_LIMIT=500
+                  displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
-          - script: |
-              echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
-              prefect --no-prompt deploy -n '*_qa' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-            env:
-              EXECUTION_ENV: "qa"
-            timeoutInMinutes: 30
-            retryCountOnTaskFailure: 1
-            displayName: ⏫ Deploy Flows to Prefect QA environment
+                - script: |
+                    echo "📦 Deploying all connectors from matrix..."
+                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
+                      prefect --no-prompt deploy -n '*_qa' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
+                    done
+                  env:
+                    EXECUTION_ENV: "qa"
+                  timeoutInMinutes: 30
+                  retryCountOnTaskFailure: 1
+                  displayName: ⏫ Deploy all Flows to Prefect STG environment
 
       - job: publish_mkdocs
         container: dif-devops-runner

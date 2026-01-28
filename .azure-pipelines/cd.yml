@@ -182,7 +182,45 @@ stages:
     displayName: 🕵️‍♂️ Testing Prefect connectors
     dependsOn: pre_deployment_tasks
     jobs:
+      - deployment: prefect_deploy_preprod
+        environment: pre-prod
+        condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+        container: dif-devops-runner
+        variables:
+          czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
+          connectorMatrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+        displayName: 🚀 Deploy all Prefect test deployments to PRE-PROD environment
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  fetchTags: true
+                  displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+                - script: |
+                    git checkout tags/$(czVersion)
+                  displayName: 🏷️ Switch to Git tag $(czVersion)
+
+                - script: |
+                    prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+                    prefect config set PREFECT_API_DEFAULT_LIMIT=500
+                  displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+
+                - script: |
+                    echo "📦 Deploying all connectors from matrix..."
+                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
+                      prefect --no-prompt deploy -n 'test_*' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
+                    done
+                  env:
+                    EXECUTION_ENV: "test"
+                  timeoutInMinutes: 30
+                  retryCountOnTaskFailure: 1
+                  displayName: ⏫ Deploy all integration test flows to Prefect test environment
+
       - job: prefect_testing
+        dependsOn: prefect_deploy_preprod
         timeoutInMinutes: 720
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
@@ -204,15 +242,6 @@ stages:
               prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
-
-          - script: |
-              echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
-              prefect --no-prompt deploy -n 'test_*' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-            env:
-              EXECUTION_ENV: "test"
-            timeoutInMinutes: 15
-            retryCountOnTaskFailure: 1
-            displayName: ⏫ Deploy integration test flows to Prefect test environment
 
           - script: |
               echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"
@@ -243,36 +272,42 @@ stages:
             timeoutInMinutes: 1440
             displayName: 📧 Notify approvers of release candidate
 
-      - job: prefect_deploy
+      - deployment: prefect_deploy_prod
+        environment: production
+        dependsOn: wait_for_deployment_approval
+        condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
         container: dif-devops-runner
-        strategy:
-          matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
-        condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
-        dependsOn: wait_for_deployment_approval
-        displayName: 🚀 Deploying Flows to Prefect PROD environment
-        steps:
-          - checkout: self
-            fetchTags: true
-            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+          connectorMatrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
+        displayName: 🚀 Deploy all Flows to Prefect PROD environment
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                  fetchTags: true
+                  displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-          - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
+                - script: |
+                    git checkout tags/$(czVersion)
+                  displayName: 🏷️ Switch to Git tag $(czVersion)
 
-          - script: |
-              prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
-            displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+                - script: |
+                    prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+                  displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
 
-          - script: |
-              echo "📄 Using prefect.yaml file from matrix: prefect/connectors/$(connector_name)/$(prefect_file)"
-              prefect --no-prompt deploy -n '*_prod' --prefect-file prefect/connectors/$(connector_name)/$(prefect_file)
-            env:
-              EXECUTION_ENV: "prod"
-            timeoutInMinutes: 30
-            retryCountOnTaskFailure: 2
-            displayName: ⏫ Deploy Flows to Prefect PROD environment
+                - script: |
+                    echo "📦 Deploying all connectors from matrix..."
+                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
+                      prefect --no-prompt deploy -n '*_prod' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
+                    done
+                  env:
+                    EXECUTION_ENV: "prod"
+                  timeoutInMinutes: 30
+                  retryCountOnTaskFailure: 2
+                  displayName: ⏫ Deploy all Flows to Prefect PROD environment
 
       - job: publish_mkdocs
         container: dif-devops-runner
