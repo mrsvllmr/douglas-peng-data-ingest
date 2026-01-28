@@ -256,26 +256,9 @@ stages:
       - testing_connectors
     displayName: 🚀 Release to Production environment
     jobs:
-      - job: wait_for_deployment_approval
-        pool: server
-        timeoutInMinutes: 1440
-        displayName: ⌛ Wait for approval for Production deployment
-        steps:
-          - task: ManualValidation@1
-            inputs:
-              notifyUsers: |
-                [DataHub]\Production-Deployment-Approvers
-              approvers: |
-                [DataHub]\Production-Deployment-Approvers
-              instructions: Please review Production deployment – Release $(Build.BuildNumber)
-              onTimeout: "reject"
-            timeoutInMinutes: 1440
-            displayName: 📧 Notify approvers of release candidate
-
       - deployment: prefect_deploy_prod
         environment: production
-        dependsOn: wait_for_deployment_approval
-        condition: and(ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}'), succeeded('wait_for_deployment_approval'))
+        condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
         container: dif-devops-runner
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
