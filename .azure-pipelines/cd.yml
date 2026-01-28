@@ -281,6 +281,11 @@ stages:
           - checkout: self
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
+          - script: |
+              git fetch origin main
+              git checkout main
+            displayName: 🏳️ Fetch latest main branch and switch to it
+
           - bash: |
               mkdocs build --strict --site-dir "$(Build.SourcesDirectory)/site"
             displayName: 📘 Build and validate Mkdocs artifacts
