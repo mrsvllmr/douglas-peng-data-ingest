@@ -15,8 +15,8 @@ variables:
   - group: gcp-containers
   - name: IMAGE
     value: $(gcp-docker-container-repository)/datahub-peng-dif-devops-runner
-  - name: PREFECT_QA_API_URL
-    value: https://prefect-qa.svc.dglecom.net/api
+  - name: PREFECT_STG_API_URL
+    value: https://prefect-stg.svc.dglecom.net/api
 
 stages:
   - stage: prepare_and_check
@@ -287,7 +287,7 @@ stages:
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+              prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
@@ -359,7 +359,7 @@ stages:
                   displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
                 - script: |
-                    prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+                    prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
                     prefect config set PREFECT_API_DEFAULT_LIMIT=500
                   displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
@@ -393,7 +393,7 @@ stages:
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+              prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 

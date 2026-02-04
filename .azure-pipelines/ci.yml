@@ -30,8 +30,8 @@ variables:
     value: peng/dif-mkdocs
   - name: MKDOCS_PATH
     value: $(Build.SourcesDirectory)/site
-  - name: PREFECT_QA_API_URL
-    value: https://prefect-qa.svc.dglecom.net/api
+  - name: PREFECT_STG_API_URL
+    value: https://prefect-stg.svc.dglecom.net/api
 
 resources:
   containers:
@@ -152,7 +152,7 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+              prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
@@ -227,7 +227,7 @@ stages:
                   displayName: 🏷️ Switch to Git tag $(czVersion)
 
                 - script: |
-                    prefect config set PREFECT_API_URL="${PREFECT_QA_API_URL}"
+                    prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
                     prefect config set PREFECT_API_DEFAULT_LIMIT=500
                   displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
