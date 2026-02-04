@@ -105,7 +105,7 @@ definitions:
 
   schedules:
     message_broker_qa_schedules: &message_broker_qa_schedules
-      - cron: "0 16 * * *"
+      - cron: "0 12 * * *"
         timezone: "Europe/Berlin"
         active: true
     message_broker_prod_schedules: &message_broker_prod_schedules

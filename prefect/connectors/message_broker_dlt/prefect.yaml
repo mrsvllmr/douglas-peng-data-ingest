@@ -170,7 +170,7 @@ deployments:
             data_type: freeze
           write_disposition: append
     schedules:
-      - cron: "0 22 * * *"
+      - cron: "0 11 * * *"
         timezone: "Europe/Berlin"
         active: true
 
