@@ -41,7 +41,7 @@ pull:
 definitions:
   work_pools:
     base_pool: &base_pool
-      name: standard
+      name: M
       job_variables:
         image: "{{ build_image.image_name }}:{{ build_image.tag }}"
 
@@ -52,7 +52,7 @@ definitions:
 
     qa_work_pool: &qa_work_pool
       <<: *base_pool
-      work_queue_name: quality-assurance
+      work_queue_name: default
 
     integration_test_work_pool: &integration_test_work_pool
       <<: *base_pool
