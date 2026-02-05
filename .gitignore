@@ -144,3 +144,6 @@ cython_debug/
 
 # ruff Cache
 .ruff_cache
+
+# VS Code
+.vscode/

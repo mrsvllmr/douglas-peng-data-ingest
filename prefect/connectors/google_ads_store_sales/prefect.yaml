@@ -1,0 +1,335 @@
+name: google-ads-store-sales
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-google-ads-store-sales
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/google_ads_store_sales/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: google_ads_store_sales
+        CONNECTOR_NAME: google_ads_store_sales
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt
+
+definitions:
+  work_pools:
+    base_pool: &base_pool
+      name: L
+      work_queue_name: default
+      job_variables:
+        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      work_pool: *base_pool
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  parameters:
+    # Common source config fields
+    source_config_defaults: &source_config_defaults
+      schema_name: "ADSALES"
+      table_name: "DM_DATA_SUPPLY__ADSALES_GOOGLE_DATA"
+      cursor_field: "CONVERSION_TIME"
+      start_date: "2026-02-01T00:00:00Z"
+
+    # Common Google Ads config fields
+    google_ads_config_defaults: &google_ads_config_defaults
+      credentials_block_name: "google-ads-credentials"
+      batch_size: 10000
+      loyalty_fraction: 1.0
+      transaction_upload_fraction: 1.0
+      enable_partial_failure: true
+      enable_warnings: true
+
+    # State config for each environment
+    state_config_dev: &state_config_dev
+      database: DATA_SUPPLY_QA
+
+    state_config_prod: &state_config_prod
+      database: DATA_SUPPLY_PRD
+
+    # Source config for each environment
+    source_config_dev: &source_config_dev
+      <<: *source_config_defaults
+      snowflake_block_name: snowflake-google-ads-store-sales-connector-dev
+      database: DATA_SUPPLY_QA
+      max_rows: 3
+
+    source_config_prod: &source_config_prod
+      <<: *source_config_defaults
+      snowflake_block_name: snowflake-google-ads-store-sales-connector-prod
+      database: DATA_SUPPLY_PRD
+
+    # Google Ads config for each environment
+    google_ads_config_dev: &google_ads_config_dev
+      <<: *google_ads_config_defaults
+      validate_only: true
+
+    google_ads_config_qa: &google_ads_config_qa
+      <<: *google_ads_config_defaults
+      validate_only: true
+
+    google_ads_config_prod: &google_ads_config_prod
+      <<: *google_ads_config_defaults
+      validate_only: false
+
+    # Schedule configurations
+    schedule_qa: &schedule_qa
+      - cron: "0 12 * * *"
+        timezone: Europe/Berlin
+        active: true
+
+    schedule_prod: &schedule_prod
+      - cron: "0 12 * * *"
+        timezone: Europe/Berlin
+        active: true
+
+    # Country configurations
+    country_de: &country_de
+      country_code: DE
+      client_id: "9650558930"
+      account_name: Douglas DE MCC
+      conversion_action_id: "967705914"
+
+    country_nl: &country_nl
+      country_code: NL
+      client_id: "3717720780"
+      account_name: Douglas NL MCC
+      conversion_action_id: "1068572600"
+
+    country_be: &country_be
+      country_code: BE
+      client_id: "1683968668"
+      account_name: Douglas BE MCC
+      conversion_action_id: "2345678901"
+
+    country_ch: &country_ch
+      country_code: CH
+      client_id: "7222520823"
+      account_name: Douglas CH MCC
+      conversion_action_id: "7481223830"
+
+    country_at: &country_at
+      country_code: AT
+      client_id: "4137226829"
+      account_name: Douglas AT MCC
+      conversion_action_id: "6925300016"
+
+deployments:
+  # ============================================================================
+  # DEV ENVIRONMENT - Validation/Testing (validate_only=true, max_rows=3)
+  # ============================================================================
+
+  - name: test_google_ads_store_sales_nl_dev
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (DEV) | Store Sales to Google Ads API (test)
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: DEV
+      source_config:
+        <<: *source_config_dev
+      state_config:
+        <<: *state_config_dev
+      google_ads_config:
+        <<: *google_ads_config_dev
+      country_config:
+        <<: *country_nl
+
+  # ============================================================================
+  # QA ENVIRONMENT - Staging (validate_only=true, full data)
+  # ============================================================================
+
+  - name: google_ads_store_sales_de_qa
+    <<: *standard_config
+    description: 🇩🇪 Germany (QA) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: QA
+      source_config:
+        <<: *source_config_dev
+      state_config:
+        <<: *state_config_dev
+      google_ads_config:
+        <<: *google_ads_config_qa
+      country_config:
+        <<: *country_de
+    schedules: *schedule_qa
+
+  - name: google_ads_store_sales_nl_qa
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (QA) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: QA
+      source_config:
+        <<: *source_config_dev
+      state_config:
+        <<: *state_config_dev
+      google_ads_config:
+        <<: *google_ads_config_qa
+      country_config:
+        <<: *country_nl
+    schedules: *schedule_qa
+
+  - name: google_ads_store_sales_be_qa
+    <<: *standard_config
+    description: 🇧🇪 Belgium (QA) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: QA
+      source_config:
+        <<: *source_config_dev
+      state_config:
+        <<: *state_config_dev
+      google_ads_config:
+        <<: *google_ads_config_qa
+      country_config:
+        <<: *country_be
+    schedules: *schedule_qa
+
+  - name: google_ads_store_sales_ch_qa
+    <<: *standard_config
+    description: 🇨🇭 Switzerland (QA) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: QA
+      source_config:
+        <<: *source_config_dev
+      state_config:
+        <<: *state_config_dev
+      google_ads_config:
+        <<: *google_ads_config_qa
+      country_config:
+        <<: *country_ch
+    schedules: *schedule_qa
+
+  - name: google_ads_store_sales_at_qa
+    <<: *standard_config
+    description: 🇦🇹 Austria (QA) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: QA
+      source_config:
+        <<: *source_config_dev
+      state_config:
+        <<: *state_config_dev
+      google_ads_config:
+        <<: *google_ads_config_qa
+      country_config:
+        <<: *country_at
+    schedules: *schedule_qa
+
+  # ============================================================================
+  # PRODUCTION ENVIRONMENT (validate_only=false, full data)
+  # ============================================================================
+
+  - name: google_ads_store_sales_de_prod
+    <<: *standard_config
+    description: 🇩🇪 Germany (PROD) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: PROD
+      source_config:
+        <<: *source_config_prod
+      state_config:
+        <<: *state_config_prod
+      google_ads_config:
+        <<: *google_ads_config_prod
+      country_config:
+        <<: *country_de
+    schedules: *schedule_prod
+
+  - name: google_ads_store_sales_nl_prod
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (PROD) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: PROD
+      source_config:
+        <<: *source_config_prod
+      state_config:
+        <<: *state_config_prod
+      google_ads_config:
+        <<: *google_ads_config_prod
+      country_config:
+        <<: *country_nl
+    schedules: *schedule_prod
+
+  # - name: google_ads_store_sales_be_prod
+  #   <<: *standard_config
+  #   description: 🇧🇪 Belgium (PROD) | Store Sales to Google Ads API
+  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+  #   parameters:
+  #     env: PROD
+  #     source_config:
+  #       <<: *source_config_prod
+  #     state_config:
+  #       <<: *state_config_prod
+  #     google_ads_config:
+  #       <<: *google_ads_config_prod
+  #     country_config:
+  #       <<: *country_be
+  #   schedules: *schedule_prod
+
+  # - name: google_ads_store_sales_ch_prod
+  #   <<: *standard_config
+  #   description: 🇨🇭 Switzerland (PROD) | Store Sales to Google Ads API
+  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+  #   parameters:
+  #     env: PROD
+  #     source_config:
+  #       <<: *source_config_prod
+  #     state_config:
+  #       <<: *state_config_prod
+  #     google_ads_config:
+  #       <<: *google_ads_config_prod
+  #     country_config:
+  #       <<: *country_ch
+  #   schedules: *schedule_prod
+
+  # - name: google_ads_store_sales_at_prod
+  #   <<: *standard_config
+  #   description: 🇦🇹 Austria (PROD) | Store Sales to Google Ads API
+  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+  #   parameters:
+  #     env: PROD
+  #     source_config:
+  #       <<: *source_config_prod
+  #     state_config:
+  #       <<: *state_config_prod
+  #     google_ads_config:
+  #       <<: *google_ads_config_prod
+  #     country_config:
+  #       <<: *country_at
+  #   schedules: *schedule_prod

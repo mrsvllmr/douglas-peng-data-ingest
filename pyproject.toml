@@ -145,6 +145,14 @@ meta_store_sales = [
     "prefect-snowflake==0.28.5",
     "requests>=2.31.0",
 ]
+google_ads_store_sales = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "google-ads==29.0.0",
+    "pydantic>=2.0.0",
+    "snowflake-connector-python[secure-local-storage]==4.2.0",
+    "tenacity>=9.1.2",
+]
 
 # TODO: We might to switch to uv workspaces. Workspaces are uv's primary solution for monorepos with multiple packages.
 [tool.uv]
@@ -159,6 +167,7 @@ conflicts = [
         { group = "epay" },
         { group = "funnel" },
         { group = "geocoding" },
+        { group = "google_ads_store_sales" },
         { group = "message_broker_dlt" },
         { group = "message_broker_gen1" },
         { group = "tagetik" },
@@ -218,8 +227,24 @@ unfixable = []
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "PLR2004"]
-
+# Test files: allow assert statements, imports inside functions, magic values,
+# hardcoded passwords/tokens, missing type annotations for fixtures
+"**/tests/**/*.py" = [
+    "S101",    # Use of assert
+    "PLC0415", # Import should be at top-level
+    "PLR2004", # Magic value comparison
+    "S105",    # Possible hardcoded password (in test assertions)
+    "S106",    # Possible hardcoded password (in function args)
+    "ANN001",  # Missing type annotation for function argument
+    "ANN201",  # Missing return type annotation for public function
+    "D102",    # Missing docstring in public method (test names are self-documenting)
+    "D103",    # Missing docstring in public function (test names are self-documenting)
+    "D104",    # Missing docstring in public package
+    "ARG001",  # Unused function argument (fixtures used for side effects)
+    "ARG002",  # Unused method argument (fixtures used for side effects)
+    "ARG003",  # Unused class method argument (e.g. deserialize methods in fakes)
+    "SLF001",  # Private member access (tests legitimately test private helpers)
+]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
