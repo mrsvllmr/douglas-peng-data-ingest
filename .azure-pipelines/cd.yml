@@ -297,6 +297,8 @@ stages:
         displayName: 📖 Publish MkDocs content to Google Cloud Storage (PROD)
         steps:
           - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
