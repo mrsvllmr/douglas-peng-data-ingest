@@ -80,19 +80,23 @@ deployments:
   - name: tagetik_to_snowflake_prod
     <<: *standard_config
     description: Copy Tagetik data to Snowflake
-    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    entrypoint: prefect/connectors/tagetik/main.py:tagetik_data_pipeline
     parameters:
-      database_codes:
-        TAGETIK_PROFIT_CONTRIBUTION:
-          code: "000041"
-          timestamp_field: None
-          write_disposition: "replace"
-      base_url: "https://douglas-prod.api.saastagetik.com/api-key/aih/data/v1"
-      database_id: "PROD_TGK_DOUGLAS_001"
-      workspace_code: "006"
-      target_database: "stg_prd"
-      prefect_snowflake_block: "snowflake-tagetik-connector-prd"
-      debug_mode: False
+      config:
+        env: "PROD"
+        tagetik_api_config:
+          base_url: "https://douglas-prod.api.saastagetik.com/api-key/aih/data/v1"
+          database_id: "PROD_TGK_DOUGLAS_001"
+          tagetik_env: "prod"
+          workspace_code: "006"
+          tagetik_tables:
+            - write_disposition: "merge"
+              table_code: "000041"
+              table_name: "TAGETIK_PROFIT_CONTRIBUTION"
+              merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CURRENCY_CODE_SEGMENT", "CHANNEL_HIERARCHY", "ACCOUNT_KNOT"]
+        debug_mode: False
+        snowflake_config:
+          snowflake_block: snowflake-tagetik-connector-prd
     schedules:
       - cron: "0 12 * * *"
         timezone: "Europe/Berlin"
@@ -106,104 +110,111 @@ deployments:
   - name: tagetik_to_snowflake_qa
     <<: *standard_config
     description: Copy Tagetik data to Snowflake
-    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    entrypoint: prefect/connectors/tagetik/main.py:tagetik_data_pipeline
     parameters:
-      database_codes:
-        ACCOUNT_DIMENSION:
-          code: "000021"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        ACCOUNT_HIERARCHY:
-          code: "000018"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CATEGORY_DIMENSION:
-          code: "000023"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CATEGORY_GROUPING:
-          code: "000022"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CHANNEL_DIMENSION:
-          code: "000031"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CHANNEL_HIERARCHY:
-          code: "000027"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CURRENCY_DIMENSION:
-          code: "000024"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        ENTITY_DIMENSION:
-          code: "000034"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        ENTITY_HIERARCHY:
-          code: "000033"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        PERIOD_DIMENSION:
-          code: "000037"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        PRODUCT_DIMENSION:
-          code: "000032"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        PRODUCT_HIERARCHY:
-          code: "000028"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SCENARIO_DIMENSION:
-          code: "000035"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SCENARIO_GROUPING:
-          code: "000036"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SCENARIO_PERIOD:
-          code: "000038"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SEGMENT_DIMENSION:
-          code: "000030"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SEGMENT_HIERARCHY:
-          code: "000026"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        UNIT_CENTER_DIMENSION:
-          code: "000029"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        UNIT_CENTER_HIERARCHY:
-          code: "000025"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        TAGETIK_PROFIT_CONTRIBUTION:
-          code: "000041"
-          timestamp_field: None
-          write_disposition: "replace"
-        MEC_REPORTING:
-          codes:
-            - code: "000009"
-              write_disposition: "replace"
-            - code: "000010"
-              write_disposition: "append"
-            - code: "000011"
-              write_disposition: "append"
-          timestamp_field: None
-      base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
-      database_id: "DEV_TGK_DOUGLAS_001"
-      workspace_code: "006"
-      target_database: "stg_dev"
-      prefect_snowflake_block: "snowflake-tagetik-connector-dev"
-      debug_mode: False
+      config:
+        env: "QA"
+        tagetik_api_config:
+          base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
+          database_id: "DEV_TGK_DOUGLAS_001"
+          tagetik_env: "dev"
+          workspace_code: "006"
+          tagetik_tables:
+          - write_disposition: "replace"
+            table_code: "000021"
+            table_name: "ACCOUNT_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000018"
+            table_name: "ACCOUNT_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000023"
+            table_name: "CATEGORY_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000022"
+            table_name: "CATEGORY_GROUPING"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000031"
+            table_name: "CHANNEL_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000027"
+            table_name: "CHANNEL_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000024"
+            table_name: "CURRENCY_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000034"
+            table_name: "ENTITY_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000033"
+            table_name: "ENTITY_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000037"
+            table_name: "PERIOD_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000032"
+            table_name: "PRODUCT_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000028"
+            table_name: "PRODUCT_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000035"
+            table_name: "SCENARIO_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000036"
+            table_name: "SCENARIO_GROUPING"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000038"
+            table_name: "SCENARIO_PERIOD"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000030"
+            table_name: "SEGMENT_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000026"
+            table_name: "SEGMENT_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000029"
+            table_name: "UNIT_CENTER_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000025"
+            table_name: "UNIT_CENTER_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000041"
+            table_name: "TAGETIK_PROFIT_CONTRIBUTION"
+            merge_key: null
+          - write_disposition: "merge"
+            table_code: "000009"
+            table_name: "MEC_REPORTING"
+            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+          - write_disposition: "merge"
+            table_code: "000010"
+            table_name: "MEC_REPORTING"
+            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+          - write_disposition: "merge"
+            table_code: "000011"
+            table_name: "MEC_REPORTING"
+            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+        debug_mode: False
+        snowflake_config:
+          snowflake_block: snowflake-tagetik-connector-dev
     schedules:
       - cron: "0 12 * * *"
         timezone: "Europe/Berlin"
@@ -217,101 +228,108 @@ deployments:
   - name: test_tagetik
     <<: *standard_config
     description: Integration test deployment of Tagetik data feeds extraction
-    entrypoint: prefect/connectors/tagetik/main.py:load_tagetik_data_to_snowflake
+    entrypoint: prefect/connectors/tagetik/main.py:tagetik_data_pipeline
     parameters:
-      database_codes:
-        ACCOUNT_DIMENSION:
-          code: "000021"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        ACCOUNT_HIERARCHY:
-          code: "000018"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CATEGORY_DIMENSION:
-          code: "000023"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CATEGORY_GROUPING:
-          code: "000022"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CHANNEL_DIMENSION:
-          code: "000031"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CHANNEL_HIERARCHY:
-          code: "000027"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        CURRENCY_DIMENSION:
-          code: "000024"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        ENTITY_DIMENSION:
-          code: "000034"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        ENTITY_HIERARCHY:
-          code: "000033"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        PERIOD_DIMENSION:
-          code: "000037"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        PRODUCT_DIMENSION:
-          code: "000032"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        PRODUCT_HIERARCHY:
-          code: "000028"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SCENARIO_DIMENSION:
-          code: "000035"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SCENARIO_GROUPING:
-          code: "000036"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SCENARIO_PERIOD:
-          code: "000038"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SEGMENT_DIMENSION:
-          code: "000030"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        SEGMENT_HIERARCHY:
-          code: "000026"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        UNIT_CENTER_DIMENSION:
-          code: "000029"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        UNIT_CENTER_HIERARCHY:
-          code: "000025"
-          timestamp_field: "TGK_DATEUPD"
-          write_disposition: "append"
-        TAGETIK_PROFIT_CONTRIBUTION:
-          code: "000041"
-          timestamp_field: None
-          write_disposition: "replace"
-        MEC_REPORTING:
-          codes:
-            - code: "000009"
-              write_disposition: "replace"
-            - code: "000010"
-              write_disposition: "append"
-            - code: "000011"
-              write_disposition: "append"
-          timestamp_field: None
-      base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
-      database_id: "DEV_TGK_DOUGLAS_001"
-      workspace_code: "006"
-      target_database: "stg_dev"
-      prefect_snowflake_block: "snowflake-tagetik-connector-dev"
-      debug_mode: True
+      config:
+        env: "QA"
+        tagetik_api_config:
+          base_url: "https://douglas-dev.api.saastagetik.com/api-key/aih/data/v1"
+          database_id: "DEV_TGK_DOUGLAS_001"
+          tagetik_env: "dev"
+          workspace_code: "006"
+          tagetik_tables:
+          - write_disposition: "replace"
+            table_code: "000021"
+            table_name: "ACCOUNT_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000018"
+            table_name: "ACCOUNT_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000023"
+            table_name: "CATEGORY_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000022"
+            table_name: "CATEGORY_GROUPING"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000031"
+            table_name: "CHANNEL_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000027"
+            table_name: "CHANNEL_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000024"
+            table_name: "CURRENCY_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000034"
+            table_name: "ENTITY_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000033"
+            table_name: "ENTITY_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000037"
+            table_name: "PERIOD_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000032"
+            table_name: "PRODUCT_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000028"
+            table_name: "PRODUCT_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000035"
+            table_name: "SCENARIO_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000036"
+            table_name: "SCENARIO_GROUPING"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000038"
+            table_name: "SCENARIO_PERIOD"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000030"
+            table_name: "SEGMENT_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000026"
+            table_name: "SEGMENT_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000029"
+            table_name: "UNIT_CENTER_DIMENSION"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000025"
+            table_name: "UNIT_CENTER_HIERARCHY"
+            merge_key: null
+          - write_disposition: "replace"
+            table_code: "000041"
+            table_name: "TAGETIK_PROFIT_CONTRIBUTION"
+            merge_key: null
+          - write_disposition: "merge"
+            table_code: "000009"
+            table_name: "MEC_REPORTING"
+            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+          - write_disposition: "merge"
+            table_code: "000010"
+            table_name: "MEC_REPORTING"
+            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+          - write_disposition: "merge"
+            table_code: "000011"
+            table_name: "MEC_REPORTING"
+            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+        debug_mode: True
+        snowflake_config:
+          snowflake_block: snowflake-tagetik-connector-dev

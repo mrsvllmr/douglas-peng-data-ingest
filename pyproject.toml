@@ -102,6 +102,7 @@ tagetik = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "dlt[snowflake]~=1.12.3",
+    "ijson>=3.4.0",
 ]
 zenloop = [
     "prefect==3.3.7",

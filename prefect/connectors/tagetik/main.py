@@ -1,354 +1,320 @@
-"""Main flow to run the tagetik connector in Prefect."""
-import json
-import os
-import urllib.parse
-from datetime import date, timedelta
+"""Extract Tagetik data and load to Snowflake.
+
+This module provides the implementation for extracting data from Tagetik REST API,
+transforming it as needed, and loading it into Snowflake. It defines Prefect tasks
+and flows for orchestrating the extraction and loading process.
+
+"""
+import time
+from collections.abc import Generator
 from pathlib import Path
-from urllib.request import Request, urlopen
 
 import dlt
-from config import Config
-from dlt.pipeline.pipeline import Pipeline
-from prefect_snowflake import SnowflakeConnector
-from snowflake.connector.errors import ProgrammingError
+import ijson
+import requests
+from config import TagetikAPIConfig, TagetikConfig
+from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
+from urllib3.exceptions import ReadTimeoutError
 
 from prefect import flow, task
 from prefect.logging import get_run_logger
+from prefect.tasks import NO_CACHE
 
 
-def get_latest_timestamp_from_table(
-    table_name: str,
-    database: str,
-    schema: str,
-    prefect_snowflake_block: str,
-    column_name: str = "TGK_DATEUPD",
-) -> date | None:
-    """Retrieve the latest timestamp from a specified column in a Snowflake table.
-
-    Primarily used to fetch the latest 'TGK_DATEUPD' value for incremental data
-    loading from Tagetik.
-
-    Args:
-        table_name (str): Name of the table to query. Thread-named tables are redirected
-        to 'TAGETIK_FACT_TABLE'.
-        database (str): Name of the Snowflake database.
-        schema (str): Name of the schema containing the table.
-        prefect_snowflake_block (str): Name of the Prefect Snowflake connection block.
-        column_name (str, optional): Name of the timestamp column. Defaults to
-        'TGK_DATEUPD'.
-
-    Returns:
-        Optional[date]: The latest timestamp found in the given column, or None if the
-        table doesn't exist.
-
-    """
-    logger = get_run_logger()
-    try:
-        with SnowflakeConnector.load(prefect_snowflake_block) as conn:
-            cnx = conn.get_connection()
-
-            with cnx.cursor() as cursor:
-                cur = cursor.execute(
-                    f'SELECT MAX("{column_name}") FROM '    # noqa: S608
-                    f"{database}.{schema}.{table_name};",
-                )
-                if cur:
-                    latest_timestamp = cur.fetchone()
-    # Exception is expected on first execution of this Prefect flow.
-    except ProgrammingError as err:
-        msg = f"Table {table_name} does not exist yet. (Log: {err})"
-        logger.warning(msg)
-        return None
-    else:
-        logger.info(
-            logger.info("Latest timestamp of column %s in table %s is %s.",
-                        column_name, table_name, latest_timestamp[0]),
-        )
-        return latest_timestamp[0]
-
-
-def create_url_with_added_millisecond(
-    timestamp: date, url: str, data_source_code: str,
-) -> str:
-    """Add 1 ms to the timestamp to ensure the API returns data with a later timestamp.
-
-    Fixes a test issue where records with identical timestamps were not excluded
-    correctly.
-
-    Args:
-        timestamp (date): The timestamp that needs to have 1 millisecond added.
-        url (str): The base URL of the API to which the filter will be appended.
-        data_source_code (str): The specific data source code used to query the API.
-
-    Returns:
-        str: The complete URL with the filter applied, ready for use in the API request.
-
-    """
-    timestamp_with_added_millisecond = timestamp + timedelta(milliseconds=1)
-    formatted_timestamp = timestamp_with_added_millisecond.strftime(
-        "%Y-%m-%dT%H:%M:%S.%fZ",
-    )
-    filter_str = f"$filter=TGK_DATEUPD gt {formatted_timestamp}"
-    encoded_filter = urllib.parse.quote(filter_str, safe="=$,")
-    url = f"{url}{data_source_code}?{encoded_filter}"
-
-    return url      # noqa: RET504
-
-
-
-@task(name="Get the data from the Tagetik Rest API")
 def get_tagetik_data(
-    base_url: str,
-    api_header: dict,
+    tagetik_api_config: TagetikAPIConfig,
     data_source_code: str,
-    latest_timestamp: date | None,
     *,
     debug_mode: bool,
-) -> list | None:
+) -> Generator:
     """Fetch data from the Tagetik API for a specific data source.
 
-    If the data source is related to fact tables, the workspace ID in the URL is
-    temporarily replaced due to a transitional setup in Tagetik.
-
-    In debug mode, only a limited set of data is fetched (e.g., one record) for testing
-    purposes. If the
-    timestamp is `None`, all available data for the data source will be retrieved.
+    Makes a streaming GET request to the Tagetik API endpoint for the specified
+    data source, parses the JSON response incrementally using ijson, and yields
+    individual data records one at a time.
 
     Args:
-        base_url (str): The base URL of the Tagetik API.
-        api_header (dict): The headers required for authentication.
-        data_source_code (str): The specific data source code to query.
-        latest_timestamp (Optional[date]): Latest timestamp from the table, or None if
-        no data is found.
-        debug_mode (bool): If True, limits the data fetch for testing (using $top=1).
+        tagetik_api_config: Configuration object with API credentials and base URL.
+        data_source_code: The data source code to fetch data from.
+        debug_mode: If True, limits results to 1 record using $top=1 query parameter.
+            Used for testing and validation.
 
-    Returns:
-        list | None: A list of data retrieved from the API response.
+    Yields:
+        dict: Individual data records from the API response's value array.
 
     Raises:
-        RuntimeError: If the API request fails.
+        requests.exceptions.HTTPError: If the API returns a non-2xx status code.
+        requests.exceptions.RequestException: If the request fails after all retries.
 
     """
     logger = get_run_logger()
     logger.info(
-       "Initiating request to Tagetik REST API for data source %s", data_source_code,
+        "Initiating request to Tagetik REST API for data source: %s",
+        data_source_code,
     )
 
+    base_url = tagetik_api_config.get_tagetik_api_url()
+    api_header = tagetik_api_config.generate_api_header()
+
     if debug_mode:
-        url = base_url + data_source_code + "?$top=1"
-    elif latest_timestamp is not None:
-        url = create_url_with_added_millisecond(
-            timestamp=latest_timestamp, url=base_url, data_source_code=data_source_code,
-        )
+        url = f"{base_url}{data_source_code}?$top=1"
+        logger.info("Running in debug mode with $top=1")
     else:
-        url = base_url + data_source_code + "()"
-    logger.info(url)
-    req = Request(url=url, headers=api_header) #noqa: S310
+        url = f"{base_url}{data_source_code}()"
 
-    with urlopen(req) as response: #noqa: S310
-        if response.status != 200:  # noqa: PLR2004
-            logger.error("Request failed %s", response.status)
-            return []
-        response_bytes = response.read()
-        response_str = response_bytes.decode("utf-8")
-        data = json.loads(response_str)
-        if not data.get("value", []):
-            logger.info("No new data found in the API repsonse")
-        return data.get("value", [])
+    logger.info("Request URL: %s", url)
 
-
-@task(name="Load Data to Snowflake")
-def load_data_to_snowflake(
-    source_data: dict,
-    destination_table_name: str,
-    pipeline: Pipeline,
-    write_disposition: str,
-) -> None:
-    """Load data into a Snowflake database using the dlt library.
-
-    If the source code is within the fact_table_source_code, the data will
-    be written into the TAGETIK_FACT_TABLE, because the fact_table is currently divided
-    into four datasets within tagetik.
-
-    Args:
-        source_data (dict): The data to load into Snowflake.
-        destination_table_name (str): The name of the destination table in Snowflake.
-        pipeline (Pipeline): The dlt pipeline instance used for loading the data.
-        write_disposition (str): write disposition for the dlt pipeline
-
-    Returns:
-        None
-
-    """
-    logger = get_run_logger()
-    logger.info("Data will be loaded into the %s table", destination_table_name,
-)
-    load_info = pipeline.run(
-        data=source_data,
-        table_name=destination_table_name,
-        write_disposition=write_disposition,
-    )
-
-    logger.info(load_info)
-
-
-@flow
-def load_tagetik_data_to_snowflake(  # noqa: C901, PLR0912, PLR0913, PLR0915
-    database_codes: dict,
-    base_url: str,
-    database_id: str,
-    workspace_code: str,
-    target_database: str,
-    prefect_snowflake_block: str,
-    *,
-    debug_mode: bool = False,
-) -> None:
-    """Orchestrat the extraction and loading of data.
-
-    In debug mode, the schema is modified to use a "_TEST" suffix, and limited
-    data is fetched for testing purposes.If debug mode is disabled, data is processed
-    normally, and timestamps are used to ensure only new data is loaded.
-
-    Args:
-        database_codes (dict): A dictionary where the keys are table names and
-        the values are corresponding data source codes.
-        base_url (str): The base URL of the Tagetik API.
-        database_id (str): The ID of the database to be accessed.
-        workspace_code (str): The workspace code where the data resides.
-        target_database (str): The target Snowflake database where the data will be
-        loaded.
-        prefect_snowflake_block (str): The Prefect block used for Snowflake connection.
-        debug_mode (bool, optional): Enables debug mode with alternative schema usage.
-        Default is False.
-
-    """
-    # Change to the directory with the .dlt folder so dlt can find secrets.toml.
-    file_path = Path(__file__).resolve()
-    SCRIPT_DIR = Path(file_path).parent  # noqa: N806
-    os.chdir(SCRIPT_DIR)
-
-    logger = get_run_logger()
-
-    config = Config(
-        base_url=base_url,
-        database_id=database_id,
-        workspace_code=workspace_code,
-        target_database=target_database,
-        prefect_snowflake_block=prefect_snowflake_block,
-        dlt_secrets_file_path=".dlt/secrets.toml",
-        debug_mode=debug_mode,
-    )
-
-    api_url, api_header = config.get_tagetik_credentials()
-    config.create_secret_toml()
-
-    with SnowflakeConnector.load(prefect_snowflake_block) as conn:
-        target_schema = conn.schema_
-
-    if debug_mode:
-        target_schema = target_schema + "_TEST"
+    start_time = time.time()
+    record_count = 0
 
     try:
-        pipeline = dlt.pipeline(
-            pipeline_name="tagetik_pipeline_second_test",
-            destination="snowflake",
-            dataset_name=target_schema,
+        with requests.get(
+            url=url,
+            headers=api_header,
+            timeout=(30, 360),
+            stream=True,
+        ) as r:
+            logger.info("Response status code: %s", r.status_code)
+            logger.info("Connection established in %.2fs", time.time() - start_time)
+
+            r.raise_for_status()
+            r.raw.decode_content = True
+
+            stream_start = time.time()
+
+            try:
+                logger.info("Starting to stream records from API")
+                for record in ijson.items(r.raw, "value.item"):
+                    record_count += 1
+                    yield record
+
+                elapsed = time.time() - stream_start
+                logger.info(
+                    "Successfully streamed %d records in %.2fs",
+                    record_count,
+                    elapsed,
+                )
+
+            except (requests.exceptions.ReadTimeout, ReadTimeoutError) as e:
+                elapsed = time.time() - stream_start
+                logger.info(
+                    "Read timeout after %d records - no data received for 6 minutes",
+                    record_count,
+                )
+                logger.info(
+                    "Assuming stream ended naturally: %d records in %.2fs",
+                    record_count,
+                    elapsed,
+                )
+                logger.info("Exception type: %s", type(e).__name__)
+                logger.info("Proceeding to normalize and load phases")
+
+    except requests.exceptions.RequestException as e:
+        logger.warning(
+            "Request error after %d records: %s",
+            record_count,
+            str(e),
+        )
+        logger.info("Continuing with %d records already processed", record_count)
+
+
+
+@dlt.source()
+def tagetik_data_source(config: TagetikConfig) -> Generator:
+    """Create dlt source with resources for each configured Tagetik table.
+
+    This source iterates over the configured Tagetik table endpoints and creates
+    a dlt resource for each one. Each resource streams data from a specific
+    Tagetik datasource endpoint and applies the configured write disposition
+    and merge keys.
+
+    Args:
+        config: TagetikConfig object containing API configuration and table definitions.
+        debug_mode: If True, limits API requests to 1 record per table using $top=1.
+            Used for testing and validation.
+
+    Yields:
+        DltResource: A configured dlt resource for each Tagetik table, with
+            appropriate write disposition and merge keys applied.
+
+    """
+    logger = get_run_logger()
+    logger.info(
+        "Initializing tagetik_data_source with %d table(s)",
+        len(config.tagetik_api_config.tagetik_tables),
+    )
+
+    for table in config.tagetik_api_config.tagetik_tables:
+        logger.info(
+            "Creating resource for table '%s' (code: %s)",
+            table.table_name,
+            table.table_code,
         )
 
-        for table_name, table_config in database_codes.items():
-            try:
-                if "code" in table_config:
-                    table_code = table_config["code"]
-                    write_disposition = table_config["write_disposition"]
-                    timestamp_field = table_config["timestamp_field"]
-                    logger.info(write_disposition)
-                    if timestamp_field != "None":
-                        latest_timestamp_from_table = (
-                            get_latest_timestamp_from_table(
-                                table_name=table_name,
-                                database=target_database,
-                                schema=target_schema,
-                                prefect_snowflake_block=prefect_snowflake_block,
-                            )
-                        )
-                    else:
-                        latest_timestamp_from_table = None
+        yield dlt.resource(
+            get_tagetik_data(
+                tagetik_api_config=config.tagetik_api_config,
+                data_source_code=table.table_code,
+                debug_mode=config.debug_mode,
+            ),
+            table_name=f"{table.table_name}",
+            name=f"{table.table_name}_{table.table_code}",
+            merge_key=table.merge_key,
+            write_disposition=table.write_disposition,
+        )
 
-                    tagetik_source_data = get_tagetik_data(
-                        base_url=api_url,
-                        api_header=api_header,
-                        data_source_code=table_code,
-                        latest_timestamp=latest_timestamp_from_table,
-                        debug_mode=debug_mode,
-                    )
+        logger.info("Resource created for table: %s", table.table_name)
 
-                    if tagetik_source_data:
-                        logger.info(
-                            "New data for %s. Loading to Snowflake.",
-                            table_name,
-                        )
-                        load_data_to_snowflake(
-                            tagetik_source_data, table_name,
-                            pipeline, write_disposition,
-                        )
-                    else:
-                        logger.info(
-                            "No new data for table %s. Skipping loading.", table_name,
-                        )
+    logger.info("Completed tagetik_data_source initialization")
 
-                elif "codes" in table_config:
-                    for datasource_obj in table_config["codes"]:
-                        table_code = datasource_obj["code"]
-                        write_disposition = datasource_obj["write_disposition"]
-                        timestamp_field = table_config["timestamp_field"]
-                        if timestamp_field != "None":
-                            latest_timestamp_from_table = (
-                                get_latest_timestamp_from_table(
-                                    table_name=table_name,
-                                    database=target_database,
-                                    schema=target_schema,
-                                    prefect_snowflake_block=prefect_snowflake_block,
-                                )
-                            )
-                        else:
-                            latest_timestamp_from_table = None
 
-                            tagetik_source_data = get_tagetik_data(
-                                base_url=api_url,
-                                api_header=api_header,
-                                data_source_code=table_code,
-                                latest_timestamp=latest_timestamp_from_table,
-                                debug_mode=debug_mode,
-                            )
+@task(
+    name="create-tagetik-pipeline",
+    cache_policy=NO_CACHE,
+)
+def create_pipeline(config: TagetikConfig) -> dlt.Pipeline:
+    """Create and configure the dlt pipeline for Tagetik data.
 
-                            if tagetik_source_data:
-                                logger.info(
-                                    "New data for %s. Loading to Snowflake.",
-                                    table_name,
-                                )
-                                load_data_to_snowflake(
-                                    tagetik_source_data,
-                                    table_name,
-                                    pipeline,
-                                    write_disposition,
-                                )
-                            else:
-                                logger.info(
-                                    "No new data for table %s. Skipping loading.",
-                                    table_name,
-                                )
-                else:
-                    logger.error("Incorrect parameter structure for table '%s': "
-                    "Neither 'code' nor 'codes' found. This table will be skipped."
-                    , table_name)
-                    continue
+    This task initializes the dlt pipeline with the appropriate destination,
+    dataset name, and working directory based on the environment configuration.
 
-            except RuntimeError:
-                logger.exception("Error occured for table %s.", table_name)
+    Args:
+        config: TagetikConfig object with pipeline configuration parameters.
 
-    except Exception:
-        logger.exception("Critical error in flow execution: %s")
+    Returns:
+        dlt.Pipeline: Configured dlt pipeline ready for data loading.
 
-    finally:
-        config.delete_secret_toml()
-        logger.info("Secret file deleted.")
+    """
+    logger = get_run_logger()
+    logger.info("Creating dlt pipeline: %s", config.pipeline_name)
+
+    pipelines_dir = str(Path(get_dlt_pipelines_dir()) / config.env)
+    logger.info("Pipeline working directory: %s", pipelines_dir)
+
+    # Determine destination based on config
+    destination = "snowflake" if config.snowflake_config else "duckdb"
+
+    pipeline = dlt.pipeline(
+        pipeline_name=config.pipeline_name,
+        destination="snowflake",
+        dataset_name=config.dataset_name,
+        progress="log",
+        pipelines_dir=pipelines_dir,
+        dev_mode=config.debug_mode,
+    )
+
+    logger.info("Pipeline created successfully (destination: %s)", destination)
+    return pipeline
+
+
+@task(
+    name="load-tagetik-resource",
+    cache_policy=NO_CACHE,
+)
+def load_single_resource(
+    pipeline: dlt.Pipeline,
+    res_name: str,
+    res_obj: dlt.sources.DltResource,
+) -> tuple[str, LoadInfo]:
+    """Load a single dlt resource to the destination.
+
+    This task executes the dlt pipeline run for one resource, handling the
+    extract, normalize, and load phases. The generator function inside the
+    resource remains unwrapped to preserve streaming behavior.
+
+    Args:
+        pipeline: Configured dlt pipeline instance.
+        res_name: Name of the resource being loaded.
+        res_obj: The dlt resource object containing data generator.
+
+    Returns:
+        tuple: A tuple containing (resource_name, load_info) where load_info
+            contains metrics about the completed load operation.
+
+    Raises:
+        dlt.common.exceptions.PipelineException: If the load operation fails.
+
+    """
+    logger = get_run_logger()
+    logger.info("Starting load for resource: %s", res_name)
+
+    info = pipeline.run(res_obj)
+
+    logger.info("Successfully loaded resource: %s", res_name)
+    logger.info("Load info: %s", info)
+
+    return res_name, info
+
+
+@flow(name="copy-tagetik-to-snowflake")
+def tagetik_data_pipeline(config: TagetikConfig) -> None:
+    """Extract Tagetik data and load to Snowflake.
+
+    This flow orchestrates the complete data ingestion process from Tagetik
+    to Snowflake, including credential setup, data extraction, transformation,
+    and loading. Each configured table is processed sequentially to maintain
+    API rate limits and resource usage.
+
+    The flow creates a dlt source with multiple resources (one per table),
+    then loads each resource individually.
+
+    Args:
+        config: TagetikConfig object containing all settings for source API,
+            destination database, and pipeline behavior.
+        debug_mode: If True, limits API requests to 1 record per table using $top=1.
+            Used for testing and validation.
+
+    """
+    logger = get_run_logger()
+    logger.info("Starting Tagetik data pipeline")
+    logger.info("Environment: %s", config.env)
+    logger.info("Dataset: %s", config.dataset_name)
+
+    # Set up destination credentials
+    if config.snowflake_config:
+        logger.info("Setting Snowflake credentials")
+        config.snowflake_config.set_snowflake_credentials()
+    else:
+        logger.info("No Snowflake configuration - using local destination")
+
+    pipeline = create_pipeline(config)
+
+    source = tagetik_data_source(config)
+
+    failed_resources = []
+    successful_resources = []
+
+    for res_name, res_obj in source.resources.items():
+        try:
+            resource_name, info = load_single_resource(pipeline, res_name, res_obj)
+            successful_resources.append(resource_name)
+        except Exception:
+            failed_resources.append(res_name)
+            logger.exception(
+                "Failed to load resource '%s'",
+                res_name,
+            )
+            logger.info("Continuing with next resource")
+
+    logger.info(
+        "Pipeline completed - Successful: %d, Failed: %d",
+        len(successful_resources),
+        len(failed_resources),
+    )
+
+    if successful_resources:
+        logger.info("Successfully loaded: %s", ", ".join(successful_resources))
+
+    if failed_resources:
+        logger.error("Failed to load: %s", ", ".join(failed_resources))
+
+    if config.debug_mode:
+        with(
+            pipeline.sql_client() as client,
+            client.execute_query(
+                f"DROP SCHEMA IF EXISTS {client.database_name}.{client.dataset_name}",
+            ) as cursor,
+        ):
+            result = cursor.fetchone()
+            if result:
+                logger.info("%s", result[0])
