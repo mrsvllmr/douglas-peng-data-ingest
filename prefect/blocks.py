@@ -1,37 +1,12 @@
 """Contains the Prefect blocks for the project."""
 
-import base64
-import logging
 import os
 
 from prefect_docker import DockerRegistryCredentials
 from pydantic import SecretStr
+from secret_manager import decode_secret
 
 from prefect.settings import PREFECT_API_URL
-
-
-def decode_private_key(env_var: str) -> str | None:
-    """Decode base64 encoded private key from environment variable.
-
-    Since multi-line secrets in Azure Pipelines are not correctly resolved in
-    environment variables, an encrypted private key must be encoded.
-
-    Args:
-        env_var (str): Environment variable name with base64 encrypted private key.
-
-    Returns:
-        Optional[str]: Decrypted private key.
-
-    """
-    logger = logging.getLogger(__name__)
-
-    base64_private_key = os.environ.get(env_var)
-
-    if base64_private_key:
-        return base64.b64decode(base64_private_key).decode("utf-8")
-    logger.warning("%s environment variable is not set.", env_var)
-    return None
-
 
 docker_registry_credentials = DockerRegistryCredentials(
     username=os.environ.get("PREFECT_ACR_USER"),
@@ -41,7 +16,7 @@ docker_registry_credentials = DockerRegistryCredentials(
 
 docker_gar_credentials = DockerRegistryCredentials(
     username="_json_key",
-    password=SecretStr(decode_private_key("PREFECT_GAR_SERVICE_ACCOUNT_JSON")),
+    password=SecretStr(decode_secret("PREFECT_GAR_SERVICE_ACCOUNT")),
     registry_url=os.environ.get("PREFECT_GAR_REPO_URL"),
 )
 

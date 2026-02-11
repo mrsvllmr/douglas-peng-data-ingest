@@ -31,10 +31,7 @@ class Config(BaseModel):
             tagetik_api_key (dict): The API key for the Tagetik API.
 
         """
-        if self.target_database == "stg_prd":
-            tagetik_api_key = {"apiKey": Secret.load("tagetik-api-key-prod").get()}
-        else:
-            tagetik_api_key = {"apiKey": Secret.load("tagetik-api-key-dev").get()}
+        tagetik_api_key = {"apiKey": Secret.load("tagetik-api-key").get()}
         tagetik_api_url = (
             f"{self.base_url}/{self.database_id}/{self.workspace_code}/Datasource_"
         )

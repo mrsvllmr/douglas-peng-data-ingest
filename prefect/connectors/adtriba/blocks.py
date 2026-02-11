@@ -1,43 +1,18 @@
 """Contains custom blocks for the Adtriba connector."""
 
-import base64
-import logging
 import os
 
 from models import S3CredentialsBlock
 from prefect_snowflake.credentials import SnowflakeCredentials
 from prefect_snowflake.database import SnowflakeConnector
 from pydantic import SecretStr
+from secret_manager import decode_secret
 
 from prefect.settings import PREFECT_API_URL
 
-
-def decode_private_key(env_var: str) -> str | None:
-    """Decode base64 encoded private key from environment variable.
-
-    Since multi-line secrets in Azure Pipelines are not correctly resolved in
-    environment variables, an encrypted private key must be encoded.
-
-    Args:
-        env_var (str): Environment variable name with base64 encrypted private key.
-
-    Returns:
-        Optional[str]: Decrypted private key.
-
-    """
-    logger = logging.getLogger(__name__)
-
-    base64_private_key = os.environ.get(env_var)
-
-    if base64_private_key:
-        return base64.b64decode(base64_private_key).decode("utf-8")
-    logger.warning("%s environment variable is not set.", env_var)
-    return None
-
-
 snowflake_credentials_prefect_loader_prd = SnowflakeCredentials(
     user="PREFECT",
-    private_key=decode_private_key("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
+    private_key=decode_secret("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
     private_key_passphrase=os.environ.get("PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"),
     account="ub50861.west-europe.azure",
     role="S_PRD_PREFECT",
@@ -45,7 +20,7 @@ snowflake_credentials_prefect_loader_prd = SnowflakeCredentials(
 
 snowflake_credentials_prefect_loader_dev = SnowflakeCredentials(
     user="PREFECT",
-    private_key=decode_private_key("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
+    private_key=decode_secret("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
     private_key_passphrase=os.environ.get("PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"),
     account="ub50861.west-europe.azure",
     role="S_DEV_PREFECT",

@@ -12,6 +12,7 @@ variables:
   - group: vg-prefect-bigquery-emarsys
   - group: vg-prefect-gcs-adobe-analytics
   - group: vg-prefect-gcs-message-broker
+  - group: gcp-secret-retrievers
   - group: gcp-containers
   - name: IMAGE
     value: $(gcp-docker-container-repository)/datahub-peng-dif-devops-runner
@@ -293,13 +294,9 @@ stages:
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
           - script: |
-              python prefect/blocks.py
+              python prefect/deploy_blocks.py --blocks-path prefect/blocks.py --key-file $GCP_READER_SA_B64
             env:
-              PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
-              PREFECT_ACR_USER: $(prefectacruser)
-              PREFECT_ACR_PASSWORD: $(prefectacrpassword)
-              PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
-              PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
+              GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for general Prefect Block
@@ -308,42 +305,10 @@ stages:
               echo "📦 Set credentials for all connectors from matrix..."
               echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
                 echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
-                python prefect/connectors/$connector_name/blocks.py
+                python prefect/deploy_blocks.py --blocks-path prefect/connectors/$connector_name/blocks.py --key-file $GCP_READER_SA_B64
               done
             env:
-              PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
-              PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
-              AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
-              GOOGLE_MAPS_API_KEY: $(GOOGLE_MAPS_API_KEY)
-              AZURE_DEVOPS_PAT: $(azure_devops_pat)
-              DBT_ENV_SECRET_PERSONAL_ACCESS_TOKEN: $(git_pat)
-              ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
-              TAGETIK_API_KEY_DEV: $(TAGETIK_API_KEY_DEV)
-              TAGETIK_API_KEY_PROD: $(TAGETIK_API_KEY_PROD)
-              AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_P1_SAS_TOKEN)
-              AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN: $(AZURE_SNOWFLAKE_EXPORT_S1_SAS_TOKEN)
-              BIGQUERY_EMARSYS_AT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_AT_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_BE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_BE_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_CH_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CH_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_CZ_PRIVATE_KEY: $(BIGQUERY_EMARSYS_CZ_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_DE_PRIVATE_KEY: $(BIGQUERY_EMARSYS_DE_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_ES_PRIVATE_KEY: $(BIGQUERY_EMARSYS_ES_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_FR_PRIVATE_KEY: $(BIGQUERY_EMARSYS_FR_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_IT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_IT_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_LT_PRIVATE_KEY: $(BIGQUERY_EMARSYS_LT_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_NL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_NL_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_PL_PRIVATE_KEY: $(BIGQUERY_EMARSYS_PL_PRIVATE_KEY)
-              BIGQUERY_EMARSYS_SK_PRIVATE_KEY: $(BIGQUERY_EMARSYS_SK_PRIVATE_KEY)
-              GCS_ADOBE_ANALYTICS_PRIVATE_KEY: $(GCS_ADOBE_ANALYTICS_PRIVATE_KEY)
-              SMTP_SENDER_EMAIL_FUNNEL: $(SMTP_SENDER_EMAIL_FUNNEL)
-              SMTP_RECEIVER_EMAIL_FUNNEL: $(SMTP_RECEIVER_EMAIL_FUNNEL)
-              SMTP_SERVER_FUNNEL: $(SMTP_SERVER_FUNNEL)
-              SMTP_PASSWORD_FUNNEL: $(SMTP_PASSWORD_FUNNEL)
-              ADTRIBA_S3_KEY_ID: $(ADTRIBA_S3_KEY_ID)
-              ADTRIBA_S3_SECRET_KEY: $(ADTRIBA_S3_SECRET_KEY)
-              GCS_MESSAGE_BROKER_PRIVATE_KEY: $(GCS_MESSAGE_BROKER_PRIVATE_KEY)
-              ZENLOOP_API_KEY: $(ZENLOOP_API_KEY)
-              CRITEO_API_KEY: $(CRITEO_API_KEY)
+              GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for Prefect Block per connector
