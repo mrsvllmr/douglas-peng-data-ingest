@@ -12,8 +12,8 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytz
-from blocks import S3CredentialsBlock
 from config import Config
+from models import S3CredentialsBlock
 from prefect_snowflake.database import SnowflakeConnector
 from queries import OFFLINE_QUERY, ONLINE_QUERY
 

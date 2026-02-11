@@ -10,8 +10,8 @@ from email.mime.multipart import MIMEMultipart
 from io import StringIO
 
 import pandas as pd
-from blocks import SmtpCredentialsBlock
 from config import Config
+from models import SmtpCredentialsBlock
 from prefect_snowflake import SnowflakeConnector
 from snowflake.connector import DictCursor
 

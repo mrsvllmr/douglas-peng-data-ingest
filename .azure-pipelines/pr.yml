@@ -280,6 +280,7 @@ stages:
           endpoint: "gcp-artifact-registry-service-connection"
         variables:
           runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+          connectorMatrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         displayName: 🥁 Prepare Prefect integration test execution
         condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         steps:
@@ -299,6 +300,17 @@ stages:
               PREFECT_ACR_PASSWORD: $(prefectacrpassword)
               PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
               PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
+            timeoutInMinutes: 10
+            retryCountOnTaskFailure: 2
+            displayName: 🔑 Set credentials for general Prefect Block
+
+          - script: |
+              echo "📦 Set credentials for all connectors from matrix..."
+              echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
+                python prefect/connectors/$connector_name/blocks.py
+              done
+            env:
               PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
               PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
               AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
@@ -334,7 +346,7 @@ stages:
               CRITEO_API_KEY: $(CRITEO_API_KEY)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
-            displayName: 🔑 Set credentials for Prefect Blocks
+            displayName: 🔑 Set credentials for Prefect Block per connector
 
   - stage: testing_connectors
     displayName: 🕵️‍♂️ Testing Prefect connectors
@@ -366,7 +378,7 @@ stages:
                 - script: |
                     echo "📦 Deploying all connectors from matrix..."
                     echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
+                      echo "� Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
                       prefect --no-prompt deploy -n 'test_*' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
                     done
                   env:

@@ -120,6 +120,7 @@ stages:
         dependsOn: tag_release
         variables:
           czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+          connectorMatrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         displayName: 🔑 Set credentials for Prefect Blocks
         steps:
           - checkout: self
@@ -142,6 +143,17 @@ stages:
               PREFECT_ACR_PASSWORD: $(prefectacrpassword)
               PREFECT_GAR_REPO_URL: $(gcp-docker-container-repository)
               PREFECT_GAR_SERVICE_ACCOUNT_JSON: $(gcp-docker-sa-key)
+            timeoutInMinutes: 10
+            retryCountOnTaskFailure: 2
+            displayName: 🔑 Set credentials for general Prefect Block
+
+          - script: |
+              echo "📦 Set credentials for all connectors from matrix..."
+              echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
+                python prefect/connectors/$connector_name/blocks.py
+              done
+            env:
               PREFECT_SNOWFLAKE_PRIVATE_KEY: $(PREFECT_SNOWFLAKE_PRIVATE_KEY)
               PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: $(PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE)
               AZURE_ADOBE_ANALYTICS_SAS_TOKEN: $(AZURE_ADOBE_ANALYTICS_SAS_TOKEN)
@@ -176,7 +188,7 @@ stages:
               CRITEO_API_KEY: $(CRITEO_API_KEY)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
-            displayName: 🔑 Set credentials for Prefect Blocks
+            displayName: 🔑 Set credentials for Prefect Block per connector
 
   - stage: testing_connectors
     displayName: 🕵️‍♂️ Testing Prefect connectors

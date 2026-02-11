@@ -2408,7 +2408,7 @@ wheels = [
 
 [[package]]
 name = "peng-data-ingest-framework"
-version = "1.1.0b4"
+version = "1.2.0b2"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -2448,6 +2448,8 @@ azure-blob = [
 azure-pipelines = [
     { name = "commitizen" },
     { name = "gitpython" },
+    { name = "google-auth" },
+    { name = "google-auth-oauthlib" },
     { name = "google-cloud-secret-manager" },
     { name = "google-cloud-storage" },
     { name = "mkdocs-git-revision-date-localized-plugin" },
@@ -2459,6 +2461,7 @@ azure-pipelines = [
     { name = "prefect-shell" },
     { name = "prefect-snowflake" },
     { name = "prefect-sqlalchemy" },
+    { name = "questionary" },
     { name = "ruff" },
     { name = "yamllint" },
 ]
@@ -2478,6 +2481,9 @@ criteo = [
 ]
 dev = [
     { name = "commitizen" },
+    { name = "google-auth" },
+    { name = "google-auth-oauthlib" },
+    { name = "google-cloud-secret-manager" },
     { name = "mkdocs-git-revision-date-localized-plugin" },
     { name = "mkdocs-include-dir-to-nav" },
     { name = "mkdocs-material" },
@@ -2487,6 +2493,7 @@ dev = [
     { name = "prefect-shell" },
     { name = "prefect-snowflake" },
     { name = "prefect-sqlalchemy" },
+    { name = "questionary" },
     { name = "ruff" },
     { name = "yamllint" },
 ]
@@ -2561,6 +2568,8 @@ azure-blob = [
 azure-pipelines = [
     { name = "commitizen", specifier = "==4.9.1" },
     { name = "gitpython", specifier = "==3.1.45" },
+    { name = "google-auth", specifier = ">=2.0.0" },
+    { name = "google-auth-oauthlib", specifier = ">=1.0.0" },
     { name = "google-cloud-secret-manager", specifier = ">=2.23.1" },
     { name = "google-cloud-storage", specifier = ">=2.18.2" },
     { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.4.7" },
@@ -2572,6 +2581,7 @@ azure-pipelines = [
     { name = "prefect-shell", specifier = "==0.3.1" },
     { name = "prefect-snowflake", specifier = "==0.28.5" },
     { name = "prefect-sqlalchemy", specifier = "==0.5.2" },
+    { name = "questionary", specifier = ">=2.0.0" },
     { name = "ruff", specifier = "==0.11.5" },
     { name = "yamllint", specifier = "==1.35" },
 ]
@@ -2591,6 +2601,9 @@ criteo = [
 ]
 dev = [
     { name = "commitizen", specifier = "==4.9.1" },
+    { name = "google-auth", specifier = ">=2.0.0" },
+    { name = "google-auth-oauthlib", specifier = ">=1.0.0" },
+    { name = "google-cloud-secret-manager", specifier = ">=2.23.1" },
     { name = "mkdocs-git-revision-date-localized-plugin", specifier = "==1.4.7" },
     { name = "mkdocs-include-dir-to-nav", specifier = "==1.2.0" },
     { name = "mkdocs-material", specifier = "==9.5.0" },
@@ -2600,6 +2613,7 @@ dev = [
     { name = "prefect-shell", specifier = "==0.3.1" },
     { name = "prefect-snowflake", specifier = "==0.28.5" },
     { name = "prefect-sqlalchemy", specifier = "==0.5.2" },
+    { name = "questionary", specifier = ">=2.0.0" },
     { name = "ruff", specifier = "==0.11.5" },
     { name = "yamllint", specifier = "==1.35" },
 ]
