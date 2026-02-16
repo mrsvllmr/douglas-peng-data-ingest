@@ -5,20 +5,13 @@ pool:
   name: kube-base-agent
 
 variables:
-  - group: vg-prefect-static-web-app-deployment
-  - group: vg-prefect-slack-webhooks
+  - group: gcp-secret-retrievers
+  - group: gcp-containers
   - group: vg-prefect-deployment
-  - group: snowflake-dbt-credentials
   - name: storage-account-name
     value: datahubdbtartefacts
   - name: storage-account-container
     value: prd-dbt-artefacts
-  - group: ecom-blob-snowflake-export
-  - group: vg-prefect-bigquery-emarsys
-  - group: vg-prefect-gcs-adobe-analytics
-  - group: vg-prefect-gcs-message-broker
-  - group: gcp-secret-retrievers
-  - group: gcp-containers
   - name: GCS_BUCKET
     value: bkt-dgl-p-assets-datahub-artifacts-prd
   - name: GCS_PATH

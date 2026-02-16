@@ -5,13 +5,6 @@ pool:
   name: kube-base-agent
 
 variables:
-  - group: snowflake-dbt-credentials
-  - group: vg-prefect-slack-webhooks
-  - group: vg-prefect-deployment
-  - group: ecom-blob-snowflake-export
-  - group: vg-prefect-bigquery-emarsys
-  - group: vg-prefect-gcs-adobe-analytics
-  - group: vg-prefect-gcs-message-broker
   - group: gcp-secret-retrievers
   - group: gcp-containers
   - name: IMAGE

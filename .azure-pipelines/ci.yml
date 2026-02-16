@@ -12,14 +12,6 @@ pool:
 
 variables:
   - group: lock-ci-peng-data-ingest-framework
-  - group: vg-prefect-static-web-app-deployment
-  - group: vg-prefect-slack-webhooks
-  - group: vg-prefect-deployment
-  - group: snowflake-dbt-credentials
-  - group: ecom-blob-snowflake-export
-  - group: vg-prefect-bigquery-emarsys
-  - group: vg-prefect-gcs-adobe-analytics
-  - group: vg-prefect-gcs-message-broker
   - group: gcp-secret-retrievers
   - group: gcp-containers
   - name: IMAGE
