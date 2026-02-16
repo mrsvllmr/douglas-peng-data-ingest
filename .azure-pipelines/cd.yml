@@ -281,7 +281,8 @@ stages:
             displayName: 📘 Build and validate Mkdocs artifacts
 
           - bash: |
-              python .azure-pipelines/scripts/upload_to_gcs.py \
+              python .azure-pipelines/scripts/gcs_sync.py \
+                --operation upload \
                 --sa-key "$GCP_READER_SA_B64" \
                 --secret-name "gcp-bkt-dgl-p-assets-datahub-artifacts-prd-sa-key" \
                 --bucket "$(GCS_BUCKET)" \

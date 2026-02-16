@@ -224,12 +224,13 @@ stages:
             displayName: 📘 Build and validate Mkdocs artifacts
 
           - bash: |
-              python .azure-pipelines/scripts/upload_to_gcs.py \
-              --sa-key "$GCP_READER_SA_B64" \
-              --secret-name "gcp-bkt-dgl-n-assets-datahub-artifacts-stg-sa-key" \
-              --bucket "$(GCS_BUCKET)" \
-              --path "$(GCS_PATH)" \
-              --source "$(MKDOCS_PATH)"
+              python .azure-pipelines/scripts/gcs_sync.py \
+                --operation upload \
+                --sa-key "$GCP_READER_SA_B64" \
+                --secret-name "gcp-bkt-dgl-n-assets-datahub-artifacts-stg-sa-key" \
+                --bucket "$(GCS_BUCKET)" \
+                --path "$(GCS_PATH)" \
+                --source "$(MKDOCS_PATH)"
             env:
               GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
             displayName: ⏫ Upload to GCS Bucket
