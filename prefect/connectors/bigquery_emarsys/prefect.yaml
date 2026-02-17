@@ -47,26 +47,6 @@ pull:
       directory: /opt
 
 definitions:
-  work_pools:
-    base_pool: &base_pool
-      name: L
-      job_variables:
-        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
-        volume: "{{ get-dlt-dir.stdout }}"
-
-    production_work_pool: &production_work_pool
-      <<: *base_pool
-      name: docker
-      work_queue_name: emarsys-prod
-
-    qa_work_pool: &qa_work_pool
-      <<: *base_pool
-      work_queue_name: default
-
-    integration_test_work_pool: &integration_test_work_pool
-      <<: *base_pool
-      work_queue_name: fastlane
-
   concurrency_limits:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
@@ -76,6 +56,11 @@ definitions:
     base_config: &base_config
       version: "{{ get-execution-env.stdout }}"
       concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: L
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+          volume: "{{ get-dlt-dir.stdout }}"
       tags:
         - "{{ $EXECUTION_ENV }}"
 
@@ -114,7 +99,6 @@ deployments:
 
   - name: copy_bigquery_de_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇩🇪 Germany (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -212,7 +196,6 @@ deployments:
 
   - name: copy_bigquery_at_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇦🇹 Austria (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -331,7 +314,6 @@ deployments:
 
   - name: copy_bigquery_fr_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇫🇷 France (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -449,7 +431,6 @@ deployments:
 
   - name: copy_bigquery_it_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇮🇹 Italy (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -549,7 +530,6 @@ deployments:
 
   - name: copy_bigquery_nl_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇫🇷 France (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -639,7 +619,6 @@ deployments:
 
   - name: copy_bigquery_ch_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇨🇭 Switzerland (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -732,7 +711,6 @@ deployments:
 
   - name: copy_bigquery_be_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇧🇪 Belgium (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -822,7 +800,6 @@ deployments:
 
   - name: copy_bigquery_cz_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇨🇿 Czech (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -922,7 +899,6 @@ deployments:
 
   - name: copy_bigquery_sk_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇸🇰 Slovakia (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1020,7 +996,6 @@ deployments:
 
   - name: copy_bigquery_es_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇪🇸 Spain (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1135,7 +1110,6 @@ deployments:
 
   - name: copy_bigquery_lt_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇱🇹 Lithuania (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1242,7 +1216,6 @@ deployments:
 
   - name: copy_bigquery_hu_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇭🇺 Hungary (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1339,7 +1312,6 @@ deployments:
 
   - name: copy_bigquery_pl_emarsys_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇵🇱 Poland (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1446,7 +1418,6 @@ deployments:
 
   - name: copy_bigquery_de_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇩🇪 Germany (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1543,7 +1514,6 @@ deployments:
 
   - name: copy_bigquery_at_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇦🇹 Austria (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1661,7 +1631,6 @@ deployments:
 
   - name: copy_bigquery_fr_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇫🇷 France (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1778,7 +1747,6 @@ deployments:
 
   - name: copy_bigquery_it_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇮🇹 Italy (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1877,7 +1845,6 @@ deployments:
 
   - name: copy_bigquery_nl_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇫🇷 France (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -1966,7 +1933,6 @@ deployments:
 
   - name: copy_bigquery_ch_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇨🇭 Switzerland (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2058,7 +2024,6 @@ deployments:
 
   - name: copy_bigquery_be_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇧🇪 Belgium (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2147,7 +2112,6 @@ deployments:
 
   - name: copy_bigquery_cz_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇨🇿 Czech (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2246,7 +2210,6 @@ deployments:
 
   - name: copy_bigquery_sk_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇸🇰 Slovakia (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2343,7 +2306,6 @@ deployments:
 
   - name: copy_bigquery_es_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇪🇸 Spain (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2458,7 +2420,6 @@ deployments:
 
   - name: copy_bigquery_lt_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇱🇹 Lithuania (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2565,7 +2526,6 @@ deployments:
 
   - name: copy_bigquery_hu_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇭🇺 Hungary (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2662,7 +2622,6 @@ deployments:
 
   - name: copy_bigquery_pl_emarsys_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇵🇱 Poland (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:
@@ -2768,7 +2727,6 @@ deployments:
 
   - name: test_bigquery_emarsys
     <<: *standard_config
-    work_pool: *integration_test_work_pool
     description: Integration test deployment of BigQuery Emarsys data extraction
     entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
     parameters:

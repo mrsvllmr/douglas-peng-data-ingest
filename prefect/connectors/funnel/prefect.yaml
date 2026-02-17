@@ -39,25 +39,6 @@ pull:
       directory: /opt
 
 definitions:
-  work_pools:
-    base_pool: &base_pool
-      name: M
-      job_variables:
-        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
-
-    production_work_pool: &production_work_pool
-      <<: *base_pool
-      name: docker
-      work_queue_name: production
-
-    qa_work_pool: &qa_work_pool
-      <<: *base_pool
-      work_queue_name: default
-
-    integration_test_work_pool: &integration_test_work_pool
-      <<: *base_pool
-      work_queue_name: fastlane
-
   concurrency_limits:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
@@ -67,6 +48,11 @@ definitions:
     base_config: &base_config
       version: "{{ get-execution-env.stdout }}"
       concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: M
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+          volume: "{{ get-dlt-dir.stdout }}"
       tags:
         - "{{ $EXECUTION_ENV }}"
 
@@ -91,7 +77,6 @@ deployments:
 
   - name: snowflake_to_funnel_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: Copy SEO Cost data from Snowflake to funnel
     entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
     parameters:
@@ -107,7 +92,6 @@ deployments:
 
   - name: snowflake_to_funnel_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: Copy SEO Cost data from Snowflake to funnel
     entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
     parameters:
@@ -123,7 +107,6 @@ deployments:
 
   - name: test_funnel
     <<: *standard_config
-    work_pool: *integration_test_work_pool
     description: Integration test deployment of Snowlake to Funnel data extraction
     entrypoint: prefect/connectors/funnel/main.py:snowflake_to_funnel
     parameters:

@@ -47,26 +47,6 @@ pull:
       directory: /opt
 
 definitions:
-  work_pools:
-    base_pool: &base_pool
-      name: L
-      job_variables:
-        image: "{{ build_image.image_name }}:{{ build_image.tag }}"
-        volume: "{{ get-dlt-dir.stdout }}"
-
-    production_work_pool: &production_work_pool
-      <<: *base_pool
-      name: docker
-      work_queue_name: adobe-analytics-prod
-
-    qa_work_pool: &qa_work_pool
-      <<: *base_pool
-      work_queue_name: default
-
-    integration_test_work_pool: &integration_test_work_pool
-      <<: *base_pool
-      work_queue_name: fastlane
-
   concurrency_limits:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
@@ -76,6 +56,11 @@ definitions:
     base_config: &base_config
       version: "{{ get-execution-env.stdout }}"
       concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: L
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+          volume: "{{ get-dlt-dir.stdout }}"
       tags:
         - "{{ $EXECUTION_ENV }}"
 
@@ -140,7 +125,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_de_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇩🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -151,7 +135,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_de_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇩🇪 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -162,7 +145,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_loc_pl_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇵🇱 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -173,7 +155,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_pl_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇵🇱 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -184,7 +165,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_at_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇦🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -195,7 +175,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_at_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇦🇹 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -206,7 +185,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_be_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇧🇪 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -217,7 +195,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_be_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇧🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -228,7 +205,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_bg_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇧🇬 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -239,7 +215,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_cz_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇨🇿 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -250,7 +225,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_cz_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇨🇿 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -261,7 +235,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_ee_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇪🇪 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -272,7 +245,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_es_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇪🇸 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -283,7 +255,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_es_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇪🇸 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -294,7 +265,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_hr_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇭🇷 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -305,7 +275,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_fr_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇫🇷 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -316,7 +285,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_fr_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇫🇷 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -327,7 +295,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_hu_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇭🇺 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -338,7 +305,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_it_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇮🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -349,7 +315,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_it_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇮🇹 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -360,7 +325,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_lt_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇱🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -371,7 +335,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_lv_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇱🇻 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -382,7 +345,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_nl_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇳🇱 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -393,7 +355,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_nl_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇳🇱 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -404,7 +365,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_pt_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇵🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -415,7 +375,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_pt_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇵🇹 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -426,7 +385,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_ro_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇷🇴 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -437,7 +395,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_si_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇸🇮 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -448,7 +405,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_sk_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇸🇰 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -459,7 +415,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_loc_ch_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇨🇭 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -470,7 +425,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_ch_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇨🇭 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -481,7 +435,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_nb_onl_eur_com_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🌍 | Nocibe | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -492,7 +445,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_dk_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇩🇰 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -503,7 +455,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_fi_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇫🇮 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -514,7 +465,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_ie_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇮🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -525,7 +475,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_uk_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇬🇧 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -536,7 +485,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_se_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇸🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -547,7 +495,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_deen_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: 🇩🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -559,7 +506,6 @@ deployments:
   # Device Class specific deployment
   - name: copy_adobe_analytics_device_class_prod
     <<: *standard_config
-    work_pool: *production_work_pool
     description: Copy Adobe Analytics device class data from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -591,7 +537,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_de_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇩🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -602,7 +547,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_de_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇩🇪 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -613,7 +557,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_loc_pl_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇵🇱 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -624,7 +567,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_pl_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇵🇱 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -635,7 +577,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_at_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇦🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -646,7 +587,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_at_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇦🇹 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -657,7 +597,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_be_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇧🇪 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -668,7 +607,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_be_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇧🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -679,7 +617,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_bg_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇧🇬 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -690,7 +627,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_cz_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇨🇿 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -701,7 +637,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_cz_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇨🇿 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -712,7 +647,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_ee_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇪🇪 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -723,7 +657,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_es_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇪🇸 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -734,7 +667,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_es_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇪🇸 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -745,7 +677,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_hr_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇭🇷 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -756,7 +687,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_fr_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇫🇷 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -767,7 +697,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_fr_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇫🇷 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -778,7 +707,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_hu_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇭🇺 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -789,7 +717,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_it_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇮🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -800,7 +727,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_it_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇮🇹 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -811,7 +737,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_lt_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇱🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -822,7 +747,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_lv_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇱🇻 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -833,7 +757,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_nl_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇳🇱 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -844,7 +767,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_nl_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇳🇱 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -855,7 +777,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_pt_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇵🇹 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -866,7 +787,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_pt_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇵🇹 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -877,7 +797,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_ro_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇷🇴 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -888,7 +807,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_si_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇸🇮 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -899,7 +817,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_eur_sk_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇸🇰 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -910,7 +827,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_dgl_onl_loc_ch_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇨🇭 | Douglas | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -921,7 +837,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_ch_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇨🇭 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -932,7 +847,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_nb_onl_eur_com_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🌍 | Nocibe | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -943,7 +857,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_dk_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇩🇰 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -954,7 +867,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_fi_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇫🇮 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -965,7 +877,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_ie_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇮🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -976,7 +887,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_uk_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇬🇧 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -987,7 +897,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_se_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇸🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -998,7 +907,6 @@ deployments:
 
   - name: copy_adobe_analytics_parfumerie_pd_onl_eur_deen_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: 🇩🇪 | parfumdreams | Copy Adobe Analytics data feeds from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -1010,7 +918,6 @@ deployments:
   # Device Class specific deployments
   - name: copy_adobe_analytics_device_class_qa
     <<: *standard_config
-    work_pool: *qa_work_pool
     description: Copy Adobe Analytics device class data from GCS to Snowflake
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -1042,7 +949,6 @@ deployments:
 
   - name: test_adobe_analytics_dlt_datafeeds
     <<: *standard_config
-    work_pool: *integration_test_work_pool
     description: "Load Adobe Analytics data from GCS to Snowflake"
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
@@ -1069,7 +975,6 @@ deployments:
 
   - name: test_adobe_analytics_dlt_device_class
     <<: *standard_config
-    work_pool: *integration_test_work_pool
     description: "Load Adobe Analytics device class data from GCS to Snowflake"
     entrypoint: prefect/connectors/adobe_analytics_dlt/main.py:copy_adobe_analytics_datafeeds_to_snowflake
     parameters:
