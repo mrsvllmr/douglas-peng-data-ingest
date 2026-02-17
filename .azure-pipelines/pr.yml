@@ -293,6 +293,104 @@ stages:
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for general Prefect Block
 
+          - script: |
+              echo "📦 Set credentials for all connectors from matrix..."
+              echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
+                python prefect/deploy_blocks.py --blocks-path prefect/connectors/$connector_name/blocks.py --key-file $GCP_READER_SA_B64
+              done
+            env:
+              GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
+            timeoutInMinutes: 10
+            retryCountOnTaskFailure: 2
+            displayName: 🔑 Set credentials for Prefect Block per connector
+
+      - job: pytest
+        dependsOn:
+          - connector_changes
+        strategy:
+          matrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+        variables:
+          connectorMatrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+        displayName: 🧪 Run unit/integration tests for connector…
+        condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        steps:
+          - checkout: self
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              if [ -d "prefect/connectors/$(connector_name)/tests" ]; then
+                echo "##vso[task.setvariable variable=hasTests]true"
+                echo "✅ Tests directory found for $(connector_name)"
+              else
+                echo "##vso[task.setvariable variable=hasTests]false"
+                echo "ℹ️ No tests directory found for $(connector_name)"
+              fi
+            displayName: 🔍 Check if connector has tests
+
+          - task: UseDotNet@2
+            inputs:
+              version: 6.x
+            displayName: ⚙️ Install .NET Core SDK (for PublishCodeCoverageResults@2 task)
+
+          - script: |
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              UV_BIN_PATH="$HOME/.local/bin"
+              echo "##vso[task.prependpath]$UV_BIN_PATH"
+            displayName: ⚙️ Install uv package manager
+
+          - script: |
+              echo "##vso[task.setvariable variable=uv-cache-path;]$(uv cache dir)"
+            displayName: 📂 Get cache directory
+
+          - task: Cache@2
+            inputs:
+              key: '"uv-cache" | "$(Agent.OS)" | "$(connector_name)"'
+              restoreKeys: |
+                "uv-cache" | "$(Agent.OS)" | "$(connector_name)"
+                "uv-cache" | "$(Agent.OS)"
+              path: $(uv-cache-path)
+            displayName: 💾 Cache uv data
+
+          - script: |
+              echo "📦 Installing dependencies for connector: $(connector_name)"
+              uv sync --group $(connector_name)
+            condition: eq(variables.hasTests, 'true')
+            displayName: 📦 Install connector dependencies
+
+          - script: |
+              echo "🧪 Running pytest for connector: $(connector_name)"
+              uv run pytest prefect/connectors/$(connector_name)/tests \
+                --junitxml=test-results-$(connector_name).xml \
+                --cov=prefect/connectors/$(connector_name) \
+                --cov-report=xml:coverage-$(connector_name).xml \
+                --cov-report=html:htmlcov-$(connector_name) \
+                --cov-report=term \
+                -v
+            condition: eq(variables.hasTests, 'true')
+            displayName: 🧪 Run pytest for $(connector_name)
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFiles: "**/test-results-$(connector_name).xml"
+              testRunTitle: "Unit Tests - $(connector_name)"
+              failTaskOnFailedTests: false
+            condition: and(always(), eq(variables.hasTests, 'true'))
+            displayName: 📊 Publish test results
+
+          - task: PublishCodeCoverageResults@2
+            inputs:
+              codeCoverageTool: "Cobertura"
+              summaryFileLocation: "$(System.DefaultWorkingDirectory)/**/coverage-$(connector_name).xml"
+              # pathToSources: "prefect/connectors/$(connector_name)"
+              failIfCoverageEmpty: true
+            condition: and(succeededOrFailed(), eq(variables.hasTests, 'true'))
+            displayName: 📈 Publish coverage results
+
+          - script: |
+              uv cache prune --ci
+            displayName: ♻️ Prune cache before save
+
   - stage: testing_connectors
     displayName: 🕵️‍♂️ Testing Prefect connectors
     dependsOn: prepare_and_check
@@ -306,7 +404,7 @@ stages:
         variables:
           runnerTag: $[ stageDependencies.prepare_and_check.build_runner.outputs['set_tag.runnerTag'] ]
           connectorMatrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
-        displayName: 🚀 Deploy all Prefect test deployments
+        displayName: ⏫ Deploy all Prefect test deployments for changed connectors
         strategy:
           runOnce:
             deploy:
@@ -323,7 +421,7 @@ stages:
                 - script: |
                     echo "📦 Deploying all connectors from matrix..."
                     echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                      echo "� Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
+                      echo "⏫ Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
                       prefect --no-prompt deploy -n 'test_*' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
                     done
                   env:
@@ -342,7 +440,7 @@ stages:
           endpoint: "gcp-artifact-registry-service-connection"
         variables:
           runnerTag: $[ stageDependencies.prepare_and_check.build_runner.outputs['set_tag.runnerTag'] ]
-        displayName: 🧪 Testing connector…
+        displayName: ⚗️ Testing connector deployment in Prefect…
         condition: ne(stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         steps:
           - checkout: self
@@ -368,4 +466,4 @@ stages:
               python .azure-pipelines/scripts/run_deployments.py --deployment "test_$(connector_name)"
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
-            displayName: 🧪 Run integration test flows in Prefect test environment
+            displayName: ⚗️ Run end-to-end test flows in Prefect test environment
