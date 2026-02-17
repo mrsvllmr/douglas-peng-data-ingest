@@ -17,8 +17,6 @@ variables:
     value: peng/dif-mkdocs
   - name: MKDOCS_PATH
     value: $(Build.SourcesDirectory)/site
-  - name: PREFECT_STG_API_URL
-    value: https://prefect-stg.svc.dglecom.net/api
   - name: PREFECT_PRD_API_URL
     value: https://prefect.svc.dglecom.net/api
 
@@ -127,7 +125,7 @@ stages:
 
           - script: |
               prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
-            displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+            displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
 
           - script: |
               python prefect/deploy_blocks.py --blocks-path prefect/blocks.py --key-file $GCP_READER_SA_B64
@@ -136,18 +134,6 @@ stages:
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for general Prefect Block
-
-          - script: |
-              echo "📦 Set credentials for all connectors from matrix..."
-              echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
-                python prefect/deploy_blocks.py --blocks-path prefect/connectors/$connector_name/blocks.py --key-file $GCP_READER_SA_B64
-              done
-            env:
-              GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
-            timeoutInMinutes: 10
-            retryCountOnTaskFailure: 2
-            displayName: 🔑 Set credentials for Prefect Block per connector
 
   - stage: testing_connectors
     displayName: 🕵️‍♂️ Testing Prefect connectors
@@ -174,9 +160,9 @@ stages:
                   displayName: 🏷️ Switch to Git tag $(czVersion)
 
                 - script: |
-                    prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
+                    prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
                     prefect config set PREFECT_API_DEFAULT_LIMIT=500
-                  displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+                  displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
 
                 - script: |
                     echo "📦 Deploying all connectors from matrix..."
@@ -210,16 +196,25 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
+              prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
               prefect config set PREFECT_API_DEFAULT_LIMIT=500
-            displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+            displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
+
+          - script: |
+              echo "🔑 Set credentials for connector: $(connector_name) using file: prefect/connectors/$(connector_name)/blocks.py"
+              python prefect/deploy_blocks.py --blocks-path prefect/connectors/$(connector_name)/blocks.py --key-file $GCP_READER_SA_B64
+            env:
+              GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
+            timeoutInMinutes: 10
+            retryCountOnTaskFailure: 2
+            displayName: 🔑 Set credentials for connector specific Prefect Blocks
 
           - script: |
               echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"
               python .azure-pipelines/scripts/run_deployments.py --deployment "test_$(connector_name)"
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
-            displayName: 🧪 Run integration test flows in Prefect test environment
+            displayName: 🧪 Run integration test flows in Prefect PRD environment
 
   - stage: deployment
     dependsOn:
@@ -249,7 +244,7 @@ stages:
 
                 - script: |
                     prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
-                  displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
+                  displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
 
                 - script: |
                     echo "📦 Deploying all connectors from matrix..."

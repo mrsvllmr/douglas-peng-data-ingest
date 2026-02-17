@@ -132,7 +132,6 @@ stages:
         container: dif-devops-runner
         variables:
           czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
-          connectorMatrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         displayName: 🥁 Prepare Prefect integration test execution
         steps:
@@ -156,18 +155,6 @@ stages:
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for general Prefect Block
-
-          - script: |
-              echo "📦 Set credentials for all connectors from matrix..."
-              echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
-                python prefect/deploy_blocks.py --blocks-path prefect/connectors/$connector_name/blocks.py --key-file $GCP_READER_SA_B64
-              done
-            env:
-              GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
-            timeoutInMinutes: 10
-            retryCountOnTaskFailure: 2
-            displayName: 🔑 Set credentials for Prefect Block per connector
 
   - stage: deploy_connectors
     displayName: 🚀 Deploy Prefect connectors
@@ -199,6 +186,18 @@ stages:
                     prefect config set PREFECT_API_URL="${PREFECT_STG_API_URL}"
                     prefect config set PREFECT_API_DEFAULT_LIMIT=500
                   displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
+
+                - script: |
+                    echo "📦 Set connector credentials from matrix..."
+                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
+                      echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
+                      python prefect/deploy_blocks.py --blocks-path prefect/connectors/$connector_name/blocks.py --key-file $GCP_READER_SA_B64
+                    done
+                  env:
+                    GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
+                  timeoutInMinutes: 10
+                  retryCountOnTaskFailure: 2
+                  displayName: 🔑 Set credentials for connector specific Prefect Blocks
 
                 - script: |
                     echo "📦 Deploying all connectors from matrix..."
