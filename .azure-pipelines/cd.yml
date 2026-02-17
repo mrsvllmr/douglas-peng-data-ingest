@@ -7,7 +7,6 @@ pool:
 variables:
   - group: gcp-secret-retrievers
   - group: gcp-containers
-  - group: vg-prefect-deployment
   - name: storage-account-name
     value: datahubdbtartefacts
   - name: storage-account-container
@@ -20,6 +19,8 @@ variables:
     value: $(Build.SourcesDirectory)/site
   - name: PREFECT_STG_API_URL
     value: https://prefect-stg.svc.dglecom.net/api
+  - name: PREFECT_PRD_API_URL
+    value: https://prefect.svc.dglecom.net/api
 
 resources:
   containers:
@@ -125,7 +126,7 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+              prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
             displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
 
           - script: |
@@ -247,7 +248,7 @@ stages:
                   displayName: 🏷️ Switch to Git tag $(czVersion)
 
                 - script: |
-                    prefect config set PREFECT_API_URL=http://$(prefectvmip):4200/api
+                    prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
                   displayName: 🕹️ Set PREFECT_API_URL to Azure VM instance
 
                 - script: |
