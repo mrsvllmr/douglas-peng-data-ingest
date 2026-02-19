@@ -1,0 +1,272 @@
+########################################
+#                                      #
+#         Meta Store Sales             #
+#   (Meta Conversions API Connector)   #
+#                                      #
+########################################
+
+name: meta_store_sales
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-meta-store-sales
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/meta_store_sales/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: meta_store_sales
+        CONNECTOR_NAME: meta_store_sales
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt
+
+definitions:
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: L
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  schedules:
+    meta_store_sales_prod_schedule: &meta_store_sales_prod_schedule
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
+    meta_store_sales_qa_schedule: &meta_store_sales_qa_schedule
+      - cron: "0 8 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  snowflake_params:
+    source_prod: &source_prod
+      connector_block_name: "snowflake-meta-store-sales-connector-prd"
+      database: "DATA_SUPPLY_PRD"
+      table_schema: "ADSALES"
+      table: "DM_DATA_SUPPLY__ADSALES_META_DATA"
+
+    state_prod: &state_prod
+      connector_block_name: "snowflake-meta-store-sales-connector-prd"
+      database: "DATA_SUPPLY_PRD"
+      table_schema: "ADSALES"
+      table: "META_CONNECTOR_STATE"
+
+    source_qa: &source_qa
+      connector_block_name: "snowflake-meta-store-sales-connector-dev"
+      database: "DATA_SUPPLY_QA"
+      table_schema: "ADSALES"
+      table: "DM_DATA_SUPPLY__ADSALES_META_DATA"
+      fetch_batch_size: 10
+
+    state_qa: &state_qa
+      connector_block_name: "snowflake-meta-store-sales-connector-dev"
+      database: "DATA_SUPPLY_QA"
+      table_schema: "ADSALES"
+      table: "META_CONNECTOR_STATE"
+
+  deployment_templates:
+    prod_base: &prod_base
+      <<: *standard_config
+      entrypoint: prefect/connectors/meta_store_sales/main.py:send_store_sales_to_meta
+      schedules: *meta_store_sales_prod_schedule
+
+    qa_base: &qa_base
+      <<: *standard_config
+      entrypoint: prefect/connectors/meta_store_sales/main.py:send_store_sales_to_meta
+      schedules: *meta_store_sales_qa_schedule
+
+    test_base: &test_base
+      <<: *standard_config
+      entrypoint: prefect/connectors/meta_store_sales/main.py:send_store_sales_to_meta
+
+deployments:
+  # ! Deployments have to be named with suffix _qa or _prod or
+  # ! prefixed with test_ to pass validation!
+
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: meta_store_sales_de_prod
+    <<: *prod_base
+    description: 🇩🇪 | Germany | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "DE"
+        meta_api:
+          credentials_block_name: "meta-credentials-de"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-01-01"
+
+  - name: meta_store_sales_at_prod
+    <<: *prod_base
+    description: 🇦🇹 | Austria | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "AT"
+        meta_api:
+          credentials_block_name: "meta-credentials-at"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-01-01"
+
+  - name: meta_store_sales_nl_prod
+    <<: *prod_base
+    description: 🇳🇱 | Netherlands | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "NL"
+        meta_api:
+          credentials_block_name: "meta-credentials-nl"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-01-01"
+
+  - name: meta_store_sales_ch_prod
+    <<: *prod_base
+    description: 🇨🇭 | Switzerland | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "CH"
+        meta_api:
+          credentials_block_name: "meta-credentials-ch"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-01-01"
+
+  - name: meta_store_sales_be_prod
+    <<: *prod_base
+    description: 🇧🇪 | Belgium | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "BE"
+        meta_api:
+          credentials_block_name: "meta-credentials-be"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-01-01"
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: meta_store_sales_de_qa
+    <<: *qa_base
+    description: 🇩🇪 | Germany | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "DE"
+        meta_api:
+          credentials_block_name: "meta-credentials-de"
+          test_event_code: "TEST12345"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-02-01"
+
+  - name: meta_store_sales_at_qa
+    <<: *qa_base
+    description: 🇦🇹 | Austria | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "AT"
+        meta_api:
+          credentials_block_name: "meta-credentials-at"
+          test_event_code: "TEST12345"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-02-01"
+
+  - name: meta_store_sales_nl_qa
+    <<: *qa_base
+    description: 🇳🇱 | Netherlands | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "NL"
+        meta_api:
+          credentials_block_name: "meta-credentials-nl"
+          test_event_code: "TEST12345"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-02-01"
+
+  - name: meta_store_sales_ch_qa
+    <<: *qa_base
+    description: 🇨🇭 | Switzerland | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "CH"
+        meta_api:
+          credentials_block_name: "meta-credentials-ch"
+          test_event_code: "TEST12345"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-02-01"
+
+  - name: meta_store_sales_be_qa
+    <<: *qa_base
+    description: 🇧🇪 | Belgium | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "BE"
+        meta_api:
+          credentials_block_name: "meta-credentials-be"
+          test_event_code: "TEST12345"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-02-01"
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_meta_store_sales_de
+    <<: *test_base
+    description: 🇩🇪 | Germany | TEST - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "DE"
+        meta_api:
+          credentials_block_name: "meta-credentials-de"
+          test_event_code: "TEST12345"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-02-01"
