@@ -294,19 +294,6 @@ stages:
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for general Prefect Block
 
-          - script: |
-              set -euo pipefail
-              echo "📦 Set credentials for all connectors from matrix..."
-              echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
-                python prefect/deploy_blocks.py --blocks-path prefect/connectors/$connector_name/blocks.py --key-file $GCP_READER_SA_B64
-              done
-            env:
-              GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
-            timeoutInMinutes: 10
-            retryCountOnTaskFailure: 2
-            displayName: 🔑 Set credentials for Prefect Block per connector
-
       - job: pytest
         dependsOn:
           - connector_changes
