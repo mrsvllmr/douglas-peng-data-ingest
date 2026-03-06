@@ -128,6 +128,7 @@ stages:
             displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
 
           - script: |
+              set -euo pipefail
               python prefect/deploy_blocks.py --blocks-path prefect/blocks.py --key-file $GCP_READER_SA_B64
             env:
               GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
@@ -201,6 +202,7 @@ stages:
             displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
 
           - script: |
+              set -euo pipefail
               echo "🔑 Set credentials for connector: $(connector_name) using file: prefect/connectors/$(connector_name)/blocks.py"
               python prefect/deploy_blocks.py --blocks-path prefect/connectors/$(connector_name)/blocks.py --key-file $GCP_READER_SA_B64
             env:

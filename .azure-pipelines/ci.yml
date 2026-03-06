@@ -149,6 +149,7 @@ stages:
             displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
           - script: |
+              set -euo pipefail
               python prefect/deploy_blocks.py --blocks-path prefect/blocks.py --key-file $GCP_READER_SA_B64
             env:
               GCP_READER_SA_B64: $(prj-dgl-n-assets-secret-reader-sa-key)
@@ -188,6 +189,7 @@ stages:
                   displayName: 🕹️ Set PREFECT_API_URL to Prefect QA instance
 
                 - script: |
+                    set -euo pipefail
                     echo "📦 Set connector credentials from matrix..."
                     echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
                       echo "🔑 Set credentials for connector: $connector_name using file: prefect/connectors/$connector_name/blocks.py"
