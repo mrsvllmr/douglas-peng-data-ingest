@@ -6,10 +6,11 @@ from unittest.mock import MagicMock, patch
 import pyarrow as pa
 import pytest
 from tests.conftest import make_sftp_entry
-from utils import read_csv_files
+from utils import _repair_excel_text_prefix_rows, read_csv_files
 
 _EXPECTED_ALL_FILES = 2
 _MOCK_FILE_SIZE = 999
+_EXPECTED_REPAIRED_TABLE_ROWS = 2
 
 
 @pytest.mark.unit
@@ -192,3 +193,80 @@ class TestReadCsvFilesMetadataColumns:
         with patch("utils.get_run_logger", return_value=MagicMock()):
             tables = list(read_csv_files(mock_sftp, "/remote", None))
         assert all(v is None for v in tables[0].column("country").to_pylist())
+
+
+@pytest.mark.unit
+class TestRepairExcelTextPrefixRows:
+    """Verify _repair_excel_text_prefix_rows handles Excel apostrophe artifacts."""
+
+    def test_no_change_when_all_rows_have_correct_column_count(self) -> None:
+        """Return unmodified bytes and 0 when every row has the expected count."""
+        content = b"A;B;C\n1;2;3\n4;5;6\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == content
+        assert count == 0
+
+    def test_strips_excel_prefix_field_when_row_has_one_extra_column(self) -> None:
+        """Remove the apostrophe-prefixed field and fix the column count."""
+        # Row 2 has an extra field "'60465" before the clean value "60465".
+        content = b"A;B;C\n1;'60465;60465;3\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == b"A;B;C\n1;60465;3\n"
+        assert count == 1
+
+    def test_strips_excel_prefix_field_when_duplicate_follows(self) -> None:
+        """Remove the apostrophe-prefixed field when a clean duplicate follows."""
+        # Header has 2 cols; data row has 3 fields (one extra: the apostrophe artifact).
+        content = b"A;B\n'ABC123;ABC123;val\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == b"A;B\nABC123;val\n"
+        assert count == 1
+
+    def test_leaves_row_unchanged_when_unrepairable(self) -> None:
+        """Do not modify rows where removing apostrophe fields overshoots the target."""
+        # Two apostrophe fields → removing both gives 1 column, not 3.
+        content = b"A;B;C\n'X;'Y;1;2;3\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == content
+        assert count == 0
+
+    def test_repairs_only_affected_rows_leaves_others_intact(self) -> None:
+        """Repair only affected rows; leave all other rows intact."""
+        content = b"A;B;C\n1;2;3\n1;'999;999;3\n7;8;9\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == b"A;B;C\n1;2;3\n1;999;3\n7;8;9\n"
+        assert count == 1
+
+    def test_empty_content_returns_unchanged(self) -> None:
+        """Return the original bytes unchanged when content is empty."""
+        result, count = _repair_excel_text_prefix_rows(b"")
+        assert result == b""
+        assert count == 0
+
+    def test_read_csv_files_repairs_excel_prefix_rows_automatically(
+        self, mock_sftp: MagicMock,
+    ) -> None:
+        """read_csv_files repairs Excel text-prefix rows before parsing."""
+        # 3-column CSV where one data row has the Excel apostrophe artifact.
+        csv_with_artifact = (
+            b"TransactionID;Amount;Currency\n"
+            b"0012-ABC;10.00;EUR\n"
+            b"'0034-DEF;0034-DEF;20.00;EUR\n"  # <-- spurious extra field
+        )
+        t1 = datetime(2025, 2, 1, tzinfo=UTC).timestamp()
+        mock_sftp.listdir_attr.return_value = [
+            make_sftp_entry("report_DE_20250201.csv", t1),
+        ]
+        mock_file = MagicMock()
+        mock_file.read.return_value = csv_with_artifact
+        mock_file.__enter__ = MagicMock(return_value=mock_file)
+        mock_file.__exit__ = MagicMock(return_value=False)
+        mock_sftp.open.return_value = mock_file
+
+        with patch("utils.get_run_logger", return_value=MagicMock()):
+            tables = list(read_csv_files(mock_sftp, "/remote", None))
+
+        assert len(tables) == 1
+        assert tables[0].num_rows == _EXPECTED_REPAIRED_TABLE_ROWS
+        ids = tables[0].column("TransactionID").to_pylist()
+        assert ids == ["0012-ABC", "0034-DEF"]

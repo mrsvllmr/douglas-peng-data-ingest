@@ -1,8 +1,19 @@
+# Resolved automatically by Docker to the actual build host platform (e.g. linux/arm64/v8).
+# Declaring it here (without a default) before the first FROM lets Docker populate it
+# so the builder stage can run natively without QEMU emulation.
+ARG BUILDPLATFORM="linux/amd64"
+
 # Stage 1: Builder stage for dependencies
-FROM python:3.11-slim AS builder
+# --platform=${BUILDPLATFORM} → runs natively on the build host (arm64 on Apple Silicon,
+# amd64 elsewhere).  No QEMU needed for the heavy `uv sync` step.
+FROM --platform=${BUILDPLATFORM} python:3.11-slim AS builder
 
 ARG CONNECTOR_NAME
 ARG DEPENDENCY_GROUP
+ARG TARGETPLATFORM="linux/amd64"
+ARG BUILDPLATFORM="linux/amd64"
+ARG PLATFORM="linux/amd64"
+
 
 # Copy only necessary files for dependency installation
 COPY pyproject.toml .

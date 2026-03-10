@@ -66,5 +66,5 @@ class TestCheckHostReachable:
             pytest.raises(RuntimeError),
         ):
             check_host_reachable.fn("host", timeout=1)
-        called_host, called_port = mock_conn.call_args[0][0]
+        _called_host, called_port = mock_conn.call_args[0][0]
         assert called_port == _DEFAULT_PORT
