@@ -1,0 +1,119 @@
+# teams-notifier – Continuous Delivery
+#
+# Manually triggered pipeline that creates a stable release of teams-notifier.
+# Bumps version to next stable (no prerelease), generates a changelog, creates an
+# annotated tag, and publishes a stable wheel to Azure Artifacts.
+#
+# Trigger: manual only
+# Parameters:
+#   annotatedTagMessage: Release description (e.g., "Add retry on 429 rate limit errors")
+name: teams-notifier - Continuous Delivery
+trigger: none
+
+pool:
+  name: kube-base-agent
+
+variables:
+  - group: gcp-containers
+  - group: azure-artifacts
+
+parameters:
+  - name: annotatedTagMessage
+    type: string
+    displayName: "Release description (e.g., 'Add retry on 429 rate limit errors')"
+
+resources:
+  containers:
+    - container: dif-devops-runner
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+      endpoint: "gcp-artifact-registry-service-connection"
+
+stages:
+  - stage: pre_deployment_tasks
+    displayName: ☑️ Pre-Deployment tasks
+    jobs:
+      - job: tag_release
+        container: dif-devops-runner
+        displayName: 🏷️ Tag and push stable release
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git config --global user.email "commitizen@example.com"
+              git config --global user.name "Commitizen"
+            displayName: 👤 Set Git user for tagging
+
+          - script: |
+              LATEST_STABLE_TAG=$(git tag --list 'teams-notifier-v*' | grep -v '[a-z]' | sort -V | tail -n 1)
+              echo "##vso[task.setvariable variable=latestStableTag]$LATEST_STABLE_TAG"
+              echo "Latest stable teams-notifier tag: $LATEST_STABLE_TAG"
+            displayName: 🪧 Get latest stable teams-notifier Git tag
+
+          - script: |
+              cd teams_notifier
+              cz bump --yes --annotated-tag-message "${{ parameters.annotatedTagMessage }}"
+              VERSION=$(cz version -p)
+              echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
+              echo "Bumped teams-notifier version: $VERSION"
+            name: set_version
+            displayName: 🔢 Bump version with Commitizen
+
+          - script: |
+              cd teams_notifier
+              FILE_NAME="/docs/releases/teams-notifier_$(date -u +%Y-%m-%d)_$(cz version -p).md"
+              cz changelog \
+                --start-rev="$(latestStableTag)" \
+                --extra release_name="${{ parameters.annotatedTagMessage }}" \
+                --file-name="$FILE_NAME"
+              git add "$FILE_NAME"
+              git commit -m "chore: update teams-notifier changelog [skip ci]"
+            displayName: 🪵 Generate changelog with Commitizen
+
+          - script: |
+              git push origin HEAD:main
+              git push origin --tags
+            displayName: 🏷️ Tag and push release
+
+          - script: |
+              echo "##vso[build.updatebuildnumber]$(cd teams_notifier && cz version -p)"
+              echo "##vso[build.addbuildtag]$(cd teams_notifier && cz version -p)"
+            displayName: 🔖 Update build number and add build tag
+
+      - job: publish_to_artifacts
+        dependsOn: tag_release
+        container: dif-devops-runner
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+        displayName: 📦 Publish teams-notifier to Azure Artifacts (stable)
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git checkout tags/teams-notifier-v$(czVersion)
+            displayName: 🏷️ Switch to Git tag teams-notifier-v$(czVersion)
+
+          - script: |
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              UV_BIN_PATH="$HOME/.local/bin"
+              echo "##vso[task.prependpath]$UV_BIN_PATH"
+            displayName: ⚙️ Install uv package manager
+
+          - script: |
+              uv build --directory teams_notifier
+            displayName: 📦 Build teams-notifier wheel
+
+          - script: |
+              uv publish teams_notifier/dist/* \
+                --publish-url "$(azure-artifacts-pypi-upload-url)"
+            env:
+              UV_PUBLISH_USERNAME: vsts
+              UV_PUBLISH_PASSWORD: $(System.AccessToken)
+            displayName: ⏫ Publish to Azure Artifacts

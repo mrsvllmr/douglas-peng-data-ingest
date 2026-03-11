@@ -1,0 +1,54 @@
+{
+  "$schema": "https://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "ColumnSet",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "auto",
+          "items": [
+            {
+              "type": "Icon",
+              "name": "{% if severity == 'high' %}ErrorCircle{% else %}Warning{% endif %}",
+              "color": "{% if severity == 'high' %}Attention{% else %}Warning{% endif %}"
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "{{ title | default('Alert') }}",
+              "weight": "Bolder",
+              "size": "Large",
+              "color": "{% if severity == 'high' %}Attention{% else %}Default{% endif %}",
+              "wrap": true
+            }
+          ],
+          "verticalContentAlignment": "Center",
+          "spacing": "Small"
+        }
+      ]
+    },
+    {
+      "type": "FactSet",
+      "facts": [
+        { "title": "Connector", "value": "{{ connector_name | default('unknown') }}" },
+        { "title": "Status", "value": "{{ status }}" },
+        { "title": "Timestamp", "value": "{{ timestamp }}" },
+        { "title": "Severity", "value": "{{ severity | default('medium') }}" }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "{{ error | default('No details provided.') }}",
+      "wrap": true,
+      "spacing": "Medium"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "{{ title | default('Alert') }}",
+      "weight": "Bolder",
+      "size": "Large",
+      "color": "{% if severity == 'high' %}Attention{% else %}Default{% endif %}"
+    },
+    {
+      "type": "FactSet",
+      "facts": [
+        { "title": "Status", "value": "{{ status }}" },
+        { "title": "Pipeline", "value": "{{ pipeline_name }}" },
+        { "title": "Timestamp", "value": "{{ timestamp }}" }
+      ]
+    }
+  ]
+}

@@ -28,6 +28,7 @@ dev = [
     "questionary>=2.0.0",
     "commitizen==4.9.1",
     "mkdocs-include-dir-to-nav==1.2.0",
+    "teams-notifier",
 ]
 azure-pipelines = [
     "ruff==0.11.5",
@@ -52,6 +53,7 @@ azure-pipelines = [
     "google-auth-oauthlib>=1.0.0",
     "questionary>=2.0.0",
     "mkdocs-include-dir-to-nav==1.2.0",
+    "teams-notifier",
 ]
 
 ###############################
@@ -134,6 +136,16 @@ meta_store_sales = [
     "prefect-snowflake==0.28.5",
     "requests>=2.31.0",
 ]
+# teams-notifier has dedicated CI/CD pipelines (.azure-pipelines/teams-notifier-*.yml).
+# This dependency group is used for local development and IDE support only.
+# For versioning, publishing, and release process, see docs/other/teams_notifier.md
+teams_notifier = [
+    "requests>=2.31.0",
+    "pydantic>=2.0.0",
+    "click>=8.0.0",
+    "jinja2>=3.1.0",
+    "pyyaml>=6.0.0",
+]
 google_ads_store_sales = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
@@ -152,6 +164,10 @@ asb_online_couponing = [
 
 # TODO: We might to switch to uv workspaces. Workspaces are uv's primary solution for monorepos with multiple packages.
 [tool.uv]
+# Exclude teams_notifier from workspace auto-detection: it has its own pyproject.toml for
+# standalone packaging/publishing, but it is NOT a uv workspace member — the monorepo
+# manages its test dependencies via the teams_notifier dependency group above.
+workspace.exclude = ["teams_notifier"]
 conflicts = [
     [
         { group = "bigquery-emarsys" },
@@ -169,8 +185,16 @@ conflicts = [
         { group = "zenloop" },
         { group = "meta_store_sales" },
         { group = "asb_online_couponing" },
+        { group = "teams_notifier" },
     ],
 ]
+[[tool.uv.index]]
+name = "douglas-ado"
+url = "https://pkgs.dev.azure.com/dglecom/DataHub/_packaging/PENG-teams-notifier/pypi/simple/"
+explicit = true
+
+[tool.uv.sources]
+teams-notifier = { index = "douglas-ado" }
 
 
 ############################
@@ -255,12 +279,12 @@ docstring-code-line-length = "dynamic"
 ############################
 
 [tool.pytest.ini_options]
-testpaths = ["prefect/connectors"]
+testpaths = ["prefect/connectors", "teams_notifier/tests"]
 python_files = "test_*.py"
 python_classes = "Test*"
 python_functions = "test_*"
 pythonpath = ["."]
-addopts = "--cov=prefect/connectors --cov-report=html --cov-report=term-missing --cov-report=xml --strict-markers -n auto"
+addopts = "--cov=prefect/connectors --cov=teams_notifier --cov-report=html --cov-report=term-missing --cov-report=xml --strict-markers -n auto"
 norecursedirs = [".*", "build", "dist", "__pycache__", "*.egg-info"]
 markers = [
     "dlt: Tests for dlt-based connectors",
@@ -269,7 +293,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["prefect/connectors"]
+source = ["prefect/connectors", "teams_notifier"]
 omit = [
     "*/tests/*",
     "*/__pycache__/*",

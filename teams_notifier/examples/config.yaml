@@ -1,0 +1,30 @@
+# Teams Notifier — Example Configuration
+# Copy this file and replace webhook URLs with your own.
+# Webhook URLs can reference environment variables: ${TEAMS_WEBHOOK_URL}
+
+channels:
+  alerts:
+    webhook_url: "${TEAMS_ALERTS_WEBHOOK_URL}"
+    description: "Critical alerts channel"
+  info:
+    webhook_url: "${TEAMS_INFO_WEBHOOK_URL}"
+    description: "General information channel"
+  reports:
+    webhook_url: "${TEAMS_REPORTS_WEBHOOK_URL}"
+    description: "Daily reports channel"
+
+templates:
+  alert_high:
+    path: "./alert_high.json"
+    description: "High-severity alert card with severity coloring"
+  info_simple:
+    path: "./info_simple.json"
+    description: "Simple informational card"
+  issue_card:
+    path: "./issue_card.json"
+    description: "Issue tracker card with table layout"
+
+defaults:
+  timeout_seconds: 30
+  max_retries: 3
+  retry_backoff_factor: 2.0

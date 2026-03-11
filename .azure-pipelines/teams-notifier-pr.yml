@@ -1,0 +1,234 @@
+# teams-notifier – Pull Request Checks
+#
+# This pipeline runs checks on the teams-notifier package for pull requests that modify
+# files under 'teams_notifier/'. It must be configured in Azure DevOps as a separate
+# pipeline with a branch policy path filter on 'teams_notifier/*'.
+#
+# Azure DevOps Setup Required:
+#   1. Register this file as a new pipeline in Azure DevOps
+#   2. Add a branch policy on 'main' referencing this pipeline
+#   3. Set path filter to 'teams_notifier/*' in the branch policy so it only runs when
+#      teams_notifier files change in a PR
+name: teams-notifier - Pull Request Checks
+trigger: none
+
+pool:
+  name: kube-base-agent
+
+variables:
+  - group: gcp-secret-retrievers
+  - group: gcp-containers
+  - name: IMAGE
+    value: $(gcp-docker-container-repository)/datahub-peng-dif-devops-runner
+
+stages:
+  - stage: prepare_and_check
+    displayName: 👀 Prepare testing and check teams-notifier guidelines
+    jobs:
+      - job: build_runner
+        displayName: 🛠 Build Docker image for DevOps runner
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+          - script: |
+              mapfile -t CHANGED_FILES < <(git diff --name-only origin/main HEAD | sort -u)
+
+              echo "🔀 Changed files in this PR:"
+              for file in "${CHANGED_FILES[@]}"; do
+                echo "$file"
+              done
+
+              TAG="main"
+              for file in "${CHANGED_FILES[@]}"; do
+                if [[ "$file" == ".azure-pipelines/config/Dockerfile" || "$file" == "pyproject.toml" ]]; then
+                  TAG="$(System.PullRequest.PullRequestId)"
+                  break
+                fi
+              done
+
+              echo "##vso[task.setvariable variable=runnerTag;isoutput=true]$TAG"
+              echo "ℹ️ Set Docker image tag to $TAG."
+            name: set_tag
+            displayName: 🏷️ Set image tag depending on changes important to the Hosted Runner
+
+          - bash: |
+              gcp-docker-login "$(gcp-docker-sa-key)"
+            condition: ne(variables['set_tag.runnerTag'], 'main')
+            displayName: ☎️ Login to Google Container Registry
+
+          - bash: |
+              docker-buildx \
+                --file .azure-pipelines/config/Dockerfile \
+                --tag "${IMAGE}:$(set_tag.runnerTag)" \
+                --build-arg UV_INDEX_DOUGLAS_ADO_USERNAME="vsts" \
+                --secret id=UV_INDEX_DOUGLAS_ADO_PASSWORD,env=UV_INDEX_DOUGLAS_ADO_PASSWORD \
+                --push \
+                .
+            env:
+              UV_INDEX_DOUGLAS_ADO_PASSWORD: $(System.AccessToken)
+            condition: ne(variables['set_tag.runnerTag'], 'main')
+            displayName: 🏗️ Build Docker image for DevOps runner
+
+      - job: check_commit_messages
+        dependsOn: build_runner
+        container:
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+          endpoint: "gcp-artifact-registry-service-connection"
+        variables:
+          runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+        displayName: 🔦 Check commit messages for Conventional Commits compliance
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+          - script: |
+              cd teams_notifier
+              cz check --rev-range origin/main..HEAD
+            displayName: 🔍 Check commit messages with Commitizen (teams-notifier config)
+
+      - job: check_pr_naming
+        displayName: 📇 Check for branch/PR naming compliance
+        steps:
+          - checkout: self
+            displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+          - script: |
+              PR_TITLE="$(curl --silent -u azdo:$SYSTEM_ACCESSTOKEN \
+              $(System.CollectionUri)_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(System.PullRequest.PullRequestId)?api-version=5.1 \
+              | jq -r .title)"
+
+              echo "##vso[task.setvariable variable=pr_title]${PR_TITLE}"
+            env:
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+            displayName: 🎶 Extract pull request title
+
+          - script: |
+              pattern='\[SNFL-[0-9]{4}\]( \[!SH\])? [A-Z].*'
+              input="$(pr_title)"
+              echo "🎶 Title of the pull request: $(pr_title)"
+
+              if [[ $input =~ $pattern ]]; then
+                  echo "✅ The PR title matches the naming rules for features."
+              else
+                  echo "❌ The PR title does not match the naming rules for features."
+                  exit 1
+              fi
+            displayName: 🔍 Check for PR title naming compliance
+
+          - script: |
+              pattern='^refs\/heads\/SNFL-[0-9]{4}-?'
+              input="$(system.pullRequest.sourceBranch)"
+              echo "🎶 Name of the branch: $(system.pullRequest.sourceBranch)"
+
+              if [[ $input =~ $pattern ]]; then
+                  echo "✅ The branch name matches the naming rules for features."
+              else
+                  echo "❌ The branch name does not match the naming rules for features."
+                  exit 1
+              fi
+            displayName: 🔍 Check for branch naming compliance
+
+      - job: ruff
+        dependsOn: build_runner
+        container:
+          image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:$(runnerTag)"
+          endpoint: "gcp-artifact-registry-service-connection"
+        variables:
+          runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
+        displayName: 🕵️ Ensure good Python syntax and catch errors
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            displayName: ℹ️ Checkout with branch "$(system.pullRequest.sourceBranch)"
+
+          - script: |
+              CHANGED_PYTHON_FILES=($(git diff --name-only --diff-filter=ACMR origin/main HEAD -- 'teams_notifier/*.py' 'teams_notifier/**/*.py' | sort | uniq))
+              echo "##vso[task.setvariable variable=changedPythonFiles]${CHANGED_PYTHON_FILES[@]}"
+            displayName: 🔀 Get new/modified .py files in teams_notifier/
+
+          - script: |
+              echo "🖍️ Linting the following path: $(changedPythonFiles)"
+              echo "ℹ️ Execution ruff in version $(ruff --version)."
+              ruff check $(changedPythonFiles) \
+                --config pyproject.toml \
+                --unsafe-fixes \
+                --output-format azure \
+                --verbose
+            condition: ne(variables.changedPythonFiles, '')
+            displayName: 🖍️ Lint Python files with ruff
+
+      - job: pytest
+        displayName: 🧪 Run unit tests for teams-notifier
+        steps:
+          - checkout: self
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - task: UseDotNet@2
+            inputs:
+              version: 6.x
+            displayName: ⚙️ Install .NET Core SDK (for PublishCodeCoverageResults@2 task)
+
+          - script: |
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              UV_BIN_PATH="$HOME/.local/bin"
+              echo "##vso[task.prependpath]$UV_BIN_PATH"
+            displayName: ⚙️ Install uv package manager
+
+          - script: |
+              echo "##vso[task.setvariable variable=uv-cache-path;]$(uv cache dir)"
+            displayName: 📂 Get cache directory
+
+          - task: Cache@2
+            inputs:
+              key: '"uv-cache" | "$(Agent.OS)" | "teams-notifier"'
+              restoreKeys: |
+                "uv-cache" | "$(Agent.OS)" | "teams-notifier"
+                "uv-cache" | "$(Agent.OS)"
+              path: $(uv-cache-path)
+            displayName: 💾 Cache uv data
+
+          - script: |
+              echo "📦 Installing dependencies for teams-notifier"
+              uv sync --group teams_notifier
+            env:
+              UV_INDEX_DOUGLAS_ADO_USERNAME: "vsts"
+              UV_INDEX_DOUGLAS_ADO_PASSWORD: "$(System.AccessToken)"
+            displayName: 📦 Install teams-notifier dependencies
+
+          - script: |
+              set -euo pipefail
+              echo "🧪 Running pytest for teams-notifier"
+              uv run pytest teams_notifier/tests \
+                --junitxml=test-results-teams-notifier.xml \
+                --cov=teams_notifier \
+                --cov-report=xml:coverage-teams-notifier.xml \
+                --cov-report=html:htmlcov-teams-notifier \
+                --cov-report=term \
+                -v
+            displayName: 🧪 Run pytest for teams-notifier
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFiles: "**/test-results-teams-notifier.xml"
+              testRunTitle: "Unit Tests - teams-notifier"
+              failTaskOnFailedTests: false
+            condition: always()
+            displayName: 📊 Publish test results
+
+          - task: PublishCodeCoverageResults@2
+            inputs:
+              codeCoverageTool: "Cobertura"
+              summaryFileLocation: "$(System.DefaultWorkingDirectory)/**/coverage-teams-notifier.xml"
+              failIfCoverageEmpty: true
+            condition: succeededOrFailed()
+            displayName: 📈 Publish coverage results
+
+          - script: |
+              uv cache prune --ci
+            displayName: ♻️ Prune cache before save

@@ -1,0 +1,20 @@
+channels:
+  alerts:
+    webhook_url: "https://example.webhook.office.com/webhookb2/alerts-channel"
+    description: "Critical alerts channel"
+  info:
+    webhook_url: "https://example.webhook.office.com/webhookb2/info-channel"
+    description: "General information channel"
+
+templates:
+  alert_high:
+    path: "./templates/alert_high.json"
+    description: "High-severity alert card"
+  info_simple:
+    path: "./templates/info_simple.json"
+    description: "Simple information card"
+
+defaults:
+  timeout_seconds: 30
+  max_retries: 3
+  retry_backoff_factor: 2.0

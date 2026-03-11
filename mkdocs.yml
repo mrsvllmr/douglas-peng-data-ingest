@@ -36,6 +36,7 @@ nav:
                   - Google Ads Store Sales: integrations/google_ads_store_sales.md
         - Other Concepts:
                   - Standard Integration Pattern: other/sip.md
+                  - Teams Notifier: other/teams_notifier.md
         - Release Notes: releases
         # ! TODO - RBAC Docs - Add link when new instance is available
 

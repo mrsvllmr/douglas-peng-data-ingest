@@ -1,0 +1,111 @@
+# teams-notifier – Continuous Integration
+#
+# Automatically bumps the version, creates a beta tag, and publishes a beta wheel to
+# Azure Artifacts when changes to teams_notifier/ are merged to main.
+#
+# Trigger: commits to main that modify files under teams_notifier/
+# The path filter in the trigger ensures this pipeline only fires when teams-notifier
+# files actually change, decoupling it from the connector CI/CD cycle.
+name: teams-notifier - Continuous Integration
+trigger:
+  batch: false
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - teams_notifier/
+
+lockBehavior: sequential
+
+pool:
+  name: kube-base-agent
+
+variables:
+  - group: gcp-containers
+  - group: azure-artifacts
+
+resources:
+  containers:
+    - container: dif-devops-runner
+      image: "$(gcp-docker-container-repository)/datahub-peng-dif-devops-runner:main"
+      endpoint: "gcp-artifact-registry-service-connection"
+
+stages:
+  - stage: publish_beta
+    displayName: 📦 Publish teams-notifier beta
+    jobs:
+      - job: tag_release
+        container: dif-devops-runner
+        displayName: 🏷️ Tag beta release with Commitizen
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            fetchTags: true
+            displayName: ℹ️ Checkout with full history and tags
+
+          - script: |
+              git config --global user.email "commitizen@example.com"
+              git config --global user.name "Commitizen"
+            displayName: 👤 Set Git user for tagging
+
+          - script: |
+              LATEST_STABLE_TAG=$(git tag --list 'teams-notifier-v*' | grep -v '[a-z]' | sort -V | tail -n 1)
+              echo "##vso[task.setvariable variable=latestStableTag]$LATEST_STABLE_TAG"
+              echo "Latest stable teams-notifier tag: $LATEST_STABLE_TAG"
+            displayName: 🪧 Get latest stable teams-notifier Git tag
+
+          - script: |
+              cd teams_notifier
+              cz bump --yes --prerelease beta
+              VERSION=$(cz version -p)
+              echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
+              echo "Bumped teams-notifier version: $VERSION"
+            name: set_version
+            displayName: 🔢 Bump version as beta release with Commitizen
+
+          - script: |
+              git push origin HEAD:main
+              git push origin --tags
+            displayName: 🏷️ Tag and push release
+
+          - script: |
+              echo "##vso[build.updatebuildnumber]$(cd teams_notifier && cz version -p)"
+              echo "##vso[build.addbuildtag]$(cd teams_notifier && cz version -p)"
+            displayName: 🔖 Update build number and add build tag
+
+      - job: publish_to_artifacts
+        dependsOn: tag_release
+        container: dif-devops-runner
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+        displayName: 📦 Publish teams-notifier to Azure Artifacts (beta)
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git checkout tags/teams-notifier-v$(czVersion)
+            displayName: 🏷️ Switch to Git tag teams-notifier-v$(czVersion)
+
+          - script: |
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              UV_BIN_PATH="$HOME/.local/bin"
+              echo "##vso[task.prependpath]$UV_BIN_PATH"
+            displayName: ⚙️ Install uv package manager
+
+          - script: |
+              uv build --directory teams_notifier
+            displayName: 📦 Build teams-notifier wheel
+
+          - script: |
+              uv publish teams_notifier/dist/* \
+                --publish-url "$(azure-artifacts-pypi-upload-url)"
+            env:
+              UV_PUBLISH_USERNAME: vsts
+              UV_PUBLISH_PASSWORD: $(System.AccessToken)
+            displayName: ⏫ Publish to Azure Artifacts

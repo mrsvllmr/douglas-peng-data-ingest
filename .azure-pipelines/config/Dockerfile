@@ -13,10 +13,13 @@ FROM --platform=$build_for python:${PYTHON_VERSION} AS builder
 # - prevent uv from accidentally downloading isolated Python builds,
 # - pick a Python (use `/usr/bin/python3.12` on uv 0.5.0 and later),
 # - and finally declare `/app` as the target for `uv sync`.
+ARG UV_INDEX_DOUGLAS_ADO_USERNAME
+
 ENV UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
-    UV_PROJECT_ENVIRONMENT=/code/.venv
+    UV_PROJECT_ENVIRONMENT=/code/.venv \
+    UV_INDEX_DOUGLAS_ADO_USERNAME="${UV_INDEX_DOUGLAS_ADO_USERNAME}"
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.2 /uv /uvx /bin/
 
@@ -34,7 +37,11 @@ COPY pyproject.toml uv.lock ./
 
 # Synchronize dependencies.
 # This layer is cached until uv.lock or pyproject.toml change.
+# Build arg UV_INDEX_DOUGLAS_ADO_USERNAME is used only in this layer and not stored in the final image.
+# The password is injected via a BuildKit secret and never stored in any layer.
 RUN --mount=type=cache,target=/root/.cache \
+    --mount=type=secret,id=UV_INDEX_DOUGLAS_ADO_PASSWORD \
+    UV_INDEX_DOUGLAS_ADO_PASSWORD="$(cat /run/secrets/UV_INDEX_DOUGLAS_ADO_PASSWORD)" \
     uv sync \
       --frozen \
       --no-group dev \

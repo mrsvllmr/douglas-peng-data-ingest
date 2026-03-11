@@ -1,0 +1,112 @@
+[build-system]
+requires = ["setuptools>=61", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "teams-notifier"
+dynamic = ["version"]
+description = "Send Adaptive Cards to Microsoft Teams via Incoming Webhooks"
+readme = "README.md"
+requires-python = "~=3.11.1"
+license = "MIT"
+keywords = [
+    "teams",
+    "microsoft-teams",
+    "adaptive-cards",
+    "webhooks",
+    "notifications",
+]
+dependencies = [
+    "requests==2.32.5",
+    "pydantic==2.12.5",
+    "click==8.3.1",
+    "jinja2==3.1.6",
+    "pyyaml==6.0.3",
+]
+
+[project.scripts]
+teams-notify = "teams_notifier.cli:main"
+
+[tool.setuptools_scm]
+# Search parent directory for the git repo root (pyproject.toml is inside teams_notifier/)
+root = ".."
+# Only match tags prefixed with 'teams-notifier-v' to decouple versioning from monorepo tags
+tag_regex = "^teams-notifier-v(?P<version>.*)$"
+
+[tool.setuptools.package-dir]
+# Map the teams_notifier package to the current directory (project root = the package source)
+"teams_notifier" = "."
+
+[tool.setuptools]
+packages = ["teams_notifier"]
+
+[tool.setuptools.package-data]
+teams_notifier = ["py.typed"]
+
+############################
+#                          #
+#        Commitizen        #
+#                          #
+############################
+
+[tool.commitizen]
+name = "cz_customize"
+version = "0.0.1"
+tag_format = "teams-notifier-v$version"
+version_scheme = "pep440"
+version_provider = "uv"
+update_changelog_on_bump = false
+bump_message = "🔢 Bump: $current_version → $new_version [skip ci]"
+annotated_tag = true
+breaking_change_exclamation_in_title = true
+changelog_merge_prerelease = true
+changelog_file = "CHANGELOG.md"
+template = "../.azure-pipelines/config/CHANGELOG.md.j2"
+
+[tool.commitizen.customize]
+commit_parser = "^(?P<change_type>feat|fix|refactor|perf|docs|style|test|chore|ci|build|revert|BREAKING CHANGE)(?:\\((?P<scope>[^()\\r\\n]*)\\)|\\()?(?P<breaking>!)?:\\s(?P<message>.*)?"
+schema_pattern = "(build|bump|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\(\\S+\\))?!?: ([^\\n\\r]+)"
+changelog_pattern = "^(feat|fix|refactor|perf|docs|style|test|chore|ci|build|revert|BREAKING\\ CHANGE)(\\(.+\\))?!?:"
+bump_pattern = "^((BREAKING\\ CHANGE|\\w+)(\\(.+\\))?!?):"
+change_type_order = [
+    "💥 BREAKING CHANGE",
+    "✨ Features",
+    "🐛 Bugfixes",
+    "🔧 Refactor",
+    "⚡️ Performance",
+    "📚 Documentation",
+    "💅 Style",
+    "🧪 Tests",
+    "🏗️ Build",
+    "⚙️ CI",
+    "🧩 Chore",
+    "⏪ Revert",
+]
+
+[tool.commitizen.customize.change_type_map]
+feat = "✨ Features"
+fix = "🐛 Bugfixes"
+refactor = "🔧 Refactor"
+perf = "⚡️ Performance"
+docs = "📚 Documentation"
+style = "💅 Style"
+test = "🧪 Tests"
+chore = "🧩 Chore"
+ci = "⚙️ CI/CD"
+build = "🏗️ Build"
+revert = "⏪ Revert"
+
+[tool.commitizen.customize.bump_map]
+"^.+!$" = "MAJOR"
+"^BREAKING CHANGE" = "MAJOR"
+"^feat" = "MINOR"
+"^fix" = "PATCH"
+"^refactor" = "MAJOR"
+"^perf" = "PATCH"
+"^docs" = "PATCH"
+"^style" = "PATCH"
+"^test" = "PATCH"
+"^chore" = "PATCH"
+"^ci" = "PATCH"
+"^build" = "PATCH"
+"^revert" = "PATCH"
