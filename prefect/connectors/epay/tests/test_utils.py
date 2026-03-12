@@ -37,7 +37,8 @@ class TestReadCsvFilesFiltering:
         assert "_DE_" in mock_sftp.open.call_args[0][0]
 
     def test_country_filter_excludes_non_matching_files(
-        self, mock_sftp: MagicMock,
+        self,
+        mock_sftp: MagicMock,
     ) -> None:
         """Skip files that do not match the requested country marker."""
         t1 = datetime(2025, 2, 1, tzinfo=UTC).timestamp()
@@ -50,7 +51,8 @@ class TestReadCsvFilesFiltering:
         mock_sftp.open.assert_not_called()
 
     def test_last_modified_skips_files_on_or_before_cutoff(
-        self, mock_sftp: MagicMock,
+        self,
+        mock_sftp: MagicMock,
     ) -> None:
         """Skip files whose mtime is on or before the last_modified cutoff."""
         t1 = datetime(2025, 2, 1, tzinfo=UTC).timestamp()
@@ -66,7 +68,8 @@ class TestReadCsvFilesFiltering:
         assert "20250215" in mock_sftp.open.call_args[0][0]
 
     def test_end_value_skips_files_after_upper_bound(
-        self, mock_sftp: MagicMock,
+        self,
+        mock_sftp: MagicMock,
     ) -> None:
         """Skip files whose mtime is after end_value."""
         t1 = datetime(2025, 2, 1, tzinfo=UTC).timestamp()
@@ -154,7 +157,8 @@ class TestReadCsvFilesMetadataColumns:
         assert col.type.tz == "UTC"
 
     def test_company_id_is_first_four_chars_of_transaction_id(
-        self, mock_sftp: MagicMock,
+        self,
+        mock_sftp: MagicMock,
     ) -> None:
         """Derive company_id from the first four characters of TransactionID.
 
@@ -179,11 +183,13 @@ class TestReadCsvFilesMetadataColumns:
         with patch("utils.get_run_logger", return_value=MagicMock()):
             list(read_csv_files(mock_sftp, "/remote/reports", None))
         mock_sftp.open.assert_called_once_with(
-            "/remote/reports/report_DE_20250201.csv", "rb",
+            "/remote/reports/report_DE_20250201.csv",
+            "rb",
         )
 
     def test_country_code_is_none_when_absent_from_filename_and_no_param(
-        self, mock_sftp: MagicMock,
+        self,
+        mock_sftp: MagicMock,
     ) -> None:
         """Set country to None when filename lacks _XX_ pattern and no country param."""
         t1 = datetime(2025, 2, 1, tzinfo=UTC).timestamp()
@@ -244,7 +250,8 @@ class TestRepairExcelTextPrefixRows:
         assert count == 0
 
     def test_read_csv_files_repairs_excel_prefix_rows_automatically(
-        self, mock_sftp: MagicMock,
+        self,
+        mock_sftp: MagicMock,
     ) -> None:
         """read_csv_files repairs Excel text-prefix rows before parsing."""
         # 3-column CSV where one data row has the Excel apostrophe artifact.
@@ -268,5 +275,5 @@ class TestRepairExcelTextPrefixRows:
 
         assert len(tables) == 1
         assert tables[0].num_rows == _EXPECTED_REPAIRED_TABLE_ROWS
-        ids = tables[0].column("TransactionID").to_pylist()
+        ids = tables[0].column("transaction_id").to_pylist()
         assert ids == ["0012-ABC", "0034-DEF"]

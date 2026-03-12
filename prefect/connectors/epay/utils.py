@@ -13,6 +13,7 @@ import paramiko
 import pyarrow as pa
 import pyarrow.compute as pc
 from pyarrow import csv as pv
+from schema import apply_schema
 
 from prefect import get_run_logger
 
@@ -64,7 +65,7 @@ def _repair_excel_text_prefix_rows(
         if len(fields) == expected + 1:
             cleaned = [f for f in fields if not _EXCEL_PREFIX_FIELD_RE.match(f)]
             if len(cleaned) == expected:
-                suffix = line[len(stripped):]
+                suffix = line[len(stripped) :]
                 result.append(delimiter.join(cleaned) + suffix)
                 repaired_count += 1
                 continue
@@ -97,11 +98,11 @@ def read_csv_files(
             only files whose name contains ``_XX_`` are processed.
 
     Yields:
-        PyArrow Table, one per RecordBatch, enriched with five metadata
+        PyArrow Table, one per CSV file, enriched with five metadata
         columns: ``file_name``, ``file_last_modified``, ``file_size_bytes``,
-        ``country_code`` (ISO 3166-1 alpha-2, parsed from filename or
+        ``country`` (ISO 3166-1 alpha-2, parsed from filename or
         ``country`` param), and ``company_id`` (first four
-        characters of ``TransactionID``).
+        characters of the ``TransactionID`` source column).
 
     """
     logger = get_run_logger()
@@ -186,7 +187,8 @@ def read_csv_files(
 
         read_options = pv.ReadOptions(encoding="latin-1")
         parse_options = pv.ParseOptions(
-            delimiter=";", invalid_row_handler=_skip_invalid_row,
+            delimiter=";",
+            invalid_row_handler=_skip_invalid_row,
         )
         # Force every source column to string so that PyArrow never infers a
         # numeric type (e.g. int64 for all-digit PAN or EAN values).  Type
@@ -236,6 +238,7 @@ def read_csv_files(
             "file_size_bytes",
             pa.array([entry.st_size] * n, type=pa.int64()),
         )
+        table = apply_schema(table)
         yield table
 
         if invalid_row_count:

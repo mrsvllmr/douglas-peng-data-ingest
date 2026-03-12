@@ -17,16 +17,22 @@ build:
       stream_output: true
       expand_env_vars: true
 
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
   - prefect_docker.deployments.steps.build_docker_image:
       id: build_image
       requires: prefect-docker==0.6.2
       image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-epay
-      tag: "{{ get-execution-env.stdout }}-10"
+      tag: "{{ get-execution-env.stdout }}"
       dockerfile: prefect/connectors/epay/Dockerfile
       platform: linux/amd64
       buildargs:
         TARGETPLATFORM: linux/amd64
-        BUILDPLATFORM: linux/amd64
         PLATFORM: linux/amd64
         DEPENDENCY_GROUP: epay
         CONNECTOR_NAME: epay
@@ -82,7 +88,7 @@ deployments:
         path: /public/out
         env: PROD
         country: DE
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -99,7 +105,7 @@ deployments:
         path: /public/out
         env: PROD
         country: CH
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -116,7 +122,7 @@ deployments:
         path: /public/out
         env: PROD
         country: AT
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -133,7 +139,7 @@ deployments:
         path: /public/out
         env: PROD
         country: BE
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -150,7 +156,7 @@ deployments:
         path: /public/out
         env: PROD
         country: HU
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -167,7 +173,160 @@ deployments:
         path: /public/out
         env: PROD
         country: CZ
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_nl_prod
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: NL
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_pl_prod
+    <<: *standard_config
+    description: 🇵🇱 Poland (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: PL
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_sk_prod
+    <<: *standard_config
+    description: 🇸🇰 Slovakia (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: SK
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_ro_prod
+    <<: *standard_config
+    description: 🇷🇴 Romania (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: RO
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_it_prod
+    <<: *standard_config
+    description: 🇮🇹 Italy (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: IT
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_es_prod
+    <<: *standard_config
+    description: 🇪🇸 Spain (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: ES
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_pt_prod
+    <<: *standard_config
+    description: 🇵🇹 Portugal (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: PT
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_fr_prod
+    <<: *standard_config
+    description: 🇫🇷 France (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: FR
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_lt_prod
+    <<: *standard_config
+    description: 🇱🇹 Lithuania (PROD) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: PROD
+        country: LT
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -190,7 +349,7 @@ deployments:
         path: /public/out
         env: QA
         country: DE
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -207,7 +366,7 @@ deployments:
         path: /public/out
         env: QA
         country: CH
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -224,7 +383,7 @@ deployments:
         path: /public/out
         env: QA
         country: AT
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -241,7 +400,7 @@ deployments:
         path: /public/out
         env: QA
         country: BE
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -258,7 +417,7 @@ deployments:
         path: /public/out
         env: QA
         country: HU
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:
@@ -275,7 +434,160 @@ deployments:
         path: /public/out
         env: QA
         country: CZ
-        initial_value: "2025-01-01T00:00:00+01:00"
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_nl_qa
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: NL
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_pl_qa
+    <<: *standard_config
+    description: 🇵🇱 Poland (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: PL
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_sk_qa
+    <<: *standard_config
+    description: 🇸🇰 Slovakia (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: SK
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_ro_qa
+    <<: *standard_config
+    description: 🇷🇴 Romania (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: RO
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_it_qa
+    <<: *standard_config
+    description: 🇮🇹 Italy (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: IT
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_es_qa
+    <<: *standard_config
+    description: 🇪🇸 Spain (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: ES
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_pt_qa
+    <<: *standard_config
+    description: 🇵🇹 Portugal (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: PT
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_fr_qa
+    <<: *standard_config
+    description: 🇫🇷 France (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: FR
+        initial_value: "2024-01-01T00:00:00+01:00"
+        snowflake_config:
+          snowflake_destination_block: snowflake-epay-connector
+    schedules:
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+
+  - name: epay_lt_qa
+    <<: *standard_config
+    description: 🇱🇹 Lithuania (QA) | Ingest Epay payment files from SFTP into Snowflake
+    entrypoint: prefect/connectors/epay/main.py:epay_to_snowflake
+    parameters:
+      config:
+        path: /public/out
+        env: QA
+        country: LT
+        initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector
     schedules:

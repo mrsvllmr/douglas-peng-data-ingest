@@ -30,7 +30,8 @@ class TestCheckHostReachable:
         with (
             patch("main.get_run_logger", return_value=MagicMock()),
             patch(
-                "socket.create_connection", side_effect=OSError("connection refused"),
+                "socket.create_connection",
+                side_effect=OSError("connection refused"),
             ),
             pytest.raises(RuntimeError, match="not reachable"),
         ):

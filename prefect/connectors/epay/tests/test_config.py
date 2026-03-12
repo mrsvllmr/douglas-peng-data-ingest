@@ -61,21 +61,24 @@ class TestEpayConfigCountryDerivedNames:
     """Verify that pipeline_name and dataset_name are derived from country."""
 
     def test_pipeline_name_derived_from_country(
-        self, snowflake_dest: SnowflakeDestination,
+        self,
+        snowflake_dest: SnowflakeDestination,
     ) -> None:
         """Derive pipeline_name from country when not explicitly set."""
         config = EpayConfig(env="PROD", country="DE", snowflake_config=snowflake_dest)
         assert config.pipeline_name == "epay_de"
 
     def test_dataset_name_derived_from_country(
-        self, snowflake_dest: SnowflakeDestination,
+        self,
+        snowflake_dest: SnowflakeDestination,
     ) -> None:
         """Derive dataset_name from country when not explicitly set."""
         config = EpayConfig(env="PROD", country="CH", snowflake_config=snowflake_dest)
         assert config.dataset_name == "epay_ch"
 
     def test_country_code_lowercased_in_names(
-        self, snowflake_dest: SnowflakeDestination,
+        self,
+        snowflake_dest: SnowflakeDestination,
     ) -> None:
         """Lowercase the country code when building pipeline and dataset names."""
         config = EpayConfig(env="PROD", country="AT", snowflake_config=snowflake_dest)
@@ -83,7 +86,8 @@ class TestEpayConfigCountryDerivedNames:
         assert "at" in config.dataset_name
 
     def test_explicit_pipeline_name_not_overridden_by_country(
-        self, snowflake_dest: SnowflakeDestination,
+        self,
+        snowflake_dest: SnowflakeDestination,
     ) -> None:
         """Keep an explicitly set pipeline_name when country is also provided."""
         config = EpayConfig(
@@ -95,7 +99,8 @@ class TestEpayConfigCountryDerivedNames:
         assert config.pipeline_name == "custom_pipeline"
 
     def test_explicit_dataset_name_not_overridden_by_country(
-        self, snowflake_dest: SnowflakeDestination,
+        self,
+        snowflake_dest: SnowflakeDestination,
     ) -> None:
         """Keep an explicitly set dataset_name when country is also provided."""
         config = EpayConfig(
@@ -107,7 +112,8 @@ class TestEpayConfigCountryDerivedNames:
         assert config.dataset_name == "custom_dataset"
 
     def test_no_country_keeps_default_names(
-        self, snowflake_dest: SnowflakeDestination,
+        self,
+        snowflake_dest: SnowflakeDestination,
     ) -> None:
         """Keep default 'epay' names when no country is provided."""
         config = EpayConfig(env="PROD", snowflake_config=snowflake_dest)
