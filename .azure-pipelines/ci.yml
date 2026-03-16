@@ -19,7 +19,7 @@ variables:
   - name: GCS_BUCKET
     value: bkt-dgl-n-assets-datahub-artifacts-stg
   - name: GCS_PATH
-    value: peng/dif-mkdocs
+    value: peng/data-ingest-framework
   - name: MKDOCS_PATH
     value: $(Build.SourcesDirectory)/site
   - name: PREFECT_STG_API_URL

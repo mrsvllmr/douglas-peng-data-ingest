@@ -14,7 +14,7 @@ variables:
   - name: GCS_BUCKET
     value: bkt-dgl-p-assets-datahub-artifacts-prd
   - name: GCS_PATH
-    value: peng/dif-mkdocs
+    value: peng/data-ingest-framework
   - name: MKDOCS_PATH
     value: $(Build.SourcesDirectory)/site
   - name: PREFECT_PRD_API_URL
