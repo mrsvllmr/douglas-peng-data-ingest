@@ -10,7 +10,7 @@ from utils import _repair_excel_text_prefix_rows, read_csv_files
 
 _EXPECTED_ALL_FILES = 2
 _MOCK_FILE_SIZE = 999
-_EXPECTED_REPAIRED_TABLE_ROWS = 2
+_EXPECTED_REPAIRED_TABLE_ROWS = 1
 
 
 @pytest.mark.unit
@@ -212,36 +212,47 @@ class TestRepairExcelTextPrefixRows:
         assert result == content
         assert count == 0
 
-    def test_strips_excel_prefix_field_when_row_has_one_extra_column(self) -> None:
-        """Remove the apostrophe-prefixed field and fix the column count."""
-        # Row 2 has an extra field "'60465" before the clean value "60465".
+    def test_strips_apostrophe_from_field_value(self) -> None:
+        """Strip the leading apostrophe from the field value, keeping the field."""
+        # Row 2 has "'60465" — apostrophe is stripped, field stays; row remains 4 cols.
         content = b"A;B;C\n1;'60465;60465;3\n"
         result, count = _repair_excel_text_prefix_rows(content)
-        assert result == b"A;B;C\n1;60465;3\n"
+        assert result == b"A;B;C\n1;60465;60465;3\n"
         assert count == 1
 
-    def test_strips_excel_prefix_field_when_duplicate_follows(self) -> None:
-        """Remove the apostrophe-prefixed field when a clean duplicate follows."""
-        # Header has 2 cols; data row has 3 fields (one extra: the apostrophe artifact).
+    def test_strips_apostrophe_when_duplicate_follows(self) -> None:
+        """Strip the leading apostrophe even when the clean value follows."""
+        # Row has "'ABC123" followed by "ABC123"; apostrophe stripped, both fields kept.
         content = b"A;B\n'ABC123;ABC123;val\n"
         result, count = _repair_excel_text_prefix_rows(content)
-        assert result == b"A;B\nABC123;val\n"
+        assert result == b"A;B\nABC123;ABC123;val\n"
         assert count == 1
 
-    def test_leaves_row_unchanged_when_unrepairable(self) -> None:
-        """Do not modify rows where removing apostrophe fields overshoots the target."""
-        # Two apostrophe fields → removing both gives 1 column, not 3.
+    def test_strips_multiple_apostrophe_fields_in_one_row(self) -> None:
+        """Strip apostrophes from all matching fields in a row."""
+        # Two apostrophe-prefixed fields — both are stripped, fields are kept.
         content = b"A;B;C\n'X;'Y;1;2;3\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == b"A;B;C\nX;Y;1;2;3\n"
+        assert count == 1
+
+    def test_strips_only_affected_rows_leaves_others_intact(self) -> None:
+        """Strip apostrophes only from rows that have them; leave all others intact."""
+        content = b"A;B;C\n1;2;3\n1;'999;999;3\n7;8;9\n"
+        result, count = _repair_excel_text_prefix_rows(content)
+        assert result == b"A;B;C\n1;2;3\n1;999;999;3\n7;8;9\n"
+        assert count == 1
+
+    def test_does_not_strip_decimal_value_with_apostrophe_prefix(self) -> None:
+        """Leave decimal values with a leading apostrophe unchanged.
+
+        A German-format decimal like "'0,00" contains a comma so the regex
+        ``^'[A-Za-z0-9]+$`` does not match it.  The field is left as-is.
+        """
+        content = b"A;B;C\n1;'0,00;0,00;EUR\n"
         result, count = _repair_excel_text_prefix_rows(content)
         assert result == content
         assert count == 0
-
-    def test_repairs_only_affected_rows_leaves_others_intact(self) -> None:
-        """Repair only affected rows; leave all other rows intact."""
-        content = b"A;B;C\n1;2;3\n1;'999;999;3\n7;8;9\n"
-        result, count = _repair_excel_text_prefix_rows(content)
-        assert result == b"A;B;C\n1;2;3\n1;999;3\n7;8;9\n"
-        assert count == 1
 
     def test_empty_content_returns_unchanged(self) -> None:
         """Return the original bytes unchanged when content is empty."""
@@ -249,16 +260,20 @@ class TestRepairExcelTextPrefixRows:
         assert result == b""
         assert count == 0
 
-    def test_read_csv_files_repairs_excel_prefix_rows_automatically(
+    def test_read_csv_files_strips_excel_prefix_apostrophes_automatically(
         self,
         mock_sftp: MagicMock,
     ) -> None:
-        """read_csv_files repairs Excel text-prefix rows before parsing."""
-        # 3-column CSV where one data row has the Excel apostrophe artifact.
+        """read_csv_files strips Excel text-prefix apostrophes before parsing.
+
+        The artifact row has 4 fields (header has 3), so after apostrophe
+        stripping it still has the wrong column count and is skipped by
+        invalid_row_handler.  Only the clean row is loaded.
+        """
         csv_with_artifact = (
             b"TransactionID;Amount;Currency\n"
             b"0012-ABC;10.00;EUR\n"
-            b"'0034-DEF;0034-DEF;20.00;EUR\n"  # <-- spurious extra field
+            b"'0034DEF;0034DEF;20.00;EUR\n"  # extra field — skipped after strip
         )
         t1 = datetime(2025, 2, 1, tzinfo=UTC).timestamp()
         mock_sftp.listdir_attr.return_value = [
@@ -276,4 +291,4 @@ class TestRepairExcelTextPrefixRows:
         assert len(tables) == 1
         assert tables[0].num_rows == _EXPECTED_REPAIRED_TABLE_ROWS
         ids = tables[0].column("transaction_id").to_pylist()
-        assert ids == ["0012-ABC", "0034-DEF"]
+        assert ids == ["0012-ABC"]

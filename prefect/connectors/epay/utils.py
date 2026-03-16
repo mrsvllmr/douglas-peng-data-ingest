@@ -18,59 +18,57 @@ from schema import apply_schema
 from prefect import get_run_logger
 
 _COUNTRY_CODE_RE = re.compile(r"_([A-Z]{2})_")
-# Excel "store as text" prefix: a leading apostrophe followed by an alphanumeric
-# character.  When these cells are exported to CSV the apostrophe is written
-# literally, creating an extra semicolon-delimited field in the row.
-_EXCEL_PREFIX_FIELD_RE = re.compile(rb"^'[A-Za-z0-9]")
+# Excel "store as text" prefix: a leading apostrophe followed by one or more
+# alphanumeric characters with no other characters (e.g. "'60465555536405181").
+# The pattern is anchored at both ends so that decimal values in German notation
+# (e.g. "'0,00" — apostrophe + digit + comma) are NOT matched and therefore not
+# removed, which would otherwise shift all subsequent columns and cause type
+# cast failures downstream.
+_EXCEL_PREFIX_FIELD_RE = re.compile(rb"^'[A-Za-z0-9]+$")
 
 
 def _repair_excel_text_prefix_rows(
     content: bytes,
     delimiter: bytes = b";",
 ) -> tuple[bytes, int]:
-    """Remove Excel leading-apostrophe fields that create spurious CSV columns.
+    """Strip leading apostrophes from Excel 'store as text' field values.
 
     When a numeric or alphanumeric cell is formatted as "text" in Excel, some
     export tools write the display-only apostrophe as a literal character
-    (e.g. ``'60465555536405181``).  This adds an extra semicolon-delimited
-    field and causes PyArrow to reject the row with
-    "Expected N columns, got N+1".
-
-    For every data row whose field count is exactly *one more* than the header
-    row's column count, this function removes all fields that match the Excel
-    text-prefix pattern (``^'[A-Za-z0-9]``).  If exactly one such field was
-    present and removing it restores the expected column count the row is
-    repaired; otherwise the row is left unchanged so that the
-    ``invalid_row_handler`` fallback can log and skip it.
+    (e.g. ``'60465555536405181``).  This function strips the apostrophe from
+    the field value in-place, leaving the field count unchanged.  Rows that
+    still have an incorrect field count after stripping are handled by the
+    ``invalid_row_handler`` fallback (logged and skipped), which avoids the
+    column-shift crash that would occur if the entire field were removed.
 
     Args:
         content: Raw CSV file bytes (any single-byte encoding such as latin-1).
         delimiter: Field delimiter as bytes.  Defaults to ``b";"``.
 
     Returns:
-        ``(repaired_bytes, repaired_row_count)`` where *repaired_row_count* is
-        the number of rows that were successfully fixed.
+        ``(stripped_bytes, stripped_row_count)`` where *stripped_row_count* is
+        the number of rows from which at least one apostrophe was stripped.
 
     """
     lines = content.splitlines(keepends=True)
     if not lines:
         return content, 0
 
-    expected = len(lines[0].rstrip(b"\r\n").split(delimiter))
-    repaired_count = 0
+    stripped_count = 0
     result = [lines[0]]
     for line in lines[1:]:
-        stripped = line.rstrip(b"\r\n")
-        fields = stripped.split(delimiter)
-        if len(fields) == expected + 1:
-            cleaned = [f for f in fields if not _EXCEL_PREFIX_FIELD_RE.match(f)]
-            if len(cleaned) == expected:
-                suffix = line[len(stripped) :]
-                result.append(delimiter.join(cleaned) + suffix)
-                repaired_count += 1
-                continue
-        result.append(line)
-    return b"".join(result), repaired_count
+        raw = line.rstrip(b"\r\n")
+        fields = raw.split(delimiter)
+        new_fields = [
+            f[1:] if _EXCEL_PREFIX_FIELD_RE.match(f) else f for f in fields
+        ]
+        if new_fields != fields:
+            suffix = line[len(raw):]
+            result.append(delimiter.join(new_fields) + suffix)
+            stripped_count += 1
+        else:
+            result.append(line)
+    return b"".join(result), stripped_count
 
 
 def read_csv_files(
@@ -160,11 +158,11 @@ def read_csv_files(
         # wrong filename if the function were ever called outside this iteration).
         filename = entry.filename
 
-        content, repaired_count = _repair_excel_text_prefix_rows(content)
-        if repaired_count:
+        content, stripped_count = _repair_excel_text_prefix_rows(content)
+        if stripped_count:
             logger.warning(
-                "Repaired %d row(s) in %s: Excel text-prefix field(s) stripped.",
-                repaired_count,
+                "Stripped Excel text-prefix apostrophe(s) in %d row(s) of %s.",
+                stripped_count,
                 filename,
             )
 
