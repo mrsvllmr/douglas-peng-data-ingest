@@ -1,0 +1,298 @@
+########################################################
+#                                                      #
+#     AZURE SERVICE BUS ONLINE COUPONING MESSAGES      #
+#              (powered by dlt)                        #
+#                                                      #
+########################################################
+
+name: asb_online_couponing
+prefect-version: 3.3.7
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.6.2
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-asb-online-couponing
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/asb_online_couponing/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: asb_online_couponing
+        CONNECTOR_NAME: asb_online_couponing
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.6.2
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt
+
+definitions:
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: M
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+          volume: "{{ get-dlt-dir.stdout }}"
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  # Shared destination configs
+  snowflake_prd: &snowflake_prd
+    snowflake_block_name: snowflake-asb-online-couponing-connector-prd
+    schema_contract:
+      tables: evolve
+      columns: freeze
+      data_type: freeze
+    write_disposition: merge
+
+  snowflake_qa: &snowflake_qa
+    snowflake_block_name: snowflake-asb-online-couponing-connector-dev
+    schema_contract:
+      tables: evolve
+      columns: freeze
+      data_type: freeze
+    write_disposition: merge
+
+  snowflake_test: &snowflake_test
+    snowflake_block_name: snowflake-asb-online-couponing-connector-dev
+    schema_contract:
+      tables: evolve
+      columns: evolve
+      data_type: evolve
+    write_disposition: merge
+
+  schedules:
+    asb_oc_qa_schedules: &asb_oc_qa_schedules
+      - cron: "0 1 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+    asb_oc_prod_schedules: &asb_oc_prod_schedules
+      - cron: "0 2 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
+deployments:
+  # ! Deployments must be named with suffix _qa or _prod, or
+  # ! prefixed with test_ to pass validation.
+
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: asb_oc_coupon_personalization_prod
+    <<: *standard_config
+    description: >
+      Ingest oc-coupon-personalization messages from Azure Service Bus
+      (Incentives-OC-prod) into Snowflake.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_coupon_personalization
+        env: PROD
+        service_bus_config:
+          connection_string_block_name: asb-oc-coupon-personalization-prd
+          topic_name: oc-coupon-personalization
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_prd
+    schedules: *asb_oc_prod_schedules
+
+  - name: asb_oc_datalake_coupon_prod
+    <<: *standard_config
+    description: >
+      Ingest oc-datalake-coupon messages from Azure Service Bus
+      (Incentives-OC-prod) into Snowflake.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_coupon
+        env: PROD
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-coupon-prd
+          topic_name: oc-datalake-coupon
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_prd
+    schedules: *asb_oc_prod_schedules
+
+  - name: asb_oc_datalake_promotion_prod
+    <<: *standard_config
+    description: >
+      Ingest oc-datalake-promotion messages from Azure Service Bus
+      (Incentives-OC-prod) into Snowflake.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_promotion
+        env: PROD
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-promotion-prd
+          topic_name: oc-datalake-promotion
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_prd
+    schedules: *asb_oc_prod_schedules
+
+  - name: asb_oc_datalake_transaction_prod
+    <<: *standard_config
+    description: >
+      Ingest oc-datalake-transaction messages from Azure Service Bus
+      (Incentives-OC-prod) into Snowflake.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_transaction
+        env: PROD
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-transaction-prd
+          topic_name: oc-datalake-transaction
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_prd
+    schedules: *asb_oc_prod_schedules
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: asb_oc_coupon_personalization_qa
+    <<: *standard_config
+    description: >
+      QA: Ingest oc-coupon-personalization messages from Azure Service Bus
+      (Incentives-OC-preprod) into Snowflake STG_DEV.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_coupon_personalization
+        env: QA
+        service_bus_config:
+          connection_string_block_name: asb-oc-coupon-personalization-stg
+          topic_name: oc-coupon-personalization
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_qa
+    schedules: *asb_oc_qa_schedules
+
+  - name: asb_oc_datalake_coupon_qa
+    <<: *standard_config
+    description: >
+      QA: Ingest oc-datalake-coupon messages from Azure Service Bus
+      (Incentives-OC-preprod) into Snowflake STG_DEV.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_coupon
+        env: QA
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-coupon-stg
+          topic_name: oc-datalake-coupon
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_qa
+    schedules: *asb_oc_qa_schedules
+
+  - name: asb_oc_datalake_promotion_qa
+    <<: *standard_config
+    description: >
+      QA: Ingest oc-datalake-promotion messages from Azure Service Bus
+      (Incentives-OC-preprod) into Snowflake STG_DEV.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_promotion
+        env: QA
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-promotion-stg
+          topic_name: oc-datalake-promotion
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_qa
+    schedules: *asb_oc_qa_schedules
+
+  - name: asb_oc_datalake_transaction_qa
+    <<: *standard_config
+    description: >
+      QA: Ingest oc-datalake-transaction messages from Azure Service Bus
+      (Incentives-OC-preprod) into Snowflake STG_DEV.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_transaction
+        env: QA
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-transaction-stg
+          topic_name: oc-datalake-transaction
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_qa
+    schedules: *asb_oc_qa_schedules
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_asb_online_couponing_datalake_coupon
+    <<: *standard_config
+    description: >
+      Integration test: oc-datalake-coupon (Incentives-OC-preprod).
+      Receives a limited number of messages and cleans up Snowflake objects after run.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: oc_datalake_coupon
+        env: DEV
+        dev_mode: true
+        integration_test_mode: true
+        max_messages: 3
+        service_bus_config:
+          connection_string_block_name: asb-oc-datalake-coupon-stg
+          topic_name: oc-datalake-coupon
+          subscription_name: datahub-peng-dif
+        snowflake_config:
+          <<: *snowflake_test

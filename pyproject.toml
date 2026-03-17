@@ -153,6 +153,13 @@ google_ads_store_sales = [
     "snowflake-connector-python[secure-local-storage]==4.2.0",
     "tenacity>=9.1.2",
 ]
+asb_online_couponing = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "dlt[snowflake]==1.23.0",
+    "azure-servicebus==7.14.3",
+    "pyarrow==21.0.0",
+]
 
 # TODO: We might to switch to uv workspaces. Workspaces are uv's primary solution for monorepos with multiple packages.
 [tool.uv]
@@ -174,6 +181,7 @@ conflicts = [
         { group = "zenloop" },
         { group = "adobe_analytics_gen1" },
         { group = "meta_store_sales" },
+        { group = "asb_online_couponing" },
     ],
 ]
 
