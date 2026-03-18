@@ -109,7 +109,7 @@ def extract_env_vars_from_file(file_path: Path) -> list[str]:
     env_vars: set[str] = set()
 
     static_re = (
-        r'(?:os\.environ\.get|os\.getenv|decode_secret)\(["\']([A-Z][A-Z0-9_]*)["\']'
+        r'(?:os\.environ\.get|os\.getenv|decode_secret)\(\s*["\']([A-Z][A-Z0-9_]*)["\']'
     )
     env_vars.update(re.findall(static_re, content))
 
