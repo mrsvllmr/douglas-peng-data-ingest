@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -92,15 +92,15 @@ class FlowRunState(BaseModel):
 
     # Timing
     started_at: datetime = Field(default_factory=lambda: datetime.now(tz=UTC))
-    finished_at: datetime | None = Field(default=None)
+    finished_at: Annotated[datetime | None, Field(default=None)]
 
     # Cursors
-    previous_cursor: datetime | None = Field(default=None)
-    new_cursor: datetime | None = Field(default=None)
+    previous_cursor: Annotated[datetime | None, Field(default=None)]
+    new_cursor: Annotated[datetime | None, Field(default=None)]
 
     # Execution context
     flow_run_name: str = Field(default="unknown")
-    deployment_version: str | None = Field(default=None)
+    deployment_version: Annotated[str | None, Field(default=None)]
     country_code: str = Field(...)
     client_id: str = Field(...)
 
@@ -112,7 +112,7 @@ class FlowRunState(BaseModel):
     total_conversion_value: float = Field(default=0.0)
 
     # Upload result
-    job_resource_name: str | None = Field(default=None)
+    job_resource_name: Annotated[str | None, Field(default=None)]
     validate_only: bool = Field(default=False)
 
     # Status
