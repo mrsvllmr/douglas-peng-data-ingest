@@ -15,8 +15,7 @@ from __future__ import annotations
 from datetime import datetime  # noqa: TC003  # Pydantic requires datetime at runtime
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 if TYPE_CHECKING:
     from typing import Self
@@ -165,13 +164,13 @@ class SnowflakeStateConfig(BaseModel):
     )
 
 
-class MetaStoreConfig(BaseSettings):
+class MetaStoreConfig(BaseModel):
     """Main configuration for Meta Store Sales connector.
 
-    Environment variables (per country):
-    - META_API_CREDENTIALS_BLOCK_NAME_<country>
-    - SNOWFLAKE_SOURCE_BLOCK_NAME
-    - SNOWFLAKE_STATE_BLOCK_NAME
+    All fields are supplied at instantiation time, either via Prefect deployment
+    parameters (prefect.yaml) or explicit constructor arguments. Credentials for
+    underlying services (Meta API, Snowflake) are resolved at runtime via Prefect
+    Blocks referenced by name in the nested config objects.
 
     Attributes:
         country: Country code (e.g., DE, FR, NL).
@@ -184,11 +183,7 @@ class MetaStoreConfig(BaseSettings):
 
     """
 
-    model_config = SettingsConfigDict(
-        env_prefix="META_STORE_",
-        case_sensitive=False,
-        extra="ignore",
-    )
+    model_config = ConfigDict(extra="ignore")
 
     country: str = Field(
         ...,
