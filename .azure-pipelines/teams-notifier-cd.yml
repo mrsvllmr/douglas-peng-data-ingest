@@ -94,12 +94,6 @@ stages:
             displayName: 🏷️ Switch to Git tag teams-notifier-v$(czVersion)
 
           - script: |
-              curl -LsSf https://astral.sh/uv/install.sh | sh
-              UV_BIN_PATH="$HOME/.local/bin"
-              echo "##vso[task.prependpath]$UV_BIN_PATH"
-            displayName: ⚙️ Install uv package manager
-
-          - script: |
               uv build --directory teams_notifier
             displayName: 📦 Build teams-notifier wheel
 
