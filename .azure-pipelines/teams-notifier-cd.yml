@@ -47,19 +47,16 @@ stages:
             displayName: 🪧 Get latest stable Git tag
 
           - script: |
-              cz bump \
-                --config teams_notifier/pyproject.toml \
-                --yes \
-              VERSION=$(cz version -p --config teams_notifier/pyproject.toml)
+              cz --config teams_notifier/pyproject.toml bump --yes
+              VERSION=$(cz --config teams_notifier/pyproject.toml version -p)
               echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
               echo "Bumped teams-notifier version: $VERSION"
             name: set_version
             displayName: 🔢 Bump version with Commitizen
 
           - script: |
-              FILE_NAME="docs/releases/teams-notifier_$(date -u +%Y-%m-%d)_$(cz version -p --config teams_notifier/pyproject.toml).md"
-              cz changelog \
-                --config teams_notifier/pyproject.toml \
+              FILE_NAME="docs/releases/teams-notifier_$(date -u +%Y-%m-%d)_$(cz --config teams_notifier/pyproject.toml version -p).md"
+              cz --config teams_notifier/pyproject.toml changelog \
                 --start-rev="$(latestStableTag)" \
                 --file-name="$FILE_NAME"
               git add "$FILE_NAME"
@@ -72,8 +69,8 @@ stages:
             displayName: 🏷️ Tag and push release
 
           - script: |
-              echo "##vso[build.updatebuildnumber]$(cz version -p --config teams_notifier/pyproject.toml)"
-              echo "##vso[build.addbuildtag]$(cz version -p --config teams_notifier/pyproject.toml)"
+              echo "##vso[build.updatebuildnumber]$(cz --config teams_notifier/pyproject.toml version -p)"
+              echo "##vso[build.addbuildtag]$(cz --config teams_notifier/pyproject.toml version -p)"
             displayName: 🔖 Update build number and add build tag
 
       - job: publish_to_artifacts
