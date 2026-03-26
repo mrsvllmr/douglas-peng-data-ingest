@@ -21,12 +21,12 @@ Send parameterized [Adaptive Cards](https://adaptivecards.io/) to **:material-mi
 | Property | Value |
 |----------|-------|
 | **Package Name** | `teams-notifier` |
-| **Latest Source** | [teams_notifier/](../../teams_notifier/) |
+| **Latest Source** | `teams_notifier/` |
 | **License** | MIT |
 | **Python Requirement** | `~=3.11.1` |
 | **Build System** | setuptools + setuptools-scm |
 | **Versioning** | Independent via `teams-notifier-v*` git tags (Commitizen) |
-| **Changelog** | [`teams_notifier/CHANGELOG.md`](../../teams_notifier/CHANGELOG.md) |
+| **Changelog** | `teams_notifier/CHANGELOG.md` |
 
 ### Distribution
 
@@ -47,9 +47,9 @@ Send parameterized [Adaptive Cards](https://adaptivecards.io/) to **:material-mi
 
 `teams_notifier` has its own independent Azure pipelines:
 
-- **[teams-notifier-pr.yml](../../.azure-pipelines/teams-notifier-pr.yml)** — runs PR checks (linting, tests, commit message validation) when `teams_notifier/` files change
-- **[teams-notifier-ci.yml](../../.azure-pipelines/teams-notifier-ci.yml)** — automatically publishes **beta** releases to Azure Artifacts when changes merge to `main`
-- **[teams-notifier-cd.yml](../../.azure-pipelines/teams-notifier-cd.yml)** — manually triggered for **stable** releases to Azure Artifacts
+- **`teams-notifier-pr.yml`** — runs PR checks (linting, tests, commit message validation) when `teams_notifier/` files change
+- **`teams-notifier-ci.yml`** — automatically publishes **beta** releases to Azure Artifacts when changes merge to `main`
+- **`teams-notifier-cd.yml`** — manually triggered for **stable** releases to Azure Artifacts
 
 Like other framework pipelines, versioning is **Commitizen**-managed using independent `teams-notifier-v*` git tags, decoupled from the connector release cycle.
 
