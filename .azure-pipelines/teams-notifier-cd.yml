@@ -5,8 +5,6 @@
 # annotated tag, and publishes a stable wheel to Azure Artifacts.
 #
 # Trigger: manual only
-# Parameters:
-#   annotatedTagMessage: Release description (e.g., "Add retry on 429 rate limit errors")
 name: teams-notifier - Continuous Delivery
 trigger: none
 
@@ -16,11 +14,6 @@ pool:
 variables:
   - group: gcp-containers
   - group: azure-artifacts
-
-parameters:
-  - name: annotatedTagMessage
-    type: string
-    displayName: "Release description (e.g., 'Add retry on 429 rate limit errors')"
 
 resources:
   containers:
@@ -48,20 +41,26 @@ stages:
             displayName: 👤 Set Git user for tagging
 
           - script: |
-              cd teams_notifier
-              cz bump --yes --annotated-tag-message "${{ parameters.annotatedTagMessage }}"
-              VERSION=$(cz version -p)
+              LATEST_STABLE_TAG=$(git tag --list 'teams-notifier-v*' | grep -v '[a-z]' | sort -V | tail -n 1)
+              echo "##vso[task.setvariable variable=latestStableTag]$LATEST_STABLE_TAG"
+              echo "Latest stable tag: $LATEST_STABLE_TAG"
+            displayName: 🪧 Get latest stable Git tag
+
+          - script: |
+              cz bump \
+                --config teams_notifier/pyproject.toml \
+                --yes \
+              VERSION=$(cz version -p --config teams_notifier/pyproject.toml)
               echo "##vso[task.setvariable variable=czVersion;isOutput=true]$VERSION"
               echo "Bumped teams-notifier version: $VERSION"
             name: set_version
             displayName: 🔢 Bump version with Commitizen
 
           - script: |
-              cd teams_notifier
-              FILE_NAME="/docs/releases/teams-notifier_$(date -u +%Y-%m-%d)_$(cz version -p).md"
+              FILE_NAME="docs/releases/teams-notifier_$(date -u +%Y-%m-%d)_$(cz version -p --config teams_notifier/pyproject.toml).md"
               cz changelog \
+                --config teams_notifier/pyproject.toml \
                 --start-rev="$(latestStableTag)" \
-                --extra release_name="${{ parameters.annotatedTagMessage }}" \
                 --file-name="$FILE_NAME"
               git add "$FILE_NAME"
               git commit -m "chore: update teams-notifier changelog [skip ci]"
@@ -73,8 +72,8 @@ stages:
             displayName: 🏷️ Tag and push release
 
           - script: |
-              echo "##vso[build.updatebuildnumber]$(cd teams_notifier && cz version -p)"
-              echo "##vso[build.addbuildtag]$(cd teams_notifier && cz version -p)"
+              echo "##vso[build.updatebuildnumber]$(cz version -p --config teams_notifier/pyproject.toml)"
+              echo "##vso[build.addbuildtag]$(cz version -p --config teams_notifier/pyproject.toml)"
             displayName: 🔖 Update build number and add build tag
 
       - job: publish_to_artifacts
