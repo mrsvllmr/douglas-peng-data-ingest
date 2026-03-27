@@ -58,7 +58,7 @@ stages:
               FILE_NAME="docs/releases/teams-notifier_$(date -u +%Y-%m-%d)_$(cz --config teams_notifier/pyproject.toml version -p).md"
               cz --config teams_notifier/pyproject.toml changelog \
                 --start-rev="$(latestStableTag)" \
-                --file-name="$FILE_NAME"
+                --file-name="$(git rev-parse --show-toplevel)/$FILE_NAME"
               git add "$FILE_NAME"
               git commit -m "chore: update teams-notifier changelog [skip ci]"
             displayName: 🪵 Generate changelog with Commitizen
