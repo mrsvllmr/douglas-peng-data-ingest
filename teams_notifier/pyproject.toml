@@ -19,7 +19,7 @@ keywords = [
 dependencies = [
     "requests==2.32.5",
     "pydantic==2.12.5",
-    "click==8.3.1",
+    "click>=8.0,<8.2",
     "jinja2==3.1.6",
     "pyyaml==6.0.3",
 ]
