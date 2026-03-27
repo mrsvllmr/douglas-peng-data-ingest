@@ -28,7 +28,6 @@ dev = [
     "questionary>=2.0.0",
     "commitizen==4.9.1",
     "mkdocs-include-dir-to-nav==1.2.0",
-    "teams-notifier",
 ]
 azure-pipelines = [
     "ruff==0.11.5",
@@ -53,7 +52,6 @@ azure-pipelines = [
     "google-auth-oauthlib>=1.0.0",
     "questionary>=2.0.0",
     "mkdocs-include-dir-to-nav==1.2.0",
-    "teams-notifier",
 ]
 
 ###############################
@@ -136,16 +134,6 @@ meta_store_sales = [
     "prefect-snowflake==0.28.5",
     "requests>=2.31.0",
 ]
-# teams-notifier has dedicated CI/CD pipelines (.azure-pipelines/teams-notifier-*.yml).
-# This dependency group is used for local development and IDE support only.
-# For versioning, publishing, and release process, see docs/other/teams_notifier.md
-teams_notifier = [
-    "requests>=2.31.0",
-    "pydantic>=2.0.0",
-    "click>=8.0.0",
-    "jinja2>=3.1.0",
-    "pyyaml>=6.0.0",
-]
 google_ads_store_sales = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
@@ -185,7 +173,6 @@ conflicts = [
         { group = "zenloop" },
         { group = "meta_store_sales" },
         { group = "asb_online_couponing" },
-        { group = "teams_notifier" },
     ],
 ]
 [[tool.uv.index]]
