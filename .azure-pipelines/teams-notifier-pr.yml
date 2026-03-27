@@ -195,7 +195,7 @@ stages:
 
           - script: |
               echo "📦 Installing dependencies for teams-notifier"
-              uv sync --group teams_notifier
+              uv sync --directory=teams_notifier
             env:
               UV_INDEX_DOUGLAS_ADO_USERNAME: "vsts"
               UV_INDEX_DOUGLAS_ADO_PASSWORD: "$(System.AccessToken)"
