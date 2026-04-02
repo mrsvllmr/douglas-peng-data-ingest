@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+configMapGenerator:
+  - name: adjust-connector
+    options:
+      disableNameSuffixHash: true
+    files:
+      - __init__.py
+      - blocks.py
+      - client.py
+      - config.py
+      - Dockerfile
+      - main.py
+      - prefect.yaml

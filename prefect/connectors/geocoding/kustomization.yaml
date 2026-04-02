@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+configMapGenerator:
+  - name: geocoding-connector
+    options:
+      disableNameSuffixHash: true
+    files:
+      - __init__.py
+      - api.py
+      - blocks.py
+      - config.py
+      - data_load.py
+      - data_save.py
+      - Dockerfile
+      - geocoding.py
+      - pipeline.py
+      - prefect.yaml
