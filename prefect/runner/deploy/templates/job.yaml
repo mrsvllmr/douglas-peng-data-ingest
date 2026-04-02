@@ -1,0 +1,93 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: '{{ .Values.namePrefix }}prefect-{{ .Values.connectorName | replace "_" "-" }}-deploy-runner'
+  labels:
+    app: prefect-connector-deploy-runner
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: prefect-connector-deploy-runner
+    spec:
+      imagePullSecrets:
+        - name: gar-pull
+      restartPolicy: Never
+      initContainers:
+        - name: setup-workspace
+          image: google/cloud-sdk:alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              mkdir -p /workspace/prefect/connectors/${CONNECTOR_NAME}
+              mkdir -p /workspace/prefect
+              cp /cm-connector/* /workspace/prefect/connectors/${CONNECTOR_NAME}/
+          env:
+            - name: CONNECTOR_NAME
+              value: {{ .Values.connectorName | quote }}
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: cm-connector
+              mountPath: /cm-connector
+      containers:
+        - name: deploy-runner
+          image: '{{ .Values.image.repository | default "europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers" }}/{{ .Values.image.name | default "prefect-connector-runner" }}:{{ .Values.image.tag }}'
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          command: ["bash", "/opt/scripts/deploy.sh"]
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+          env:
+            - name: PREFECT_ENVIRONMENT
+              value: {{ .Values.environment | quote }}
+            - name: REVISION
+              value: {{ .Values.revision | quote }}
+            - name: CONNECTOR_NAME
+              value: {{ .Values.connectorName | quote }}
+            - name: DEPLOYMENT_PATTERN
+              value: {{ .Values.deploymentPattern | quote }}
+            - name: PREFECT_API_URL
+              value: {{ .Values.prefectApiUrl | quote }}
+            - name: EXECUTION_ENV
+              value: {{ ternary "test" .Values.environment (eq .Values.deploymentPattern "test_*") | quote }}
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "256Mi"
+            limits:
+              cpu: "50m"
+              memory: "256Mi"
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: cm-connector
+          configMap:
+            name: '{{ .Values.namePrefix }}deploy-{{ .Values.connectorName | replace "_" "-" }}-connector'
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock

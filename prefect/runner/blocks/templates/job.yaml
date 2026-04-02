@@ -1,0 +1,64 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: '{{ .Values.namePrefix }}prefect-{{ .Values.connectorName | replace "_" "-" }}-blocks-runner'
+  labels:
+    app: prefect-connector-blocks-runner
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: prefect-connector-blocks-runner
+    spec:
+      imagePullSecrets:
+        - name: gar-pull
+      restartPolicy: Never
+      containers:
+        - name: blocks-runner
+          image: '{{ .Values.image.repository | default "europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers" }}/{{ .Values.image.name | default "prefect-connector-runner" }}:{{ .Values.image.tag }}'
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - sh
+            - -c
+            - python /opt/scripts/deploy_blocks.py --blocks-path /opt/connector/blocks.py --key-file "$GCP_READER_SA_B64"
+          env:
+            - name: PREFECT_ENVIRONMENT
+              value: {{ .Values.environment | quote }}
+            - name: REVISION
+              value: {{ .Values.revision | quote }}
+            - name: CONNECTOR_NAME
+              value: {{ .Values.connectorName | quote }}
+            - name: PREFECT_API_URL
+              value: {{ .Values.prefectApiUrl | quote }}
+            - name: GCP_READER_SA_B64
+              valueFrom:
+                secretKeyRef:
+                  name: gcp-reader-sa
+                  key: credentials
+          volumeMounts:
+            - name: cm-connector
+              mountPath: /opt/connector
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "100m"
+              memory: "256Mi"
+      volumes:
+        - name: cm-connector
+          configMap:
+            name: '{{ .Values.namePrefix }}blocks-{{ .Values.connectorName | replace "_" "-" }}-connector'

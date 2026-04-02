@@ -1,0 +1,23 @@
+apiVersion: v2
+name: prefect-global-blocks-runner
+description: >-
+  Kubernetes Job that registers shared Prefect blocks used across all
+  connectors in the data ingest framework.
+type: application
+
+# Chart version
+version: 1.0.0
+
+# Application version
+appVersion: "1.0.0"
+
+maintainers:
+  - name: Dennis Hinnenkamp
+    email: d.hinnenkamp@ext.douglas.eu
+
+keywords:
+  - prefect
+  - blocks
+
+sources:
+  - https://github.com/douglas-cretail/PENG-data-ingest-framework

@@ -1,0 +1,24 @@
+apiVersion: v2
+name: prefect-deploy-runner
+description: >-
+  Kubernetes Job that registers Prefect flow deployments for a connector
+  by syncing connector files into a shared workspace and executing the
+  deployment script against the Prefect API.
+type: application
+
+# Chart version
+version: 1.0.0
+
+# Application version
+appVersion: "1.0.0"
+
+maintainers:
+  - name: Dennis Hinnenkamp
+    email: d.hinnenkamp@ext.douglas.eu
+
+keywords:
+  - prefect
+  - deployments
+
+sources:
+  - https://github.com/douglas-cretail/PENG-data-ingest-framework

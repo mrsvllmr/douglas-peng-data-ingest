@@ -1,0 +1,24 @@
+apiVersion: v2
+name: prefect-test-runner
+description: >-
+  Kubernetes Job that triggers the test Prefect deployment for a connector,
+  running a smoke test flow via the Prefect API to validate the connector
+  pipeline end-to-end after deployment.
+type: application
+
+# Chart version
+version: 1.0.0
+
+# Application version
+appVersion: "1.0.0"
+
+maintainers:
+  - name: Dennis Hinnenkamp
+    email: d.hinnenkamp@ext.douglas.eu
+
+keywords:
+  - prefect
+  - testing
+
+sources:
+  - https://github.com/douglas-cretail/PENG-data-ingest-framework

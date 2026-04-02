@@ -1,0 +1,49 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: '{{ .Values.namePrefix }}prefect-{{ .Values.connectorName | replace "_" "-" }}-test-runner'
+  labels:
+    app: prefect-connector-test-runner
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: prefect-connector-test-runner
+    spec:
+      imagePullSecrets:
+        - name: gar-pull
+      restartPolicy: Never
+      containers:
+        - name: test-runner
+          image: '{{ .Values.image.repository | default "europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers" }}/{{ .Values.image.name | default "prefect-connector-runner" }}:{{ .Values.image.tag }}'
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          command: ["sh", "-c", "python /opt/scripts/run_deployments.py --deployment test_${CONNECTOR_NAME}"]
+          env:
+            - name: PREFECT_ENVIRONMENT
+              value: {{ .Values.environment | quote }}
+            - name: REVISION
+              value: {{ .Values.revision | quote }}
+            - name: CONNECTOR_NAME
+              value: {{ .Values.connectorName | quote }}
+            - name: PREFECT_API_URL
+              value: {{ .Values.prefectApiUrl | quote }}
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "256Mi"
+            limits:
+              cpu: "50m"
+              memory: "256Mi"

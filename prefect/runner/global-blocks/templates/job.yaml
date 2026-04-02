@@ -1,0 +1,54 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: "{{ .Values.namePrefix }}prefect-global-blocks-runner"
+  labels:
+    app: prefect-global-blocks-runner
+  annotations:
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: prefect-global-blocks-runner
+    spec:
+      imagePullSecrets:
+        - name: gar-pull
+      restartPolicy: Never
+      containers:
+        - name: global-blocks-runner
+          image: '{{ .Values.image.repository | default "europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers" }}/{{ .Values.image.name | default "prefect-connector-runner" }}:{{ .Values.image.tag }}'
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - sh
+            - -c
+            - python /opt/scripts/deploy_blocks.py --blocks-path /opt/scripts/global_blocks.py --key-file "$GCP_READER_SA_B64"
+          env:
+            - name: PREFECT_ENVIRONMENT
+              value: {{ .Values.environment | quote }}
+            - name: REVISION
+              value: {{ .Values.revision | quote }}
+            - name: PREFECT_API_URL
+              value: {{ .Values.prefectApiUrl | quote }}
+            - name: GCP_READER_SA_B64
+              valueFrom:
+                secretKeyRef:
+                  name: gcp-reader-sa
+                  key: credentials
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "100m"
+              memory: "256Mi"
