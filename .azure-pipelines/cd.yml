@@ -17,8 +17,10 @@ variables:
     value: peng/data-ingest-framework
   - name: MKDOCS_PATH
     value: $(Build.SourcesDirectory)/site
-  - name: PREFECT_PRD_API_URL
-    value: https://prefect.svc.dglecom.net/api
+  - name: ARGO_RUNNER_IMAGE
+    value: $(gcp-docker-container-repository)/prefect-connector-runner
+  - name: PREFECT_ENVIRONMENT
+    value: prd
 
 resources:
   containers:
@@ -80,6 +82,42 @@ stages:
               echo "##vso[build.addbuildtag]$(cz version -p)"
             displayName: 🔖 Update build number and add build tag
 
+      - job: build_argo_runner
+        dependsOn: tag_release
+        variables:
+          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+        displayName: 🛠 Build Docker image for Argo runner
+        steps:
+          - checkout: self
+            persistCredentials: true
+            fetchDepth: 0
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
+
+          - script: |
+              TAG="prd-$(System.PullRequest.SourceCommitId)"
+
+              echo "##vso[task.setvariable variable=runnerTag;isoutput=true]$TAG"
+              echo "ℹ️ Set Docker argo image tag to $TAG."
+            name: set_argo_tag
+            displayName: 🏷️ Set argo image tag
+
+          - bash: |
+              gcp-docker-login "$(gcp-docker-sa-key)"
+            displayName: ☎️ Login to Google Container Registry
+
+          - bash: |
+              docker-buildx \
+                --file prefect/runner/Dockerfile \
+                --tag "${ARGO_RUNNER_IMAGE}:$(set_argo_tag.runnerTag)" \
+                --push \
+                .
+            displayName: 🏗️ Build Docker image for Argo runner
+
       - job: list_connectors
         container: dif-devops-runner
         dependsOn: tag_release
@@ -123,59 +161,72 @@ stages:
               git checkout tags/$(czVersion)
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
-          - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
-            displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
+          - template: templates/steps/fetch-gcp-secret.yml
+            parameters:
+              secretName: argo-api-token
+              saKeyVariable: prj-dgl-p-assets-secret-reader-sa-key
+              outputVariableName: ARGO_API_TOKEN
 
           - script: |
               set -euo pipefail
-              python prefect/deploy_blocks.py --blocks-path prefect/blocks.py --key-file $GCP_READER_SA_B64
+              APP="prefect-blocks-$(PREFECT_ENVIRONMENT)"
+
+              python .azure-pipelines/scripts/argo.py run-sync \
+                --app-name "${APP}" \
+                --revision "$REVISION"
             env:
-              GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
+              ARGO_API_TOKEN: $(ARGO_API_TOKEN)
+              REVISION: $(System.PullRequest.SourceCommitId)
             timeoutInMinutes: 10
-            retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for general Prefect Block
+
 
   - stage: testing_connectors
     displayName: 🕵️‍♂️ Testing Prefect connectors
     dependsOn: pre_deployment_tasks
     jobs:
-      - deployment: prefect_deploy_preprod
-        environment: pre-prod
+      - job: prefect_deploy_preprod
         condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
         container: dif-devops-runner
+        strategy:
+          matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
-          connectorMatrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         displayName: 🚀 Deploy all Prefect test deployments to PRE-PROD environment
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - checkout: self
-                  fetchTags: true
-                  displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+        steps:
+          - checkout: self
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-                - script: |
-                    git checkout tags/$(czVersion)
-                  displayName: 🏷️ Switch to Git tag $(czVersion)
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
-                - script: |
-                    prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
-                    prefect config set PREFECT_API_DEFAULT_LIMIT=500
-                  displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
+          - template: templates/steps/fetch-gcp-secret.yml
+            parameters:
+              secretName: argo-api-token
+              saKeyVariable: prj-dgl-p-assets-secret-reader-sa-key
+              outputVariableName: ARGO_API_TOKEN
 
-                - script: |
-                    echo "📦 Deploying all connectors from matrix..."
-                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
-                      prefect --no-prompt deploy -n 'test_*' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
-                    done
-                  env:
-                    EXECUTION_ENV: "test"
-                  timeoutInMinutes: 30
-                  retryCountOnTaskFailure: 1
-                  displayName: ⏫ Deploy all integration test flows to Prefect test environment
+          - script: |
+              set -euo pipefail
+              if [[ ! -f "prefect/connectors/$(connector_name)/kustomization.yaml" ]]; then
+                echo "ℹ️ No kustomization.yaml for $(connector_name) - skipping deployment"
+                exit 0
+              fi
+
+              echo "⏫ Deploying connector: $(connector_name) using file: prefect/connectors/$(connector_name)/$(prefect_file)"
+              APP="prefect-test-deploy-$(echo "$(connector_name)" | tr '_' '-')-$(PREFECT_ENVIRONMENT)"
+
+              python .azure-pipelines/scripts/argo.py run-sync \
+                --app-name "$APP" \
+                --revision "$REVISION"
+            env:
+              ARGO_API_TOKEN: $(ARGO_API_TOKEN)
+              REVISION: $(System.PullRequest.SourceCommitId)
+            timeoutInMinutes: 30
+            retryCountOnTaskFailure: 1
+            displayName: ⏫ Deploy all integration test flows to Prefect test environment
 
       - job: prefect_testing
         dependsOn: prefect_deploy_preprod
@@ -196,24 +247,50 @@ stages:
               git checkout tags/$(czVersion)
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
-          - script: |
-              prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
-              prefect config set PREFECT_API_DEFAULT_LIMIT=500
-            displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
+          - template: templates/steps/fetch-gcp-secret.yml
+            parameters:
+              secretName: argo-api-token
+              saKeyVariable: prj-dgl-p-assets-secret-reader-sa-key
+              outputVariableName: ARGO_API_TOKEN
 
           - script: |
               set -euo pipefail
+              if [[ ! -f "prefect/connectors/$(connector_name)/kustomization.yaml" ]] || \
+                [[ ! -f "prefect/connectors/$(connector_name)/blocks.py" ]]; then
+                echo "ℹ️ No kustomization.yaml or blocks.py for $(connector_name) - skipping"
+                exit 0
+              fi
+
               echo "🔑 Set credentials for connector: $(connector_name) using file: prefect/connectors/$(connector_name)/blocks.py"
-              python prefect/deploy_blocks.py --blocks-path prefect/connectors/$(connector_name)/blocks.py --key-file $GCP_READER_SA_B64
+              APP="prefect-blocks-$(echo "$(connector_name)" | tr '_' '-')-$(PREFECT_ENVIRONMENT)"
+
+              python .azure-pipelines/scripts/argo.py run-sync \
+                --app-name "$APP" \
+                --revision "$REVISION"
             env:
-              GCP_READER_SA_B64: $(prj-dgl-p-assets-secret-reader-sa-key)
+              ARGO_API_TOKEN: $(ARGO_API_TOKEN)
+              REVISION: $(System.PullRequest.SourceCommitId)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for connector specific Prefect Blocks
 
           - script: |
+              set -euo pipefail
+              if [[ ! -f "prefect/connectors/$(connector_name)/kustomization.yaml" ]] || \
+                [[ ! -f "prefect/connectors/$(connector_name)/blocks.py" ]]; then
+                echo "ℹ️ No kustomization.yaml or blocks.py for $(connector_name) - skipping"
+                exit 0
+              fi
+
               echo "🔄 Running all test deployments for $(connector_name) concurrently and waiting for completion"
-              python .azure-pipelines/scripts/run_deployments.py --deployment "test_$(connector_name)"
+              APP="prefect-test-$(echo "$(connector_name)" | tr '_' '-')-$(PREFECT_ENVIRONMENT)"
+
+              python .azure-pipelines/scripts/argo.py run-sync \
+                --app-name "$APP" \
+                --revision "$REVISION"
+            env:
+              ARGO_API_TOKEN: $(ARGO_API_TOKEN)
+              REVISION: $(System.PullRequest.SourceCommitId)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: 🧪 Run integration test flows in Prefect PRD environment
@@ -224,41 +301,49 @@ stages:
       - testing_connectors
     displayName: 🚀 Release to Production environment
     jobs:
-      - deployment: prefect_deploy_prod
+      - job: prefect_deploy_prod
         environment: production
         condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
         container: dif-devops-runner
+        strategy:
+          matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
-          connectorMatrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         displayName: 🚀 Deploy all Flows to Prefect PROD environment
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - checkout: self
-                  fetchTags: true
-                  displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
+        steps:
+          - checkout: self
+            fetchTags: true
+            displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
-                - script: |
-                    git checkout tags/$(czVersion)
-                  displayName: 🏷️ Switch to Git tag $(czVersion)
+          - script: |
+              git checkout tags/$(czVersion)
+            displayName: 🏷️ Switch to Git tag $(czVersion)
 
-                - script: |
-                    prefect config set PREFECT_API_URL="${PREFECT_PRD_API_URL}"
-                  displayName: 🕹️ Set PREFECT_API_URL to Prefect PRD instance
+          - template: templates/steps/fetch-gcp-secret.yml
+            parameters:
+              secretName: argo-api-token
+              saKeyVariable: prj-dgl-p-assets-secret-reader-sa-key
+              outputVariableName: ARGO_API_TOKEN
 
-                - script: |
-                    echo "📦 Deploying all connectors from matrix..."
-                    echo '$(connectorMatrix)' | jq -r 'to_entries[] | "\(.value.connector_name) \(.value.prefect_file)"' | while read -r connector_name prefect_file; do
-                      echo "📄 Deploying connector: $connector_name using file: prefect/connectors/$connector_name/$prefect_file"
-                      prefect --no-prompt deploy -n '*_prod' --prefect-file "prefect/connectors/$connector_name/$prefect_file"
-                    done
-                  env:
-                    EXECUTION_ENV: "prod"
-                  timeoutInMinutes: 30
-                  retryCountOnTaskFailure: 2
-                  displayName: ⏫ Deploy all Flows to Prefect PROD environment
+          - script: |
+              set -euo pipefail
+              if [[ ! -f "prefect/connectors/$(connector_name)/kustomization.yaml" ]]; then
+                echo "ℹ️ No kustomization.yaml for $(connector_name) - skipping deployment"
+                exit 0
+              fi
+
+              echo "⏫ Deploying connector: $(connector_name) using file: prefect/connectors/$(connector_name)/$(prefect_file)"
+              APP="prefect-deploy-$(echo "$(connector_name)" | tr '_' '-')-$(PREFECT_ENVIRONMENT)"
+
+              python .azure-pipelines/scripts/argo.py run-sync \
+                --app-name "$APP" \
+                --revision "$REVISION"
+            env:
+              ARGO_API_TOKEN: $(ARGO_API_TOKEN)
+              REVISION: $(System.PullRequest.SourceCommitId)
+            timeoutInMinutes: 30
+            retryCountOnTaskFailure: 1
+            displayName: ⏫ Deploy all Flows to Prefect PROD environment
 
       - job: publish_mkdocs
         container: dif-devops-runner
