@@ -13,7 +13,9 @@ prefect/connectors/my_new_connector/
 ├── main.py
 ├── utils.py                    # Optional but recommended
 ├── schema.py                   # Optional, for complex schemas
+├── blocks.py                   # Connector-specific Prefect blocks (required for ArgoCD deployments)
 ├── prefect.yaml
+├── kustomization.yaml          # Required for ArgoCD-based pipeline execution
 ├── Dockerfile
 └── local_debug_entrypoint.py
 ```
@@ -432,6 +434,87 @@ Multi-stage Dockerfile using **UV package manager** for fast, reproducible build
 - **Build arguments**: `DEPENDENCY_GROUP` and `CONNECTOR_NAME` for flexible builds
 - **Virtual environment**: Isolated Python environment copied to runtime stage
 - **Bytecode compilation**: Pre-compiles Python files for faster startup
+
+#### `kustomization.yaml`
+
+Required for pipeline execution via **ArgoCD**. The CI/CD pipelines no longer invoke `prefect deploy` directly from the Azure Pipelines agent. Instead, they trigger an ArgoCD sync which creates a Kubernetes Job that runs the deploy inside the cluster — avoiding cross-cluster communication and the need for ADO agents to reach Prefect server directly.
+
+The `kustomization.yaml` tells ArgoCD which connector source files to package into a Kubernetes `ConfigMap`. That ConfigMap is mounted into the Kubernetes Job at runtime, making the connector code available to the runner container without baking each connector into the shared runner image.
+
+???+ example "`kustomization.yaml` Template"
+
+    ```yaml
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+
+    configMapGenerator:
+      - name: my-new-connector-connector
+        options:
+          disableNameSuffixHash: true
+        files:
+          - __init__.py
+          - blocks.py
+          - config.py
+          - Dockerfile
+          - local_debug_entrypoint.py
+          - main.py
+          - prefect.yaml
+          # Add any other connector-specific files (utils.py, schema.py, etc.)
+    ```
+
+**Key requirements**:
+
+- The `name` must match the `ConfigMap` name expected by the ArgoCD app's Helm values
+- `disableNameSuffixHash: true` prevents Kustomize from appending a content hash to the name (required for stable ArgoCD references)
+- List every file the connector needs at runtime — all files are mounted into the Kubernetes Job
+
+!!! warning "Pipeline skips connectors without `kustomization.yaml`"
+    The CI/CD pipeline checks for the presence of `kustomization.yaml` before triggering an ArgoCD sync. Connectors without this file are silently skipped. If your connector is not deploying, verify this file exists.
+
+#### `blocks.py`
+
+Defines and registers the connector-specific **Prefect Blocks** (credentials, connection details) required by this connector's flows. This file is executed as a separate ArgoCD-managed Job (`prefect-blocks-{connector}-{env}`) before the deployment job runs, ensuring credentials are available in Prefect when the flow executes.
+
+The file uses the `PREFECT_API_URL` to determine which environment it is running in and registers the appropriate set of blocks:
+
+???+ example "`blocks.py` Template"
+
+    ```python
+    """Prefect blocks for My New Connector."""
+
+    import os
+
+    from prefect_snowflake.database import SnowflakeConnector
+    from prefect_snowflake.credentials import SnowflakeCredentials
+    from secret_manager import decode_secret
+    from prefect.settings import PREFECT_API_URL
+
+    snowflake_credentials_prd = SnowflakeCredentials(
+        user="PREFECT",
+        private_key=decode_secret("PREFECT_SNOWFLAKE_PRIVATE_KEY"),
+        private_key_passphrase=os.environ.get("PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"),
+        account="ub50861.west-europe.azure",
+        role="S_PRD_PREFECT",
+    )
+
+    snowflake_connector_prd = SnowflakeConnector(
+        database="STG_PRD",
+        schema_="MY_CONNECTOR",
+        warehouse="LOADER_PRD",
+        credentials=snowflake_credentials_prd,
+    )
+
+    # Register environment-specific blocks
+    if any(
+        uri in PREFECT_API_URL.value()
+        for uri in ["localhost", "prefect-dev", "prefect-stg"]
+    ):
+        snowflake_connector_dev.save(name="snowflake-my-connector-dev", overwrite=True)
+    else:
+        snowflake_connector_prd.save(name="snowflake-my-connector-prd", overwrite=True)
+    ```
+
+See a real-world example in [`adobe_analytics_dlt/blocks.py`](https://dev.azure.com/dglecom/DataHub/_git/PENG-data-ingest-framework?version=GBmain&path=/prefect/connectors/adobe_analytics_dlt/blocks.py).
 
 #### `local_debug_entrypoint.py`
 

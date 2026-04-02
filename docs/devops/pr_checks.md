@@ -10,26 +10,13 @@ This pipeline automatically validates code quality, syntax, deployment naming co
 
 **Trigger**: Pull requests to the `main` branch
 
-**Agent Pool**: Azure DevOps hosted agents (`ubuntu-latest`)
+**Agent Pool**: `kube-base-agent`
 
 **Repository**: Data Ingest Framework Repository
 
 The pipeline consists of two main stages: preparation/validation checks and integration testing of changed connectors.
 
 ## Stage 1: Prepare and Check
-
-### 📣 Update Pull Request Status
-
-**Job Name**: `update_pr_status`
-
-**Purpose**: Posts real-time status updates to the pull request, informing reviewers about pipeline progress.
-
-**Execution Steps**:
-1. **Setup Python**: Installs Python 3.11
-2. **Install Dependencies**: Installs `requests` and `tenacity` for API communication
-3. **Post Status**: Calls Azure DevOps REST API to update PR status
-
-**Why This Matters**: Provides visibility into pipeline execution directly in the PR interface, helping reviewers track progress without navigating to Azure Pipelines.
 
 ### 🛠️ Build Docker Runner Image
 
@@ -51,13 +38,69 @@ The pipeline consists of two main stages: preparation/validation checks and inte
 **Container Registry**: `europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-devops-runner`
 
 !!! info "Efficient Resource Usage"
-    By conditionally building the Docker image only when dependencies change, we significantly reduce pipeline execution time and Azure Container Registry storage costs.
+    By conditionally building the Docker image only when dependencies change, we significantly reduce pipeline execution time and registry storage costs.
+
+### 🛠️ Build Docker Image for Argo Runner
+
+**Job Name**: `build_argo_runner`
+
+**Purpose**: Builds and pushes the `prefect-connector-runner` Docker image tagged for this PR (`pr-{PR_ID}`). This image is used by the Kubernetes Jobs created by ArgoCD to run `prefect deploy` inside the cluster.
+
+**Execution Steps**:
+
+1. Set the image tag to `pr-{PR_ID}`
+2. Log in to GCP Artifact Registry
+3. Build and push:
+   ```bash
+   docker-buildx \
+     --file prefect/runner/Dockerfile \
+     --tag "${ARGO_RUNNER_IMAGE}:pr-{PR_ID}" \
+     --push .
+   ```
+
+**Image**: `{gcp-docker-container-repository}/prefect-connector-runner:pr-{PR_ID}`
+
+!!! note
+    `build_argo_runner` runs in parallel with `build_runner` — it has no dependency on it. Both start at pipeline trigger.
+
+### 📣 Update Pull Request Status
+
+**Job Name**: `update_pr_status`
+
+**Dependencies**: `build_runner`
+
+**Purpose**: Posts real-time status updates to the pull request, informing reviewers about pipeline progress.
+
+**Execution Steps**:
+1. **Post Status**: Calls Azure DevOps REST API (`set_pr_status.py`) to update PR status
+
+**Why This Matters**: Provides visibility into pipeline execution directly in the PR interface, helping reviewers track progress without navigating to Azure Pipelines.
+
+### 🔦 Check Commit Messages
+
+**Job Name**: `check_commit_messages`
+
+**Dependencies**: `build_runner`
+
+**Container**: Custom DevOps runner image
+
+**Purpose**: Validates that all commits in the PR follow the [Conventional Commits](https://www.conventionalcommits.org/) specification, which is required for Commitizen to correctly determine version bumps.
+
+**Validation**:
+```bash
+cz check --rev-range origin/main..HEAD
+```
+
+**Common Issues**:
+- Missing type prefix (`feat:`, `fix:`, `chore:`, etc.)
+- Breaking change not marked with `!` or `BREAKING CHANGE:` footer
+- Commit message body not separated from subject by a blank line
 
 ### 📇 Check PR Naming Compliance
 
 **Job Name**: `check_pr_naming`
 
-**Purpose**: Validates that pull request titles and branch names follow established conventions.
+**Purpose**: Validates that pull request titles and branch names follow established conventions. Runs independently without waiting for `build_runner`.
 
 **Validation Rules**:
 
@@ -245,40 +288,83 @@ python .azure-pipelines/scripts/detect_connector_changes.py --base-branch origin
 
 **Job Name**: `prepare_prefect_testing`
 
-**Dependencies**: `build_runner`, `connector_changes`
+**Dependencies**: `build_runner`, `build_argo_runner`, `connector_changes`
 
 **Container**: Custom DevOps runner image
 
 **Condition**: Only runs if connectors have changed
 
-**Purpose**: Sets up Prefect environment and credentials for integration testing.
+**Purpose**: Deploys shared Prefect credential blocks (global `blocks.py`) via ArgoCD before connector-specific testing begins.
 
 **Execution Steps**:
 
-1. **Network Access**: Temporarily adds hosted agent IP to Azure VM Network Security Group
-2. **Configure Prefect**: Sets Prefect API URL to connect to test environment
-3. **Deploy Prefect Blocks**: Uploads credentials for all data source connectors (BigQuery, GCS, Snowflake, etc.)
-4. **Cleanup**: Removes hosted agent IP from NSG
+1. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager using the step template `.azure-pipelines/templates/steps/fetch-gcp-secret.yml`
+2. **Sync global blocks app**: Triggers ArgoCD to sync `prefect-blocks-{PR_ID}-stg`, which runs a Kubernetes Job executing `prefect/blocks.py`
 
-**Environment Variables** (from Azure DevOps variable groups):
-- Snowflake credentials
-- BigQuery service account keys (per country)
-- GCS credentials
-- Azure Blob Storage SAS tokens
-- Third-party API keys (Adjust, Tagetik, Zenloop, etc.)
+**ArgoCD app**: `prefect-blocks-{PR_ID}-stg`
 
-!!! warning "Security Consideration"
-    Network Security Group rules are dynamically created with random priorities and immediately cleaned up after use to minimize security exposure.
+**Secret management**: The ArgoCD API token is fetched per-job from GCP Secret Manager rather than from an Azure DevOps variable group. This avoids cross-stage secret propagation and keeps the token out of pipeline variable output.
+
+!!! info "Why ArgoCD instead of direct Prefect CLI?"
+    ADO pipeline agents are not permitted to communicate directly with Prefect server or the cluster applications. Deployments are delegated to ArgoCD, which creates Kubernetes Jobs inside the cluster to perform the actual work.
+
+### 🧪 Unit Tests (pytest)
+
+**Job Name**: `pytest`
+
+**Dependencies**: `connector_changes`
+
+**Strategy**: Matrix execution (one job per changed connector)
+
+**Condition**: Only runs if connector matrix is not empty
+
+**Purpose**: Runs unit and integration tests for changed connectors using `pytest`, in parallel with the ArgoCD-based Prefect deploy jobs.
+
+**Execution Steps Per Connector**:
+
+1. Check whether a `tests/` directory exists for the connector — skip if not
+2. Install `.NET Core SDK` (required for `PublishCodeCoverageResults@2`)
+3. Install `uv` package manager
+4. Restore `uv` cache
+5. Install connector dependencies: `uv sync --group {connector_name}`
+6. Run tests:
+   ```bash
+   uv run pytest prefect/connectors/{connector_name}/tests \
+     --junitxml=test-results-{connector_name}.xml \
+     --cov=prefect/connectors/{connector_name} \
+     --cov-report=xml \
+     --cov-report=html
+   ```
+7. Publish test results and code coverage to Azure Pipelines
+8. Prune `uv` cache
+
+**Test results**: Published to Azure Pipelines and visible in the PR summary under the **Tests** tab.
 
 ## Stage 2: Testing Connectors
 
-### 🧪 Integration Testing
+### ⏫ Deploy Test Deployments
+
+**Job Name**: `prefect_deploy`
+
+**Strategy**: Matrix execution (one job per changed connector)
+
+**Condition**: Only runs if connector matrix is not empty
+
+**Purpose**: Deploys `test_*` Prefect deployments for each changed connector via ArgoCD.
+
+**Execution Steps Per Connector**:
+
+1. **Check for `kustomization.yaml`**: Connectors without this file are skipped
+2. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager
+3. **Sync deploy app**: Triggers ArgoCD to sync `prefect-deploy-{connector}-{PR_ID}-stg`, which runs a Kubernetes Job executing `prefect deploy -n "test_*"`
+
+**ArgoCD app**: `prefect-deploy-{connector-name}-{PR_ID}-stg`
+
+### ⚗️ Run Integration Tests
 
 **Job Name**: `prefect_testing`
 
-**Dependencies**: All jobs from Stage 1
-
-**Container**: Custom DevOps runner image
+**Dependencies**: `prefect_deploy`
 
 **Strategy**: Matrix execution (one job per changed connector)
 
@@ -286,26 +372,26 @@ python .azure-pipelines/scripts/detect_connector_changes.py --base-branch origin
 
 **Condition**: Only runs if connector matrix is not empty
 
-**Purpose**: Runs end-to-end integration tests for changed connectors in an isolated Prefect test environment.
+**Purpose**: Deploys connector-specific Prefect Blocks and then runs the `test_*` flow via ArgoCD for each changed connector.
 
 **Execution Steps Per Connector**:
 
-1. **Network Access**: Adds hosted agent IP to NSG (with unique Job ID in rule name)
-2. **Configure Prefect**: Connects to test environment
-3. **Deploy Test Deployments**: Deploys only `test_*` deployments
-   ```bash
-   prefect --no-prompt deploy -n 'test_*' --prefect-file prefect/connectors/<connector>/prefect.yaml
-   ```
-4. **Run Integration Tests**: Executes all test deployments concurrently
-   ```bash
-   python .azure-pipelines/scripts/run_deployments.py --deployment "test_<connector>"
-   ```
-5. **Cleanup**: Removes NSG rule
+1. **Check for `kustomization.yaml` and `blocks.py`**: Connectors missing either file are skipped
+2. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager
+3. **Sync connector blocks app**: Triggers `prefect-blocks-{connector}-{PR_ID}-stg` to register connector-specific credential blocks
+4. **Sync test run app**: Triggers `prefect-test-{connector}-{PR_ID}-stg` to execute the `test_*` flow runs and wait for completion
+
+**ArgoCD apps**:
+
+| App | Purpose |
+|---|---|
+| `prefect-blocks-{connector}-{PR_ID}-stg` | Runs connector `blocks.py` |
+| `prefect-test-{connector}-{PR_ID}-stg` | Runs `test_*` deployments |
 
 **Test Environment**:
 - `EXECUTION_ENV`: `test`
-- Separate Prefect work queue: `fastlane`
-- Isolated from QA and PROD environments
+- Prefect work queue: `fastlane`
+- Isolated from STG and PRD environments
 
 **What Tests Verify**:
 - Source system connectivity
@@ -321,30 +407,42 @@ python .azure-pipelines/scripts/detect_connector_changes.py --base-branch origin
 
 ```mermaid
 graph TD
-    A[PR Created] --> B[update_pr_status]
-    B --> C[build_runner]
-    C --> D[check_pr_naming]
-    C --> E[yamllint]
-    C --> F[ruff]
-    C --> G[validate_mkdocs]
-    C --> H[validate_prefect_deployments]
-    C --> I[connector_changes]
-    I --> J[prepare_prefect_testing]
+    A[PR Created] --> B[build_runner]
+    A --> BA[build_argo_runner]
+    B --> U[update_pr_status]
+    B --> CC[check_commit_messages]
+    B --> E[yamllint]
+    B --> F[ruff]
+    B --> G[validate_mkdocs]
+    B --> H[validate_prefect_deployments]
+    B --> I[connector_changes]
+    A --> D[check_pr_naming]
+    I --> J[pytest per connector]
+    I --> K[prepare_prefect_testing]
+    BA --> K
+    K --> KA[ArgoCD: prefect-blocks-PR_ID-stg]
 
-    D --> K{All Checks Pass?}
-    E --> K
-    F --> K
-    G --> K
-    H --> K
-    J --> K
+    U --> L{All Checks Pass?}
+    CC --> L
+    D --> L
+    E --> L
+    F --> L
+    G --> L
+    H --> L
+    K --> L
+    J --> L
 
-    K -->|Yes| L[testing_connectors]
-    L --> M[prefect_testing per connector]
-    M --> N{Tests Pass?}
-    N -->|Yes| O[Ready for Review]
-    N -->|No| P[Fix Issues and Push]
-    K -->|No| P
-    P --> A
+    L -->|Yes| M[testing_connectors stage]
+    M --> N[prefect_deploy per connector]
+    N --> NA[ArgoCD: prefect-deploy-connector-PR_ID-stg]
+    NA --> O[prefect_testing per connector]
+    O --> OA[ArgoCD: prefect-blocks-connector-PR_ID-stg]
+    OA --> OB[ArgoCD: prefect-test-connector-PR_ID-stg]
+    OB --> P{Tests Pass?}
+    P -->|Yes| Q[Ready for Review]
+    P -->|No| R[Fix Issues and Push]
+    L -->|No| R
+    R --> A
 ```
 
 ## Understanding Check Results
@@ -359,6 +457,11 @@ When all checks and tests pass:
 ### ❌ Check Failed
 
 Common failures and solutions:
+
+**Commit Messages Failed**:
+- Add type prefix: `feat:`, `fix:`, `chore:`, etc.
+- Mark breaking changes with `!` (e.g. `feat!:`) or `BREAKING CHANGE:` footer
+- Separate subject from body with a blank line
 
 **PR Naming Failed**:
 - Update PR title: `[SNFL-XXXX] Capitalized description`

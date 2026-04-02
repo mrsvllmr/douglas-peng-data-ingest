@@ -10,7 +10,7 @@ This pipeline ensures that only thoroughly tested and approved changes reach the
 
 **Trigger**: Manual execution only (`trigger: none`)
 
-**Agent Pool**: Azure DevOps hosted agents (`ubuntu-latest`)
+**Agent Pool**: `kube-base-agent`
 
 **Repository**: Data Ingest Framework Repository
 
@@ -23,21 +23,17 @@ The pipeline executes in three stages: pre-deployment tasks (tagging), integrati
 
 ### Required Inputs
 
-**git_tag**:
-- Semantic version tag (e.g., `v1.2.3`, `v2.0.0-rc1`)
-- Used to tag the release in Git
-- Identifies which code version is deployed to production
-
-**release_name**:
-- Human-readable release description
-- Documented in Git tag annotation
-- Helps track releases in change logs
+**annotatedTagMessage**:
+- Human-readable release description used as the Git annotated tag message
+- Passed to `cz bump --annotated-tag-message` to describe the release
+- Also used to generate the changelog entry
 
 **Example**:
 ```yaml
-git_tag: v1.5.0
-release_name: Add BigQuery Emarsys connector for Poland and Czech Republic
+annotatedTagMessage: "Add BigQuery Emarsys connector for Poland and Czech Republic"
 ```
+
+The version number itself is determined automatically by **Commitizen** (`cz bump`) based on conventional commit messages since the last tag — you do not specify it manually.
 
 ## Stage 1: Pre-Deployment Tasks
 
@@ -45,22 +41,46 @@ release_name: Add BigQuery Emarsys connector for Poland and Czech Republic
 
 **Job Name**: `tag_release`
 
-**Purpose**: Creates an annotated Git tag for the release, providing version control and traceability.
+**Container**: Custom DevOps runner image
+
+**Purpose**: Uses **Commitizen** to automatically determine the next semantic version, create an annotated Git tag, generate a changelog, and push everything to `main`.
 
 **Execution Steps**:
-```bash
-# Configure Git
-git config --global user.email "azure-pipelines@example.com"
-git config --global user.name "Azure Pipelines"
 
-# Create annotated tag
-git tag -a v1.5.0 -m "Release v1.5.0 – Add BigQuery Emarsys Poland connector"
+1. Configure Git identity for Commitizen
+2. Get the latest stable tag (for changelog baseline)
+3. Run `cz bump` — determines the version increment from conventional commits and creates the annotated tag
+4. Generate a release changelog entry under `docs/releases/` and commit it with `[skip ci]`
+5. Push the commit and tag to `origin/main`
+6. Update the Azure Pipelines build number and add a build tag
 
-# Push to remote
-git push origin v1.5.0
-```
+**Output variable**: `set_version.czVersion` — the bumped version string, passed to downstream jobs
 
-**Why Annotated Tags**: Annotated tags include release metadata (author, date, message) and are treated as full Git objects, unlike lightweight tags.
+### 🛠️ Build Docker Image for Argo Runner
+
+**Job Name**: `build_argo_runner`
+
+**Dependencies**: `tag_release`
+
+**Purpose**: Builds and pushes the `prefect-connector-runner` Docker image that is used by the Kubernetes Jobs created by ArgoCD to run `prefect deploy` inside the cluster.
+
+**Execution Steps**:
+
+1. Check out the repository at the tagged release (`git checkout tags/{czVersion}`)
+2. Set the image tag to `prd-{commit_id}`
+3. Log in to GCP Artifact Registry
+4. Build and push the image:
+   ```bash
+   docker-buildx \
+     --file prefect/runner/Dockerfile \
+     --tag "${ARGO_RUNNER_IMAGE}:prd-{commit_id}" \
+     --build-arg GIT_COMMIT="{commit_id}" \
+     --push .
+   ```
+
+**Image**: `{gcp-docker-container-repository}/prefect-connector-runner:prd-{commit_id}`
+
+**Output variable**: `set_argo_tag.runnerTag` — the image tag used by ArgoCD app Helm values
 
 ### 📋 List All Connectors
 
@@ -106,52 +126,46 @@ git push origin v1.5.0
 
 **Container**: Custom DevOps runner image
 
-**Purpose**: Updates all Prefect connection blocks with current production credentials.
+**Purpose**: Deploys shared Prefect credential blocks (global `prefect/blocks.py`) for the PRD environment via ArgoCD.
 
 **Execution Steps**:
 
-1. **Network Access**: Adds hosted agent IP to Production Prefect VM NSG
-2. **Configure Prefect**: Connects to production instance
-   ```bash
-   prefect config set PREFECT_API_URL=http://<prefect_vm_ip>:4200/api
-   ```
-3. **Deploy Blocks**:
-   ```bash
-   python prefect/blocks.py
-   ```
-4. **Cleanup**: Removes NSG rule
+1. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager using the PRD service account key (`prj-dgl-p-assets-secret-reader-sa-key`)
+2. **Sync global blocks app**: Triggers ArgoCD to sync `prefect-blocks-prd`, which creates a Kubernetes Job that executes `prefect/blocks.py` inside the cluster
 
-**Prefect Blocks Deployed** (Production):
-- **Docker Registry**: Azure Container Registry with production credentials
-- **Snowflake**: Production data warehouse connection
-- **BigQuery**: Production service accounts per country (12 countries)
-- **GCS**: Google Cloud Storage for Adobe Analytics and Message Broker
-- **Azure Blob Storage**: SAS tokens for Snowflake exports
-- **API Keys**: Production keys for Adjust, Tagetik, Zenloop, Google Maps
+**ArgoCD app**: `prefect-blocks-prd`
 
-**Environment Variables** (from Azure DevOps variable groups):
-```yaml
-Production-specific groups:
-- vg-prefect-deployment (production VM IP)
-- snowflake-dbt-credentials (production Snowflake)
-- vg-prefect-bigquery-emarsys (production BigQuery keys)
-- vg-prefect-gcs-adobe-analytics (production GCS)
-- vg-prefect-gcs-message-broker (production GCS)
-- ecom-blob-snowflake-export (production SAS tokens)
-```
+!!! info "Why ArgoCD instead of direct Prefect CLI?"
+    ADO pipeline agents are not permitted to communicate directly with Prefect server or the production Kubernetes cluster. All deployment work is delegated to ArgoCD, which creates Kubernetes Jobs inside the cluster — avoiding cross-cluster network access entirely.
 
 !!! warning "Credential Separation"
-    Production credentials are completely separate from QA. Variable groups are environment-specific to prevent accidental cross-environment access.
+    PRD uses a separate GCP service account (`prj-dgl-p-assets-secret-reader-sa-key`) from STG (`prj-dgl-n-assets-secret-reader-sa-key`) to prevent accidental cross-environment secret access.
 
 ## Stage 2: Testing Connectors
 
-### 🧪 Integration Testing in Production-Like Environment
+### 🚀 Deploy Test Deployments to Pre-Prod
+
+**Job Name**: `prefect_deploy_preprod`
+
+**Strategy**: Matrix execution (one job per connector)
+
+**Condition**: Only runs if connector matrix is not empty
+
+**Purpose**: Deploys `test_*` Prefect deployments for all connectors via ArgoCD using PRD infrastructure.
+
+**Execution Steps Per Connector**:
+
+1. **Check for `kustomization.yaml`**: Connectors without it are skipped
+2. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager (PRD SA key)
+3. **Sync test deploy app**: Triggers `prefect-test-deploy-{connector}-prd` to run `prefect deploy -n "test_*"` inside the cluster
+
+**ArgoCD app**: `prefect-test-deploy-{connector-name}-prd`
+
+### 🧪 Integration Testing
 
 **Job Name**: `prefect_testing`
 
-**Dependencies**: All jobs from Stage 1
-
-**Container**: Custom DevOps runner image
+**Dependencies**: `prefect_deploy_preprod`
 
 **Strategy**: Matrix execution (one job per connector)
 
@@ -159,35 +173,29 @@ Production-specific groups:
 
 **Condition**: Only runs if connector matrix is not empty
 
-**Purpose**: Validates all connectors with production credentials in a test environment before actual production deployment.
+**Purpose**: Deploys connector-specific blocks and runs `test_*` flow runs for each connector, validating production credentials before actual deployment.
 
 **Execution Steps Per Connector**:
 
-1. **Checkout Tagged Release**:
-   ```bash
-   git checkout tags/v1.5.0
-   ```
-2. **Network Access**: Adds hosted agent IP to NSG
-3. **Configure Prefect**: Connects to test environment
-4. **Deploy Test Deployments**: Deploys `test_*` deployments
-   ```bash
-   prefect --no-prompt deploy -n 'test_*' \
-     --prefect-file prefect/connectors/<connector>/prefect.yaml
-   ```
-5. **Run Integration Tests**: Executes tests concurrently
-   ```bash
-   python .azure-pipelines/scripts/run_deployments.py \
-     --deployment "test_<connector>"
-   ```
-6. **Cleanup**: Removes NSG rule
+1. **Check for `kustomization.yaml` and `blocks.py`**: Connectors missing either are skipped
+2. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager (PRD SA key)
+3. **Sync connector blocks app**: Triggers `prefect-blocks-{connector}-prd` to register connector-specific credential blocks
+4. **Sync test run app**: Triggers `prefect-test-{connector}-prd` to execute `test_*` flow runs and wait for completion
+
+**ArgoCD apps**:
+
+| App | Purpose |
+|---|---|
+| `prefect-blocks-{connector}-prd` | Runs connector `blocks.py` |
+| `prefect-test-{connector}-prd` | Runs `test_*` flow runs |
 
 **Test Environment**:
-- Uses production credentials
-- Isolated Prefect work queue (`fastlane`)
-- Tests end-to-end pipeline functionality
+- Uses PRD credentials
+- `EXECUTION_ENV` is set to `test` by the Helm chart (overrides `prd` when deployment pattern is `test_*`)
+- Prefect work queue: `fastlane`
 
 **What Tests Verify**:
-- Production credentials are valid
+- PRD credentials are valid and accessible
 - Source system connectivity works
 - Data extraction succeeds
 - Snowflake loading completes
@@ -198,44 +206,13 @@ Production-specific groups:
 
 ## Stage 3: Production Deployment
 
-### ⌛ Manual Approval Gate
-
-**Job Name**: `wait_for_deployment_approval`
-
-**Dependencies**: Stages 1 and 2 (pre-deployment and testing)
-
-**Job Type**: Server job (no agent required)
-
-**Timeout**: 1440 minutes (24 hours)
-
-**Purpose**: Requires explicit human approval before production deployment.
-
-**Approval Process**:
-
-1. **Notification**: Azure DevOps sends email to `[DataHub]\Production-Deployment-Approvers` group
-2. **Review Period**: Approvers have 24 hours to review and approve
-3. **Approval Required**: At least one approver must explicitly approve
-4. **Timeout Behavior**: Deployment is **rejected** if no approval within 24 hours
-
-**What Approvers Should Verify**:
-- All integration tests passed
-- Release notes are clear and accurate
-- Deployment timing is appropriate (avoid business-critical hours)
-- Stakeholders are informed
-- Rollback plan is documented
-
-!!! info "Approval Best Practices"
-    - Review integration test results in Prefect UI
-    - Check for any failed test runs
-    - Verify git tag matches expected release
-    - Ensure on-call engineers are available
-    - Confirm no conflicting deployments scheduled
-
 ### 🚀 Deploy to Production
 
-**Job Name**: `prefect_deploy`
+**Job Name**: `prefect_deploy_prod`
 
-**Dependencies**: `wait_for_deployment_approval`
+**Dependencies**: Stage `pre_deployment_tasks` and `testing_connectors`
+
+**Environment**: `production` — triggers an Azure DevOps environment approval gate before execution
 
 **Container**: Custom DevOps runner image
 
@@ -243,75 +220,83 @@ Production-specific groups:
 
 **Condition**: Only runs after approval and if connector matrix is not empty
 
-**Purpose**: Deploys production Prefect deployments for all connectors.
+!!! info "Approval Gate"
+    The `environment: production` declaration in Azure Pipelines enforces an explicit human approval before this job runs. Approvers should verify all integration tests passed, deployment timing is appropriate, and a rollback plan is in place.
+
+**Purpose**: Deploys `*_prod` Prefect deployments for all connectors via ArgoCD.
 
 **Execution Steps Per Connector**:
 
-1. **Checkout Tagged Release**:
-   ```bash
-   git checkout tags/v1.5.0
-   ```
-2. **Configure Prefect**: Connects to production environment
-3. **Network Access**: Adds hosted agent IP to Production NSG
-4. **Deploy Production Deployments**: Deploys `*_prod` and `*_prd` deployments
-   ```bash
-   # Deploy both naming conventions for backward compatibility
-   prefect --no-prompt deploy -n '*_prod' \
-     --prefect-file prefect/connectors/<connector>/prefect.yaml
+1. **Check for `kustomization.yaml`**: Connectors without it are skipped
+2. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager (PRD SA key)
+3. **Sync production deploy app**: Triggers `prefect-deploy-{connector}-prd` to run `prefect deploy -n "*_prod"` inside the cluster
 
-   prefect --no-prompt deploy -n '*_prd' \
-     --prefect-file prefect/connectors/<connector>/prefect.yaml
-   ```
-5. **Cleanup**: Removes NSG rule
+**ArgoCD app**: `prefect-deploy-{connector-name}-prd`
 
 **Deployment Environment**:
-- `EXECUTION_ENV`: `prod`
+- `EXECUTION_ENV`: `prd`
 - Prefect work pools: Production work queues per connector
-- Target: Production Prefect instance
 
 **What Gets Deployed**:
-- All deployments ending with `_prod` or `_prd`
-- Docker images with production configuration
+- All deployments ending with `_prod` from the connector's `prefect.yaml`
+- Docker images built and pushed during deployment
 - Production schedules activated
 
 **Example Production Deployments**:
 ```yaml
 # From prefect/connectors/bigquery_emarsys/prefect.yaml
-- copy_bigquery_de_emarsys_prd
-- copy_bigquery_at_emarsys_prd
-- copy_bigquery_fr_emarsys_prd
-- copy_bigquery_pl_emarsys_prd
-- copy_bigquery_cz_emarsys_prd
+- copy_bigquery_de_emarsys_prod
+- copy_bigquery_at_emarsys_prod
+- copy_bigquery_fr_emarsys_prod
+- copy_bigquery_pl_emarsys_prod
+- copy_bigquery_cz_emarsys_prod
 ```
+
+### 📖 Publish MkDocs to GCS (PROD)
+
+**Job Name**: `publish_mkdocs`
+
+**Dependencies**: None within the stage (runs in parallel with `prefect_deploy_prod`)
+
+**Container**: Custom DevOps runner image
+
+**Purpose**: Builds the MkDocs documentation site and uploads it to the production GCS bucket, so the latest docs are always published alongside each release.
+
+**Execution Steps**:
+
+1. Check out `main` (not the release tag — docs always reflect the latest state of main)
+2. Build the docs in strict mode: `mkdocs build --strict`
+3. Upload to GCS via `gcs_sync.py`:
+   - **Bucket**: `bkt-dgl-p-assets-datahub-artifacts-prd`
+   - **Path**: `peng/data-ingest-framework`
+   - **SA key**: fetched from GCP Secret Manager (`gcp-bkt-dgl-p-assets-datahub-artifacts-prd-sa-key`) via the `prj-dgl-p-assets-secret-reader-sa-key` service account
 
 ## Pipeline Execution Flow
 
 ```mermaid
 graph TD
-    A[Manual Trigger with Parameters] --> B[tag_release]
+    A[Manual Trigger] --> B[tag_release]
     B --> C[list_connectors]
     B --> D[prefect_blocks]
-    C --> E[Generate Connector Matrix]
-    D --> F[Deploy Production Credentials]
-    E --> G[prefect_testing Matrix]
-    F --> G
-    G --> H[Test Connector 1]
-    G --> I[Test Connector 2]
-    G --> J[Test Connector N]
-    H --> K{All Tests Pass?}
-    I --> K
-    J --> K
-    K -->|Yes| L[wait_for_deployment_approval]
+    B --> BA[build_argo_runner]
+    C --> G[prefect_deploy_preprod Matrix]
+    D --> DA[ArgoCD: prefect-blocks-prd]
+    DA --> G
+    BA --> G
+    G --> GA[ArgoCD: prefect-test-deploy-connector-prd]
+    GA --> H[prefect_testing Matrix]
+    H --> HA[ArgoCD: prefect-blocks-connector-prd]
+    HA --> HB[ArgoCD: prefect-test-connector-prd]
+    HB --> K{All Tests Pass?}
     K -->|No| M[Pipeline Fails - Fix Issues]
-    L --> N{Approved?}
-    N -->|Yes| O[prefect_deploy Matrix]
-    N -->|No/Timeout| P[Deployment Rejected]
-    O --> Q[Deploy Connector 1 to PROD]
-    O --> R[Deploy Connector 2 to PROD]
-    O --> S[Deploy Connector N to PROD]
-    Q --> T[Production Release Complete]
-    R --> T
-    S --> T
+    K -->|Yes| N{Environment Approval}
+    N -->|Approved| O[prefect_deploy_prod Matrix]
+    N -->|Rejected| P[Deployment Stopped]
+    O --> OA[ArgoCD: prefect-deploy-connector-prd]
+    N -->|Approved| MK[publish_mkdocs]
+    MK --> MKA[Upload docs to GCS PRD]
+    OA --> T[Production Release Complete]
+    MKA --> T
 ```
 
 ## Monitoring and Verification
@@ -346,7 +331,7 @@ graph TD
    - Confirm schedules are active
 
 2. **Verify Docker Images**:
-   - Check Azure Container Registry for production-tagged images
+   - Check GCP Artifact Registry for production-tagged images
    - Verify image digest matches expected version
 
 3. **Test First Production Run**:
@@ -392,7 +377,7 @@ If a production deployment causes issues:
    ```
 
 2. **Re-run CD Pipeline** with previous tag:
-   - Parameters: `git_tag: v1.4.2`, `release_name: Rollback to v1.4.2`
+   - Parameter: `annotatedTagMessage: "Rollback to v1.4.2"`
    - Skip testing stage if urgent (use caution)
    - Get emergency approval from on-call manager
 
@@ -420,16 +405,11 @@ If only one connector is problematic:
 - Only `Production-Deployment-Approvers` group can approve
 - Pipeline execution restricted to authorized service accounts
 
-**Network Security**:
-- NSG rules are temporary and job-specific
-- Random priorities (1100-1199) prevent conflicts
-- Always cleaned up, even on failure
-
 **Credential Management**:
-- All secrets stored in Azure Key Vault
-- Accessed via Azure DevOps variable groups
-- Never logged or exposed in pipeline output
-- Separate credentials for each environment
+- ArgoCD API token stored in **GCP Secret Manager** and fetched per-job at runtime — not stored in Azure DevOps variable groups
+- GCP service account keys accessed via `gcp-secret-retrievers` variable group
+- All secret pipeline variables marked `issecret=true` — masked in logs
+- Separate GCP service accounts for STG (`prj-dgl-n-assets-secret-reader-sa-key`) and PRD (`prj-dgl-p-assets-secret-reader-sa-key`)
 
 ### Audit Trail
 
@@ -448,9 +428,9 @@ All connectors deploy simultaneously (up to agent pool limits), reducing total d
 - Serial deployment: ~120 minutes (15 connectors × 8 min)
 - Parallel deployment: ~20 minutes (max 8 min + overhead)
 
-### Conditional Network Access
+### Conditional Connector Skipping
 
-NSG rules are only created when needed and immediately deleted, minimizing security exposure.
+Connectors without a `kustomization.yaml` are skipped automatically in every matrix job, so adding a new connector to the repo does not require pipeline changes — it is simply picked up once the file is added.
 
 ## Best Practices
 
@@ -485,15 +465,6 @@ NSG rules are only created when needed and immediately deleted, minimizing secur
 - Test rollback procedure in QA periodically
 - Maintain runbook for common failure scenarios
 
-## Future Enhancements (Commented Out)
-
-The pipeline includes commented-out sections for:
-
-**MkDocs Publishing to Azure Static Web App (PROD)**:
-- Build and deploy documentation to production Static Web App
-- Make release-specific docs available
-
-**Why Commented Out**: Awaiting Static Web App infrastructure approval.
 
 ## Related Documentation
 
@@ -518,11 +489,6 @@ The pipeline includes commented-out sections for:
 - Verify approvers are in correct Azure AD group
 - Re-run pipeline if necessary
 
-**"NSG rule creation failed"**:
-- Check Azure subscription permissions
-- Verify resource group and NSG names
-- Check for conflicting rule priorities
-
 **"Prefect deploy command failed"**:
 - Validate `prefect.yaml` syntax
 - Check Prefect API connectivity
@@ -530,6 +496,6 @@ The pipeline includes commented-out sections for:
 - Review Docker image availability
 
 **"Docker image not found"**:
-- Check Azure Container Registry
+- Check GCP Artifact Registry
 - Verify image build step completed
-- Check ACR permissions
+- Check service account permissions

@@ -14,7 +14,7 @@ This pipeline ensures that all connector changes are validated through integrati
 
 **Lock Behavior**: Sequential (`lockBehavior: sequential`) - prevents concurrent runs
 
-**Agent Pool**: Azure DevOps hosted agents (`ubuntu-latest`)
+**Agent Pool**: `kube-base-agent`
 
 **Repository**: Data Ingest Framework Repository
 
@@ -38,26 +38,74 @@ git diff --name-only HEAD HEAD~1 -- '.azure-pipelines/config/Dockerfile' 'pyproj
 ```
 
 **Execution**:
-- Builds and pushes image to Azure Container Registry
+- Builds and pushes image to GCP Artifact Registry
 - Always tagged as `main`
 - Only builds if dependencies changed
 
-**Why Conditional**: Building Docker images is resource-intensive. Conditional execution saves time and ACR storage costs.
+**Why Conditional**: Building Docker images is resource-intensive. Conditional execution saves time and registry storage costs.
+
+### 🏷️ Tag and Push Beta Release
+
+**Job Name**: `tag_release`
+
+**Dependencies**: `build_runner`
+
+**Container**: Custom DevOps runner image
+
+**Purpose**: Uses **Commitizen** to automatically bump the version as a **beta pre-release** and push the tag to `main`, giving every STG deployment a traceable version.
+
+**Execution Steps**:
+
+1. Configure Git identity for Commitizen
+2. Run `cz bump --prerelease beta` — increments the version with a `b` suffix (e.g. `1.4.0b1`)
+3. Push the commit and tag to `origin/main`
+4. Update the Azure Pipelines build number and add a build tag
+
+**Output variable**: `set_version.czVersion` — passed to `build_argo_runner` and `connector_changes`
+
+### 🛠️ Build Docker Image for Argo Runner
+
+**Job Name**: `build_argo_runner`
+
+**Dependencies**: `tag_release`
+
+**Purpose**: Builds and pushes the `prefect-connector-runner` Docker image at the beta-tagged revision. This image is used by the Kubernetes Jobs created by ArgoCD to run `prefect deploy` inside the cluster.
+
+**Execution Steps**:
+
+1. Check out the repository at the beta tag (`git checkout tags/{czVersion}`)
+2. Set the image tag to `stg-{commit_id}`
+3. Log in to GCP Artifact Registry
+4. Build and push:
+   ```bash
+   docker-buildx \
+     --file prefect/runner/Dockerfile \
+     --tag "${ARGO_RUNNER_IMAGE}:stg-{commit_id}" \
+     --build-arg GIT_COMMIT="{commit_id}" \
+     --push .
+   ```
+
+**Image**: `{gcp-docker-container-repository}/prefect-connector-runner:stg-{commit_id}`
+
+**Output variable**: `set_argo_tag.runnerTag` — the image tag used by ArgoCD app Helm values
 
 ### 🔍 Detect Connector Changes
 
 **Job Name**: `connector_changes`
 
-**Dependencies**: `build_runner`
+**Dependencies**: `tag_release`
 
 **Container**: Custom DevOps runner image
 
 **Purpose**: Identifies which connectors have changed to deploy only affected deployments.
 
 **Detection Logic**:
-```bash
-python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^
-```
+
+1. Determine the second most recent stable Git tag (the previous release baseline)
+2. Run the detection script against that baseline:
+   ```bash
+   python .azure-pipelines/scripts/detect_connector_changes.py --base-branch {secondMostRecentTag}
+   ```
 
 **Output**: JSON matrix of changed connectors:
 ```json
@@ -75,58 +123,29 @@ python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^
 
 **Job Name**: `prepare_prefect_testing`
 
-**Dependencies**: `build_runner`, `connector_changes`
+**Dependencies**: `tag_release`, `build_argo_runner`, `connector_changes`
 
 **Container**: Custom DevOps runner image
 
 **Condition**: Only runs if connectors have changed
 
-**Purpose**: Sets up Prefect QA environment with current credentials and connection blocks.
+**Purpose**: Deploys shared Prefect credential blocks (global `blocks.py`) via ArgoCD before connector deployments begin.
 
 **Execution Steps**:
 
-1. **Network Access**: Adds hosted agent IP to Azure VM NSG
-2. **Configure Prefect**: Connects to QA Prefect instance
-   ```bash
-   prefect config set PREFECT_API_URL=http://<prefect_vm_ip>:4200/api
-   prefect config set PREFECT_API_DEFAULT_LIMIT=500
-   ```
-3. **Deploy Prefect Blocks**: Updates credentials for all connectors
-   ```bash
-   python prefect/blocks.py
-   ```
-4. **Cleanup**: Removes NSG rule
+1. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager using `.azure-pipelines/templates/steps/fetch-gcp-secret.yml`
+2. **Sync global blocks app**: Triggers ArgoCD to sync `prefect-blocks-stg`, which runs a Kubernetes Job executing `prefect/blocks.py` inside the cluster
 
-**Prefect Blocks Deployed**:
-- **Docker Registry Credentials**: Azure Container Registry
-- **Snowflake Credentials**: Data warehouse connection
-- **BigQuery Credentials**: Per-country service accounts (AT, BE, CH, CZ, DE, ES, FR, IT, LT, NL, PL, SK)
-- **GCS Credentials**: Google Cloud Storage (Adobe Analytics, Message Broker)
-- **Azure Blob Credentials**: SAS tokens for various storage accounts
-- **API Keys**: Third-party services (Adjust, Tagetik, Zenloop, Google Maps, etc.)
+**ArgoCD app**: `prefect-blocks-stg`
 
-**Environment Variables** (from Azure DevOps variable groups):
-```yaml
-- vg-prefect-deployment
-- snowflake-dbt-credentials
-- ecom-blob-snowflake-export
-- vg-prefect-bigquery-emarsys
-- vg-prefect-gcs-adobe-analytics
-- vg-prefect-gcs-message-broker
-```
-
-!!! warning "Security Best Practice"
-    NSG rules are created with random priorities (1100-1600) and unique job-based names to avoid conflicts. Rules are always deleted after use, even if the job fails.
+!!! info "Why ArgoCD instead of direct Prefect CLI?"
+    ADO pipeline agents are not permitted to communicate directly with Prefect server or production cluster applications. All deployment work is delegated to ArgoCD, which creates Kubernetes Jobs inside the cluster — avoiding cross-cluster network access.
 
 ## Stage 2: Deploy Connectors
 
-### 🚀 Deploy to QA Environment
+### 🚀 Deploy to STG Environment
 
 **Job Name**: `prefect_deploy`
-
-**Dependencies**: All jobs from Stage 1
-
-**Container**: Custom DevOps runner image
 
 **Strategy**: Matrix execution (one job per changed connector)
 
@@ -134,23 +153,26 @@ python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^
 
 **Condition**: Only runs if connector matrix is not empty
 
-**Purpose**: Deploys QA-specific Prefect deployments for changed connectors.
+**Purpose**: Deploys connector-specific Prefect Blocks and `*_qa` deployments for each changed connector via ArgoCD.
 
 **Execution Steps Per Connector**:
 
-1. **Network Access**: Adds hosted agent IP to NSG
-2. **Configure Prefect**: Connects to QA environment
-3. **Deploy QA Deployments**: Deploys only `*_qa` deployments
-   ```bash
-   prefect --no-prompt deploy -n '*_qa' \
-     --prefect-file prefect/connectors/<connector>/prefect.yaml
-   ```
-4. **Cleanup**: Removes NSG rule
+1. **Check for `kustomization.yaml` and `blocks.py`**: Connectors missing either file are skipped for the blocks step
+2. **Fetch ArgoCD token**: Retrieves `argo-api-token` from GCP Secret Manager
+3. **Sync connector blocks app**: Triggers `prefect-blocks-{connector}-stg` to register connector-specific credential blocks
+4. **Check for `kustomization.yaml`**: Connectors without it are skipped for the deploy step
+5. **Sync connector deploy app**: Triggers `prefect-deploy-{connector}-stg` to run `prefect deploy -n "*_qa"` inside the cluster
+
+**ArgoCD apps**:
+
+| App | Purpose |
+|---|---|
+| `prefect-blocks-{connector}-stg` | Runs connector `blocks.py` |
+| `prefect-deploy-{connector}-stg` | Deploys `*_qa` deployments |
 
 **Deployment Environment**:
-- `EXECUTION_ENV`: `qa`
-- Prefect work pool: Connector-specific QA work queues
-- Target: QA Prefect instance on Azure VM
+- `EXECUTION_ENV`: `stg`
+- Prefect work pool: Connector-specific STG work queues
 
 **What Gets Deployed**:
 - All deployments ending with `_qa` from the connector's `prefect.yaml`
@@ -165,27 +187,49 @@ python .azure-pipelines/scripts/detect_connector_changes.py --base-branch HEAD^
 - copy_bigquery_fr_emarsys_qa
 ```
 
+### 📖 Publish MkDocs to GCS (STG)
+
+**Job Name**: `publish_mkdocs`
+
+**Dependencies**: None within the stage (runs in parallel with `prefect_deploy`)
+
+**Container**: Custom DevOps runner image
+
+**Purpose**: Builds the MkDocs documentation site and uploads it to the STG GCS bucket on every merge to `main`.
+
+**Execution Steps**:
+
+1. Check out `main`
+2. Build in strict mode: `mkdocs build --strict`
+3. Upload via `gcs_sync.py`:
+   - **Bucket**: `bkt-dgl-n-assets-datahub-artifacts-stg`
+   - **Path**: `peng/data-ingest-framework`
+   - **SA key**: fetched from GCP Secret Manager (`gcp-bkt-dgl-n-assets-datahub-artifacts-stg-sa-key`) via the `prj-dgl-n-assets-secret-reader-sa-key` service account
+
 ## Pipeline Execution Flow
 
 ```mermaid
 graph LR
     A[PR Merged to main] --> B[build_runner]
     B --> C{Image Changed?}
-    C -->|Yes| D[Build and Push]
+    C -->|Yes| D[Build and Push runner image]
     C -->|No| E[Skip Build]
-    D --> F[connector_changes]
-    E --> F
+    D --> TR[tag_release]
+    E --> TR
+    TR --> BA[build_argo_runner]
+    TR --> F[connector_changes]
+    BA --> H[prepare_prefect_testing]
     F --> G{Connectors Changed?}
-    G -->|Yes| H[prepare_prefect_testing]
+    G -->|Yes| H
     G -->|No| I[Pipeline Complete - No Changes]
-    H --> J[Deploy Blocks & Credentials]
-    J --> K[prefect_deploy Matrix]
-    K --> L[Deploy Connector 1 to QA]
-    K --> M[Deploy Connector 2 to QA]
-    K --> N[Deploy Connector N to QA]
-    L --> O[Pipeline Complete]
-    M --> O
-    N --> O
+    H --> HA[ArgoCD: prefect-blocks-stg]
+    HA --> K[prefect_deploy Matrix]
+    K --> KA[ArgoCD: prefect-blocks-connector-stg]
+    KA --> KB[ArgoCD: prefect-deploy-connector-stg]
+    K --> MK[publish_mkdocs]
+    MK --> MKA[Upload docs to GCS STG]
+    KB --> O[Pipeline Complete]
+    MKA --> O
 ```
 
 ## Monitoring and Verification
@@ -194,7 +238,7 @@ graph LR
 
 When the pipeline completes successfully:
 - All changed connectors have their QA deployments updated in Prefect
-- Docker images are available in Azure Container Registry
+- Docker images are available in GCP Artifact Registry
 - Prefect schedules are active (if configured)
 
 **Verification Steps**:
@@ -208,8 +252,8 @@ When the pipeline completes successfully:
    - Check schedules are correct
 
 2. **Verify Docker Images**:
-   - Check Azure Container Registry for new image tags
-   - Tag format: `qa` (environment-based)
+   - Check GCP Artifact Registry for new image tags
+   - Tag format: `stg-{commit_id}`
 
 3. **Test Deployment Runs**:
    - Manually trigger a QA deployment
@@ -224,26 +268,29 @@ If the pipeline fails, common causes and resolutions:
 - Docker build errors: Check Dockerfile syntax
 - Missing dependencies: Verify `pyproject.toml`
 
+**Tag Release Failed**:
+- Commitizen error: Verify conventional commit messages since last tag
+- Git push error: Check pipeline service account permissions
+
 **Connector Changes Failed**:
 - Script error: Check Python script logic
 - Git diff issues: Verify repository state
 
 **Prepare Prefect Testing Failed**:
-- Network access: Check NSG rule creation
-- Prefect connection: Verify VM is running and accessible
-- Blocks deployment: Check credential validity
-- Missing secrets: Verify Azure DevOps variable groups
+- ArgoCD token: Check GCP Secret Manager access
+- Blocks deployment: Check credential validity in `prefect/blocks.py`
+- Missing secrets: Verify `gcp-secret-retrievers` variable group
 
 **Prefect Deploy Failed**:
 - Deployment syntax errors: Validate `prefect.yaml`
-- Docker push failed: Check ACR permissions
-- Prefect API errors: Check Prefect server status
+- ArgoCD sync error: Check ArgoCD app state and connector `kustomization.yaml`
+- Docker push failed: Check GCP Artifact Registry permissions
 
 **Recovery Steps**:
 1. Review pipeline logs for specific error messages
 2. Check Prefect UI for deployment state
-3. Verify network connectivity to Prefect VM
-4. Re-run failed jobs if transient network issue
+3. Verify ArgoCD app status for failing connector
+4. Re-run failed jobs if transient error
 5. Create new PR with fixes if configuration error
 
 ## Integration Testing in QA
@@ -275,35 +322,40 @@ After successful CI deployment, **manually test** in the QA environment:
 
 ## Environment Variables and Secrets
 
-The CI pipeline uses multiple Azure DevOps variable groups:
-
 ### Variable Groups
 
+The CI pipeline loads the following Azure DevOps variable groups at the pipeline level:
+
 **lock-ci-peng-data-ingest-framework**:
-- Pipeline lock management variables
+- Ensures only one CI run executes at a time (sequential lock behavior)
 
-**vg-prefect-deployment**:
-- `prefectvmip`: IP address of Prefect server VM
-- `prefectrg`: Azure resource group name
-- `prefectnsg`: Network Security Group name
-- `prefectacrrepourl`, `prefectacruser`, `prefectacrpassword`: ACR credentials
+**gcp-secret-retrievers**:
+- `prj-dgl-n-assets-secret-reader-sa-key`: Base64-encoded GCP service account key used to fetch secrets from GCP Secret Manager
 
-**snowflake-dbt-credentials**:
-- `PREFECT_SNOWFLAKE_PRIVATE_KEY`: Snowflake authentication key
-- `PREFECT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE`: Key passphrase
+**gcp-containers**:
+- `gcp-docker-container-repository`: GCP Artifact Registry base URL
+- `gcp-docker-sa-key`: Service account key for Docker login
 
-**Connector-Specific Groups**:
-- `vg-prefect-bigquery-emarsys`: BigQuery service account keys per country
-- `vg-prefect-gcs-adobe-analytics`: GCS credentials
-- `vg-prefect-gcs-message-broker`: GCS credentials
-- `ecom-blob-snowflake-export`: Azure Blob SAS tokens
+### ArgoCD API Token
+
+The ArgoCD API token (`argo-api-token`) is **not** stored in an Azure DevOps variable group. It is fetched at runtime from **GCP Secret Manager** at the start of each job that needs it:
+
+```yaml
+- template: templates/steps/fetch-gcp-secret.yml
+  parameters:
+    secretName: argo-api-token
+    saKeyVariable: prj-dgl-n-assets-secret-reader-sa-key
+    outputVariableName: ARGO_API_TOKEN
+```
+
+The token is marked `issecret=true` and is always masked in pipeline logs.
 
 ### Security Best Practices
 
-- **Never log secrets**: Environment variables are masked in logs
+- **ArgoCD token from GCP Secret Manager**: Not stored in ADO variable groups; fetched per-job at runtime
+- **Never log secrets**: All secret variables are masked in logs
 - **Minimal permissions**: Service accounts have least privilege access
-- **Rotation schedule**: Credentials are rotated quarterly
-- **Separate environments**: QA and PROD use different credentials
+- **Separate environments**: STG and PRD use different GCP service accounts and secrets
 
 ## Performance Optimization
 
@@ -318,17 +370,6 @@ Docker image builds only when dependencies change, saving 5-8 minutes on most ru
 ### Parallel Matrix Execution
 
 Multiple connectors deploy in parallel when changed together, maximizing throughput.
-
-## Future Enhancements (Commented Out)
-
-The pipeline includes commented-out sections for:
-
-**MkDocs Publishing to Azure Static Web App (QA)**:
-- Build documentation from `main` branch
-- Deploy to QA Static Web App environment
-- Make docs accessible via web interface
-
-**Why Commented Out**: Awaiting final approval on Static Web App configuration.
 
 ## Related Documentation
 

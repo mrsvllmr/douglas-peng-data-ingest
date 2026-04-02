@@ -316,13 +316,30 @@ Implement cleanup in `utils.py` (see [:simple-git: example implementation](https
 
 When you create a pull request:
 
-1. **Discovery**: CI/CD scans `prefect.yaml` for deployments starting with `test_`
-2. **Deployment**: Creates temporary [:simple-prefect: deployments](orchestration.md) in Prefect
-3. **Execution**: Runs each test deployment
-4. **Validation**: Checks for successful completion
-5. **Cleanup**: Removes temporary deployments
+1. **Discovery**: CI/CD detects which connectors changed and checks for `kustomization.yaml`
+2. **Blocks deployment**: ArgoCD syncs a Kubernetes Job that runs the connector's `blocks.py`, registering credentials in Prefect
+3. **Deployment**: ArgoCD syncs a Kubernetes Job that runs `prefect deploy -n "test_*"` inside the cluster
+4. **Execution**: The pipeline triggers and watches the `test_*` flow runs in Prefect
+5. **Validation**: Checks for successful flow run completion
 
 **Integration test must pass** before PR can be merged.
+
+!!! info "Why ArgoCD instead of direct `prefect deploy`?"
+    Deployments are orchestrated via **ArgoCD** rather than invoking `prefect deploy` directly from the Azure Pipelines agent. This avoids cross-cluster network communication and removes the need for ADO agents to have direct access to Prefect server or the production Kubernetes cluster. The pipeline triggers an ArgoCD sync; ArgoCD creates a Kubernetes Job inside the cluster that handles the rest.
+
+    A connector is only picked up by the ArgoCD-based flow if it has a `kustomization.yaml` — see [Connector Structure](connector_structure.md#kustomizationyaml).
+
+### Global vs. Connector-Specific Blocks
+
+Credentials are deployed in two layers before integration tests run:
+
+**Global blocks** (`prefect/blocks.py`):
+: Registers shared infrastructure blocks (Docker registry, Snowflake base credentials, common GCS/Azure Blob accounts) needed by all connectors. Deployed once per pipeline run via the `prefect-blocks-{env}` ArgoCD app.
+
+**Connector-specific blocks** (`prefect/connectors/{connector}/blocks.py`):
+: Registers blocks that are unique to a specific connector (connector-specific Snowflake schemas, dedicated GCS buckets, third-party API credentials). Deployed per-connector via the `prefect-blocks-{connector}-{env}` ArgoCD app, before the connector's test deployment runs.
+
+Both layers are executed as separate Kubernetes Jobs managed by ArgoCD. If a connector does not have a `blocks.py`, the connector-specific blocks step is skipped.
 
 ## 🔬 Unit Testing
 
@@ -556,6 +573,8 @@ Before submitting a PR:
 **Integration Testing**:
 
 - [ ] `test_` deployment exists in `prefect.yaml`
+- [ ] `kustomization.yaml` exists and lists all connector source files (required for ArgoCD pipeline execution)
+- [ ] `blocks.py` exists if the connector needs its own Prefect credential blocks
 - [ ] `integration_test_mode` supported in [:simple-pydantic: config](configuration.md)
 - [ ] Cleanup implemented in `utils.py` (drops [:simple-snowflake: Snowflake](loading.md) objects)
 - [ ] Test processes minimal data (< 10 minutes)
