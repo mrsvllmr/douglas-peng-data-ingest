@@ -26,7 +26,8 @@ def get_short_git_hash(length: int = 3) -> str:
         repo = git.Repo(repo_path)
         return repo.git.rev_parse("HEAD", short=length)
     except (git.GitCommandError, git.InvalidGitRepositoryError):
-        return "unknown"
+        commit = os.environ.get("REVISION")
+        return commit[:length] if commit else "unknown"
 
 
 def get_version_from_pyproject(
@@ -64,7 +65,7 @@ def generate_env_identifier() -> str:
     today = datetime.now(tz=UTC).strftime("%y%m%d")
     git_hash = get_short_git_hash()
 
-    if execution_env.upper() in ("PROD", "QA"):
+    if execution_env.upper() in ("PRD", "STG"):
         return get_version_from_pyproject()
 
     return f"dev-{today}-{git_hash}"
