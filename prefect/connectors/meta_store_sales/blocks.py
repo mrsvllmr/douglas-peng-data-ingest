@@ -80,7 +80,7 @@ if any(
     for uri in ["localhost", "127.0.0.1", "prefect-dev", "prefect-stg"]
 ):
     snowflake_credentials_dev.save(
-        name="snowflake-credentials-prefect-loader-dev",
+        name="snowflake-credentials-prefect-meta-store-sales-dev",
         overwrite=True,
     )
     snowflake_meta_store_sales_connector_dev.save(
@@ -89,7 +89,7 @@ if any(
     )
 else:
     snowflake_credentials_prd.save(
-        name="snowflake-credentials-prefect-loader-prd",
+        name="snowflake-credentials-prefect-meta-store-sales-prd",
         overwrite=True,
     )
     snowflake_meta_store_sales_connector_prd.save(
