@@ -6,14 +6,55 @@ This module provides classes for:
 """
 
 import os
-import time
 from datetime import UTC, datetime, timedelta
 
 import requests
 from prefect_snowflake.database import SnowflakeConnector
+from tenacity import (
+    retry,
+    retry_if_exception,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_fixed,
+)
 
 from prefect.blocks.system import Secret
 from prefect.logging import get_run_logger
+
+HTTP_UNAUTHORIZED = 401
+HTTP_TOO_MANY_REQUESTS = 429
+HTTP_BAD_REQUEST = 400
+HTTP_SERVER_ERROR_MIN = 500
+HTTP_SERVER_ERROR_MAX = 600
+TOKEN_EXPIRATION_SECONDS = 900
+
+
+def _is_retryable_http_error(exc: BaseException) -> bool:
+    """Return True for errors that should trigger a retry.
+
+    Retries on 401 (token expired), 429 (rate limit), 5xx (server errors)
+    and transient network errors.
+    """
+    if isinstance(exc, requests.HTTPError):
+        sc = exc.response.status_code
+        return (
+            sc in {HTTP_UNAUTHORIZED, HTTP_TOO_MANY_REQUESTS}
+            or sc >= HTTP_SERVER_ERROR_MIN
+        )
+    return isinstance(
+        exc,
+        (requests.exceptions.ConnectionError, requests.exceptions.Timeout),
+    )
+
+
+def _before_sleep_log(retry_state: object) -> None:
+    """Log retry attempts using the Prefect run logger."""
+    get_run_logger().warning(
+        "Retrying in %ss after error: %s (attempt %s)",
+        retry_state.next_action.sleep,
+        retry_state.outcome.exception(),
+        retry_state.attempt_number,
+    )
 
 
 class CriteoAPIClient:
@@ -35,7 +76,6 @@ class CriteoAPIClient:
         client_secret: str | None = None,
         api_version: str = "2025-07",
         timeout: int = 720,
-        max_retries: int = 3,
     ) -> None:
         """Initialize the Criteo API client.
 
@@ -44,14 +84,12 @@ class CriteoAPIClient:
             client_secret: Client secret for authentication
             api_version: API version string, defaults to "2025-07"
             timeout: Request timeout in seconds
-            max_retries: Maximum number of retry attempts for failed requests
 
         """
         self.client_id = client_id
         self.client_secret = client_secret
         self.api_version = api_version
         self.timeout = timeout
-        self.max_retries = max_retries
         self.base_url = f"https://api.criteo.com/{api_version}/retail-media"
         self.session = requests.Session()
         self.access_token = None
@@ -95,10 +133,18 @@ class CriteoAPIClient:
         self.logger.info("Fetching new access token...")
         token_data = self.generate_token()
         self.access_token = token_data.get("access_token")
-        # Set token expiration to 15 minutes (900 seconds)
-        self.token_expiry = datetime.now(tz=UTC) + timedelta(seconds=900)
+        self.token_expiry = datetime.now(tz=UTC) + timedelta(
+            seconds=TOKEN_EXPIRATION_SECONDS,
+        )
         self.session.headers.update({"Authorization": f"Bearer {self.access_token}"})
 
+    @retry(
+        stop=stop_after_attempt(4),
+        wait=wait_fixed(65),
+        retry=retry_if_exception(_is_retryable_http_error),
+        before_sleep=_before_sleep_log,
+        reraise=True,
+    )
     def request(
         self,
         method: str,
@@ -127,91 +173,37 @@ class CriteoAPIClient:
         self._ensure_token()
         url = f"{self.base_url}/{endpoint}"
 
-        retry_count = 0
-        retry_delay = 5
+        response = self.session.request(
+            method=method,
+            url=url,
+            params=params,
+            json=json_data,
+            timeout=self.timeout,
+        )
 
-        while retry_count <= self.max_retries:
-            try:
-                response = self.session.request(
-                    method=method,
-                    url=url,
-                    params=params,
-                    json=json_data,
-                    timeout=self.timeout,
-                )
+        if response.status_code == HTTP_UNAUTHORIZED:
+            self.logger.info("Authentication token expired, refreshing")
+            self._fetch_access_token()
+            response.raise_for_status()
 
-                # Token refresh for 401
-                if response.status_code == 401:  # noqa: PLR2004
-                    self.logger.info("Authentication token expired, refreshing")
-                    self._fetch_access_token()
-                    continue
+        if response.status_code == HTTP_TOO_MANY_REQUESTS:
+            self.logger.info("Rate limit exceeded, waiting for 65 seconds")
+            response.raise_for_status()
 
-                # Rate Limit Handling
-                if response.status_code == 429:  # noqa: PLR2004
-                    wait_time = 65  # Standard wait time for rate limit
-                    self.logger.info(
-                        "Rate limit exceeded, waiting for %s seconds", wait_time,
-                    )
-                    time.sleep(wait_time)
-                    continue
+        if HTTP_SERVER_ERROR_MIN <= response.status_code < HTTP_SERVER_ERROR_MAX:
+            response.raise_for_status()
 
-                # Server Errors
-                if 500 <= response.status_code < 600:  # noqa: PLR2004
-                    retry_count += 1
-                    if retry_count <= self.max_retries:
-                        wait_time = retry_delay * retry_count
-                        self.logger.warning(
-                            "Server error %s, retrying in %ss (attempt %s/%s)",
-                            response.status_code,
-                            wait_time,
-                            retry_count,
-                            self.max_retries,
-                        )
-                        time.sleep(wait_time)
-                        continue
+        if response.status_code >= HTTP_BAD_REQUEST:
+            self.logger.error(
+                "API error: %s - %s",
+                response.status_code,
+                response.text[:200],
+            )
+            response.raise_for_status()
 
-                    # If max retries reached, raise the error
-                    self.logger.error(
-                        "Max retries reached for server error %s",
-                        response.status_code,
-                    )
-                    response.raise_for_status()
-
-                # API Errors
-                if response.status_code >= 400:  # noqa: PLR2004
-                    self.logger.error(
-                        "API error: %s - %s",
-                        response.status_code,
-                        response.text[:200],
-                    )
-                    response.raise_for_status()
-
-                # Return the response for successful request
-                # Set encoding to UTF-8 for correct
-                # characters (L'Oréal enconding problem)
-                response.encoding = "utf-8"
-                return response  # noqa: TRY300
-
-            except requests.exceptions.RequestException as e:
-                retry_count += 1
-                if retry_count <= self.max_retries:
-                    wait_time = retry_delay * retry_count
-                    self.logger.warning(
-                        "Request error: %s. Retrying in %ss (attempt %s/%s)",
-                        str(e),
-                        wait_time,
-                        retry_count,
-                        self.max_retries,
-                    )
-                    time.sleep(wait_time)
-                else:
-                    self.logger.exception(
-                        "Max retries reached after request error:",
-                    )
-                    raise
-
-        msg = "Request failed with no specific error after all retries."
-        raise RuntimeError(msg)
+        # UTF-8 for correct characters (L'Oréal encoding problem)
+        response.encoding = "utf-8"
+        return response
 
     def get_json(self, endpoint: str, params: dict | None = None) -> dict | None:
         """Execute a GET request and return the JSON response.
@@ -291,6 +283,13 @@ class CriteoAPIClient:
 
         return all_data
 
+    @retry(
+        stop=stop_after_attempt(4),
+        wait=wait_fixed(65),
+        retry=retry_if_exception_type(requests.exceptions.RequestException),
+        before_sleep=_before_sleep_log,
+        reraise=True,
+    )
     def generate_token(self) -> dict:
         """Generate a new OAuth token for authentication.
 
@@ -301,20 +300,17 @@ class CriteoAPIClient:
             dict: Dictionary containing the access token and related information
 
         """
-        payload = {
-            "client_id": self.client_id,
-            "client_secret": self.client_secret,
-            "grant_type": "client_credentials",
-        }
-        headers = {
-            "Content-Type": "application/x-www-form-urlencoded",
-        }
         response = requests.post(
             url="https://api.criteo.com/oauth2/token",
-            data=payload,
-            headers=headers,
-            timeout=60,
+            data={
+                "client_id": self.client_id,
+                "client_secret": self.client_secret,
+                "grant_type": "client_credentials",
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=120,
         )
+        response.raise_for_status()
         return response.json()
 
 
