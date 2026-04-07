@@ -4,6 +4,7 @@ Adds the connector directory to sys.path so tests can use simple imports
 like 'from models import MetaEvent' instead of absolute imports.
 """
 
+import contextlib
 import os
 import sys
 from collections.abc import Generator
@@ -26,14 +27,21 @@ connector_dir = Path(__file__).parents[1]
 sys.path.insert(0, str(connector_dir))
 
 
-@pytest.fixture(autouse=True, scope="session")
+@pytest.fixture(autouse=False, scope="session")
 def prefect_test_fixture() -> Generator[None, None, None]:
     """Provide temporary local Prefect test environment.
 
-    Runs for the entire test session.
+    Not used (autouse=False) because all tests call tasks/flows via .fn(),
+    bypassing Prefect's runtime — no server is needed. The suppress_prefect_logger
+    fixture handles get_run_logger() for all tests automatically.
     """
-    with prefect_test_harness():
+    ctx = prefect_test_harness()
+    ctx.__enter__()
+    try:
         yield
+    finally:
+        with contextlib.suppress(Exception):
+            ctx.__exit__(None, None, None)
 
 
 @pytest.fixture(autouse=True)
