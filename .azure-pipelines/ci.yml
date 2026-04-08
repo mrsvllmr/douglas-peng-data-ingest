@@ -114,7 +114,7 @@ stages:
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
           - script: |
-              TAG="stg-$(Build.SourceVersion)"
+              TAG="stg-$(git rev-parse HEAD)"
 
               echo "##vso[task.setvariable variable=runnerTag;isoutput=true]$TAG"
               echo "ℹ️ Set Docker argo image tag to $TAG."
