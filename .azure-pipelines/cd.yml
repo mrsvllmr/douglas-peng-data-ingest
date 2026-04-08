@@ -161,6 +161,12 @@ stages:
               git checkout tags/$(czVersion)
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
+          - script: |
+              REVISION=$(git rev-parse HEAD)
+              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
+              echo "ℹ️ Resolved tag revision: $REVISION"
+            displayName: 🔖 Resolve tag commit SHA
+
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
               secretName: argo-api-token
@@ -176,7 +182,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(Build.SourceVersion)
+              REVISION: $(tagRevision)
             timeoutInMinutes: 10
             displayName: 🔑 Set credentials for general Prefect Block
 
@@ -202,6 +208,12 @@ stages:
               git checkout tags/$(czVersion)
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
+          - script: |
+              REVISION=$(git rev-parse HEAD)
+              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
+              echo "ℹ️ Resolved tag revision: $REVISION"
+            displayName: 🔖 Resolve tag commit SHA
+
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
               secretName: argo-api-token
@@ -223,7 +235,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(Build.SourceVersion)
+              REVISION: $(tagRevision)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy all integration test flows to Prefect test environment
@@ -247,6 +259,12 @@ stages:
               git checkout tags/$(czVersion)
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
+          - script: |
+              REVISION=$(git rev-parse HEAD)
+              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
+              echo "ℹ️ Resolved tag revision: $REVISION"
+            displayName: 🔖 Resolve tag commit SHA
+
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
               secretName: argo-api-token
@@ -269,7 +287,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(Build.SourceVersion)
+              REVISION: $(tagRevision)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for connector specific Prefect Blocks
@@ -290,7 +308,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(Build.SourceVersion)
+              REVISION: $(tagRevision)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: 🧪 Run integration test flows in Prefect PRD environment
@@ -319,6 +337,12 @@ stages:
               git checkout tags/$(czVersion)
             displayName: 🏷️ Switch to Git tag $(czVersion)
 
+          - script: |
+              REVISION=$(git rev-parse HEAD)
+              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
+              echo "ℹ️ Resolved tag revision: $REVISION"
+            displayName: 🔖 Resolve tag commit SHA
+
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
               secretName: argo-api-token
@@ -340,7 +364,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(Build.SourceVersion)
+              REVISION: $(tagRevision)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy all Flows to Prefect PROD environment
