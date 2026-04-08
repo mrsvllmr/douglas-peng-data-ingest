@@ -9,7 +9,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/sync-options: Replace=true,Force=true
 spec:
-  ttlSecondsAfterFinished: 300
+  ttlSecondsAfterFinished: 120
   backoffLimit: 0
   template:
     metadata:
