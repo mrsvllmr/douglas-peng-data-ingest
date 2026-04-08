@@ -93,13 +93,23 @@ deployments:
             - write_disposition: "merge"
               table_code: "000041"
               table_name: "TAGETIK_PROFIT_CONTRIBUTION"
-              merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CURRENCY_CODE_SEGMENT", "CHANNEL_HIERARCHY", "ACCOUNT_KNOT"]
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CURRENCY_CODE_SEGMENT",
+                  "CHANNEL_HIERARCHY",
+                  "ACCOUNT_KNOT",
+                ]
         debug_mode: False
         snowflake_config:
           snowflake_block: snowflake-tagetik-connector-prd
     schedules:
       - cron: "0 12 * * *"
         timezone: "Europe/Berlin"
+        active: false
 
   #########################################
   #                                       #
@@ -120,104 +130,141 @@ deployments:
           tagetik_env: "dev"
           workspace_code: "006"
           tagetik_tables:
-          - write_disposition: "replace"
-            table_code: "000021"
-            table_name: "ACCOUNT_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000018"
-            table_name: "ACCOUNT_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000023"
-            table_name: "CATEGORY_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000022"
-            table_name: "CATEGORY_GROUPING"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000031"
-            table_name: "CHANNEL_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000027"
-            table_name: "CHANNEL_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000024"
-            table_name: "CURRENCY_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000034"
-            table_name: "ENTITY_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000033"
-            table_name: "ENTITY_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000037"
-            table_name: "PERIOD_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000032"
-            table_name: "PRODUCT_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000028"
-            table_name: "PRODUCT_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000035"
-            table_name: "SCENARIO_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000036"
-            table_name: "SCENARIO_GROUPING"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000038"
-            table_name: "SCENARIO_PERIOD"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000030"
-            table_name: "SEGMENT_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000026"
-            table_name: "SEGMENT_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000029"
-            table_name: "UNIT_CENTER_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000025"
-            table_name: "UNIT_CENTER_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000041"
-            table_name: "TAGETIK_PROFIT_CONTRIBUTION"
-            merge_key: null
-          - write_disposition: "merge"
-            table_code: "000009"
-            table_name: "MEC_REPORTING"
-            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
-          - write_disposition: "merge"
-            table_code: "000010"
-            table_name: "MEC_REPORTING"
-            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
-          - write_disposition: "merge"
-            table_code: "000011"
-            table_name: "MEC_REPORTING"
-            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+            - write_disposition: "replace"
+              table_code: "000021"
+              table_name: "ACCOUNT_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000018"
+              table_name: "ACCOUNT_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000023"
+              table_name: "CATEGORY_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000022"
+              table_name: "CATEGORY_GROUPING"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000031"
+              table_name: "CHANNEL_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000027"
+              table_name: "CHANNEL_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000024"
+              table_name: "CURRENCY_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000034"
+              table_name: "ENTITY_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000033"
+              table_name: "ENTITY_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000037"
+              table_name: "PERIOD_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000032"
+              table_name: "PRODUCT_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000028"
+              table_name: "PRODUCT_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000035"
+              table_name: "SCENARIO_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000036"
+              table_name: "SCENARIO_GROUPING"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000038"
+              table_name: "SCENARIO_PERIOD"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000030"
+              table_name: "SEGMENT_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000026"
+              table_name: "SEGMENT_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000029"
+              table_name: "UNIT_CENTER_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000025"
+              table_name: "UNIT_CENTER_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000041"
+              table_name: "TAGETIK_PROFIT_CONTRIBUTION"
+              merge_key: null
+            - write_disposition: "merge"
+              table_code: "000009"
+              table_name: "MEC_REPORTING"
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "ENTITY_CODE",
+                  "ACCOUNT_CODE",
+                  "CATEGORY_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CENTER_CODE",
+                  "PRODUCT_CODE",
+                  "CURRENCY_CODE",
+                ]
+            - write_disposition: "merge"
+              table_code: "000010"
+              table_name: "MEC_REPORTING"
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "ENTITY_CODE",
+                  "ACCOUNT_CODE",
+                  "CATEGORY_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CENTER_CODE",
+                  "PRODUCT_CODE",
+                  "CURRENCY_CODE",
+                ]
+            - write_disposition: "merge"
+              table_code: "000011"
+              table_name: "MEC_REPORTING"
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "ENTITY_CODE",
+                  "ACCOUNT_CODE",
+                  "CATEGORY_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CENTER_CODE",
+                  "PRODUCT_CODE",
+                  "CURRENCY_CODE",
+                ]
         debug_mode: False
         snowflake_config:
           snowflake_block: snowflake-tagetik-connector-dev
     schedules:
       - cron: "0 12 * * *"
         timezone: "Europe/Berlin"
+        active: true
 
   #########################################
   #                                       #
@@ -238,98 +285,134 @@ deployments:
           tagetik_env: "dev"
           workspace_code: "006"
           tagetik_tables:
-          - write_disposition: "replace"
-            table_code: "000021"
-            table_name: "ACCOUNT_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000018"
-            table_name: "ACCOUNT_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000023"
-            table_name: "CATEGORY_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000022"
-            table_name: "CATEGORY_GROUPING"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000031"
-            table_name: "CHANNEL_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000027"
-            table_name: "CHANNEL_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000024"
-            table_name: "CURRENCY_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000034"
-            table_name: "ENTITY_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000033"
-            table_name: "ENTITY_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000037"
-            table_name: "PERIOD_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000032"
-            table_name: "PRODUCT_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000028"
-            table_name: "PRODUCT_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000035"
-            table_name: "SCENARIO_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000036"
-            table_name: "SCENARIO_GROUPING"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000038"
-            table_name: "SCENARIO_PERIOD"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000030"
-            table_name: "SEGMENT_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000026"
-            table_name: "SEGMENT_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000029"
-            table_name: "UNIT_CENTER_DIMENSION"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000025"
-            table_name: "UNIT_CENTER_HIERARCHY"
-            merge_key: null
-          - write_disposition: "replace"
-            table_code: "000041"
-            table_name: "TAGETIK_PROFIT_CONTRIBUTION"
-            merge_key: null
-          - write_disposition: "merge"
-            table_code: "000009"
-            table_name: "MEC_REPORTING"
-            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
-          - write_disposition: "merge"
-            table_code: "000010"
-            table_name: "MEC_REPORTING"
-            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
-          - write_disposition: "merge"
-            table_code: "000011"
-            table_name: "MEC_REPORTING"
-            merge_key: ["SCENARIO_CODE", "PERIOD_CODE", "ENTITY_CODE", "ACCOUNT_CODE", "CATEGORY_CODE", "CHANNEL_CODE", "SEGMENT_CODE", "CENTER_CODE", "PRODUCT_CODE", "CURRENCY_CODE"]
+            - write_disposition: "replace"
+              table_code: "000021"
+              table_name: "ACCOUNT_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000018"
+              table_name: "ACCOUNT_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000023"
+              table_name: "CATEGORY_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000022"
+              table_name: "CATEGORY_GROUPING"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000031"
+              table_name: "CHANNEL_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000027"
+              table_name: "CHANNEL_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000024"
+              table_name: "CURRENCY_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000034"
+              table_name: "ENTITY_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000033"
+              table_name: "ENTITY_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000037"
+              table_name: "PERIOD_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000032"
+              table_name: "PRODUCT_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000028"
+              table_name: "PRODUCT_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000035"
+              table_name: "SCENARIO_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000036"
+              table_name: "SCENARIO_GROUPING"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000038"
+              table_name: "SCENARIO_PERIOD"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000030"
+              table_name: "SEGMENT_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000026"
+              table_name: "SEGMENT_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000029"
+              table_name: "UNIT_CENTER_DIMENSION"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000025"
+              table_name: "UNIT_CENTER_HIERARCHY"
+              merge_key: null
+            - write_disposition: "replace"
+              table_code: "000041"
+              table_name: "TAGETIK_PROFIT_CONTRIBUTION"
+              merge_key: null
+            - write_disposition: "merge"
+              table_code: "000009"
+              table_name: "MEC_REPORTING"
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "ENTITY_CODE",
+                  "ACCOUNT_CODE",
+                  "CATEGORY_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CENTER_CODE",
+                  "PRODUCT_CODE",
+                  "CURRENCY_CODE",
+                ]
+            - write_disposition: "merge"
+              table_code: "000010"
+              table_name: "MEC_REPORTING"
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "ENTITY_CODE",
+                  "ACCOUNT_CODE",
+                  "CATEGORY_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CENTER_CODE",
+                  "PRODUCT_CODE",
+                  "CURRENCY_CODE",
+                ]
+            - write_disposition: "merge"
+              table_code: "000011"
+              table_name: "MEC_REPORTING"
+              merge_key:
+                [
+                  "SCENARIO_CODE",
+                  "PERIOD_CODE",
+                  "ENTITY_CODE",
+                  "ACCOUNT_CODE",
+                  "CATEGORY_CODE",
+                  "CHANNEL_CODE",
+                  "SEGMENT_CODE",
+                  "CENTER_CODE",
+                  "PRODUCT_CODE",
+                  "CURRENCY_CODE",
+                ]
         debug_mode: True
         snowflake_config:
           snowflake_block: snowflake-tagetik-connector-dev

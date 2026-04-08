@@ -100,7 +100,7 @@ definitions:
     asb_oc_prod_schedules: &asb_oc_prod_schedules
       - cron: "0 2 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
 deployments:
   # ! Deployments must be named with suffix _qa or _prod, or

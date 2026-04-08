@@ -83,7 +83,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: True
+        active: false
 
   #########################################
   #                                       #
@@ -105,7 +105,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: True
+        active: true
 
   #########################################
   #                                       #

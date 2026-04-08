@@ -85,7 +85,7 @@ definitions:
     bigquery_emarsys_prod_schedules: &bigquery_emarsys_prod_schedules
       - cron: "45 0 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
 deployments:
   # ! Deployments have to be named with suffix _qa or _prod or

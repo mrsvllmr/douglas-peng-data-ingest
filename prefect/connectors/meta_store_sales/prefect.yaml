@@ -63,7 +63,7 @@ definitions:
     meta_store_sales_prod_schedule: &meta_store_sales_prod_schedule
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
     meta_store_sales_qa_schedule: &meta_store_sales_qa_schedule
       - cron: "0 8 * * *"

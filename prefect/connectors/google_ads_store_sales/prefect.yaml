@@ -113,7 +113,7 @@ definitions:
     schedule_prod: &schedule_prod
       - cron: "0 12 * * *"
         timezone: Europe/Berlin
-        active: true
+        active: false
 
     # Country configurations
     country_de: &country_de

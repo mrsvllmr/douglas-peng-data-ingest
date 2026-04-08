@@ -355,7 +355,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_ch_qa
     <<: *standard_config
@@ -372,7 +372,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_at_qa
     <<: *standard_config
@@ -389,7 +389,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_be_qa
     <<: *standard_config
@@ -406,7 +406,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_hu_qa
     <<: *standard_config
@@ -423,7 +423,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_cz_qa
     <<: *standard_config
@@ -440,7 +440,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_nl_qa
     <<: *standard_config
@@ -457,7 +457,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_pl_qa
     <<: *standard_config
@@ -474,7 +474,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_sk_qa
     <<: *standard_config
@@ -491,7 +491,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_ro_qa
     <<: *standard_config
@@ -508,7 +508,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_it_qa
     <<: *standard_config
@@ -525,7 +525,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_es_qa
     <<: *standard_config
@@ -542,7 +542,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_pt_qa
     <<: *standard_config
@@ -559,7 +559,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_fr_qa
     <<: *standard_config
@@ -576,7 +576,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_lt_qa
     <<: *standard_config
@@ -593,7 +593,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   #########################################
   #                                       #

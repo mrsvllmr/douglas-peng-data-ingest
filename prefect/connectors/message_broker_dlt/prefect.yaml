@@ -112,7 +112,7 @@ deployments:
     schedules:
       - cron: "30 1 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
   #########################################
   #                                       #

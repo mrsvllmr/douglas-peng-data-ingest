@@ -534,7 +534,7 @@ deployments:
     schedules:
       - cron: "0 3 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
   #########################################
   #                                       #
