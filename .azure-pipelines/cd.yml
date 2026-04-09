@@ -7,10 +7,6 @@ pool:
 variables:
   - group: gcp-secret-retrievers
   - group: gcp-containers
-  - name: storage-account-name
-    value: datahubdbtartefacts
-  - name: storage-account-container
-    value: prd-dbt-artefacts
   - name: GCS_BUCKET
     value: bkt-dgl-p-assets-datahub-artifacts-prd
   - name: GCS_PATH
@@ -101,7 +97,7 @@ stages:
           - script: |
               TAG="prd-$(git rev-parse HEAD)"
 
-              echo "##vso[task.setvariable variable=runnerTag;isoutput=true]$TAG"
+              echo "##vso[task.setvariable variable=runnerTag;isOutput=true]$TAG"
               echo "ℹ️ Set Docker argo image tag to $TAG."
             name: set_argo_tag
             displayName: 🏷️ Set argo image tag
@@ -150,7 +146,6 @@ stages:
         dependsOn: tag_release
         variables:
           czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
-          connectorMatrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         displayName: 🔑 Set credentials for Prefect Blocks
         steps:
           - checkout: self
@@ -320,11 +315,10 @@ stages:
     displayName: 🚀 Release to Production environment
     jobs:
       - job: prefect_deploy_prod
-        environment: production
         condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
         container: dif-devops-runner
         strategy:
-          matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+          matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         variables:
           czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
         displayName: 🚀 Deploy all Flows to Prefect PROD environment
