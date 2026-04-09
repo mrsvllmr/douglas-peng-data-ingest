@@ -96,7 +96,7 @@ stages:
 
           - script: |
               git checkout $(changelogSha)
-            displayName: 🔖 Checkout changelog commit $(changelogSha)
+            displayName: 🔖 Checkout latest commit $(changelogSha)
 
           - script: |
               TAG="prd-$(changelogSha)"
@@ -122,7 +122,7 @@ stages:
         container: dif-devops-runner
         dependsOn: tag_release
         variables:
-          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+          changelogSha: $[ dependencies.tag_release.outputs['push_release.changelogSha'] ]
         displayName: 📋 List all connectors with prefect.yaml
         steps:
           - checkout: self
@@ -132,8 +132,8 @@ stages:
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
+              git checkout $(changelogSha)
+            displayName: 🔖 Checkout latest commit $(changelogSha)
 
           - script: |
               MATRIX=$(python .azure-pipelines/scripts/list_connector_prefect_files.py)
@@ -149,22 +149,12 @@ stages:
         container: dif-devops-runner
         dependsOn: tag_release
         variables:
-          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+          changelogSha: $[ dependencies.tag_release.outputs['push_release.changelogSha'] ]
         displayName: 🔑 Set credentials for Prefect Blocks
         steps:
           - checkout: self
             fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
-
-          - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
-
-          - script: |
-              REVISION=$(git rev-parse HEAD)
-              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
-              echo "ℹ️ Resolved tag revision: $REVISION"
-            displayName: 🔖 Resolve tag commit SHA
 
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
@@ -181,10 +171,9 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(tagRevision)
+              REVISION: $(changelogSha)
             timeoutInMinutes: 10
             displayName: 🔑 Set credentials for general Prefect Block
-
 
   - stage: testing_connectors
     displayName: 🕵️‍♂️ Testing Prefect connectors
@@ -196,22 +185,12 @@ stages:
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         variables:
-          czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
+          changelogSha: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['push_release.changelogSha'] ]
         displayName: 🚀 Deploy all Prefect test deployments to PRE-PROD environment
         steps:
           - checkout: self
             fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
-
-          - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
-
-          - script: |
-              REVISION=$(git rev-parse HEAD)
-              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
-              echo "ℹ️ Resolved tag revision: $REVISION"
-            displayName: 🔖 Resolve tag commit SHA
 
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
@@ -234,7 +213,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(tagRevision)
+              REVISION: $(changelogSha)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy all integration test flows to Prefect test environment
@@ -246,23 +225,13 @@ stages:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         container: dif-devops-runner
         variables:
-          czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
+          changelogSha: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['push_release.changelogSha'] ]
         condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
         displayName: 🧪 Testing connector…
         steps:
           - checkout: self
             fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
-
-          - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
-
-          - script: |
-              REVISION=$(git rev-parse HEAD)
-              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
-              echo "ℹ️ Resolved tag revision: $REVISION"
-            displayName: 🔖 Resolve tag commit SHA
 
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
@@ -286,7 +255,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(tagRevision)
+              REVISION: $(changelogSha)
             timeoutInMinutes: 10
             retryCountOnTaskFailure: 2
             displayName: 🔑 Set credentials for connector specific Prefect Blocks
@@ -307,7 +276,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(tagRevision)
+              REVISION: $(changelogSha)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: 🧪 Run integration test flows in Prefect PRD environment
@@ -324,22 +293,12 @@ stages:
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         variables:
-          czVersion: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['set_version.czVersion'] ]
+          changelogSha: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['push_release.changelogSha'] ]
         displayName: 🚀 Deploy all Flows to Prefect PROD environment
         steps:
           - checkout: self
             fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
-
-          - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
-
-          - script: |
-              REVISION=$(git rev-parse HEAD)
-              echo "##vso[task.setvariable variable=tagRevision]$REVISION"
-              echo "ℹ️ Resolved tag revision: $REVISION"
-            displayName: 🔖 Resolve tag commit SHA
 
           - template: templates/steps/fetch-gcp-secret.yml
             parameters:
@@ -362,7 +321,7 @@ stages:
                 --revision "$REVISION"
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
-              REVISION: $(tagRevision)
+              REVISION: $(changelogSha)
             timeoutInMinutes: 30
             retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy all Flows to Prefect PROD environment
