@@ -71,6 +71,11 @@ stages:
           - script: |
               git push origin HEAD:main
               git push origin --tags
+
+              CHANGELOG_SHA=$(git rev-parse HEAD)
+              echo "##vso[task.setvariable variable=changelogSha;isOutput=true]$CHANGELOG_SHA"
+              echo "Changelog commit SHA: $CHANGELOG_SHA"
+            name: push_release
             displayName: 🏷️ Tag and push release
 
           - script: |
@@ -81,21 +86,20 @@ stages:
       - job: build_argo_runner
         dependsOn: tag_release
         variables:
-          czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
+          changelogSha: $[ dependencies.tag_release.outputs['push_release.changelogSha'] ]
         displayName: 🛠 Build Docker image for Argo runner
         steps:
           - checkout: self
             persistCredentials: true
             fetchDepth: 0
-            fetchTags: true
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
-              git checkout tags/$(czVersion)
-            displayName: 🏷️ Switch to Git tag $(czVersion)
+              git checkout $(changelogSha)
+            displayName: 🔖 Checkout changelog commit $(changelogSha)
 
           - script: |
-              TAG="prd-$(git rev-parse HEAD)"
+              TAG="prd-$(changelogSha)"
 
               echo "##vso[task.setvariable variable=runnerTag;isOutput=true]$TAG"
               echo "ℹ️ Set Docker argo image tag to $TAG."
