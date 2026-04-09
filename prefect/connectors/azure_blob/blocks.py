@@ -76,6 +76,6 @@ azure_snowflake_export_p1_sas_token.save(
     overwrite=True,
 )
 azure_snowflake_export_s1_sas_token.save(
-    name="azure-snowflake-export-p1-sas-token",
+    name="azure-snowflake-export-s1-sas-token",
     overwrite=True,
 )

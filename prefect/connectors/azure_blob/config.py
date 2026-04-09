@@ -26,7 +26,6 @@ class Config(BaseModel):
             case "s1":
                 account_sas_token = Secret.load("azure-snowflake-export-s1-sas-token")
             case "p1":
-
                 account_sas_token = Secret.load("azure-snowflake-export-p1-sas-token")
             case _:
                 account_sas_token = Secret.load("azure-snowflake-export-s1-sas-token")
