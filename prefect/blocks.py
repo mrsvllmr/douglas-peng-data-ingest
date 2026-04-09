@@ -21,14 +21,11 @@ docker_gar_credentials = DockerRegistryCredentials(
 )
 
 
-# Register blocks based on their environment scope
+# Register blocks for prod environment only
 if any(
     uri in PREFECT_API_URL.value()
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    # Currently no dev/stg only secret implemented
-    pass
-else:
     # Currently no prd only secret implemented
     pass
 

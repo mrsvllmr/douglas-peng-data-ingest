@@ -75,21 +75,11 @@ snowflake_google_ads_store_sales_connector_dev = SnowflakeConnector(
     credentials=snowflake_credentials_prefect_loader_dev,
 )
 
-# Register blocks based on their environment scope
-if any(
-    uri in PREFECT_API_URL.value()
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    snowflake_credentials_prefect_loader_dev.save(
-        name="snowflake-credentials-prefect-google-ads-store-sales-dev",
-        overwrite=True,
-    )
-    snowflake_google_ads_store_sales_connector_dev.save(
-        name="snowflake-google-ads-store-sales-connector-dev",
-        overwrite=True,
-    )
-
-else:
     snowflake_credentials_prefect_loader_prd.save(
         name="snowflake-credentials-prefect-google-ads-store-sales-prd",
         overwrite=True,
@@ -101,4 +91,12 @@ else:
     )
 
 # Register environment independent blocks
+snowflake_credentials_prefect_loader_dev.save(
+    name="snowflake-credentials-prefect-google-ads-store-sales-dev",
+    overwrite=True,
+)
+snowflake_google_ads_store_sales_connector_dev.save(
+    name="snowflake-google-ads-store-sales-connector-dev",
+    overwrite=True,
+)
 google_ads_credentials.save(name="google-ads-credentials", overwrite=True)

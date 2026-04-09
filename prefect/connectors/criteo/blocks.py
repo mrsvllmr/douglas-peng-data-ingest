@@ -43,21 +43,11 @@ snowflake_criteo_connector_prd = SnowflakeConnector(
 criteo_api_key = Secret(value=SecretStr(os.environ.get("CRITEO_API_KEY")))
 
 
-# Register blocks based on their environment scope
-if any(
-    uri in PREFECT_API_URL.value()
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    snowflake_credentials_prefect_loader_dev.save(
-        name="snowflake-credentials-prefect-loader-dev",
-        overwrite=True,
-    )
-    snowflake_criteo_connector_dev.save(
-        name="snowflake-criteo-connector-dev",
-        overwrite=True,
-    )
-
-else:
     snowflake_credentials_prefect_loader_prd.save(
         name="snowflake-credentials-prefect-loader-prd",
         overwrite=True,
@@ -68,4 +58,12 @@ else:
     )
 
 # Register environment independent blocks
+snowflake_credentials_prefect_loader_dev.save(
+    name="snowflake-credentials-prefect-loader-dev",
+    overwrite=True,
+)
+snowflake_criteo_connector_dev.save(
+    name="snowflake-criteo-connector-dev",
+    overwrite=True,
+)
 criteo_api_key.save(name="criteo-api-key", overwrite=True)

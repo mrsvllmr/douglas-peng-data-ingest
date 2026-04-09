@@ -48,20 +48,11 @@ epay_private_key = Secret(value=os.environ.get("EPAY_PRIVATE_KEY"))
 epay_remote_host_key = Secret(value=os.environ.get("EPAY_REMOTE_HOST_KEY"))
 
 
-# Register blocks based on their environment scope
-if any(
-    uri in PREFECT_API_URL.value()
-    for uri in ["localhost", "127.0.0.1", "localhost", "prefect-dev", "prefect-stg"]
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
+    for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    snowflake_credentials_prefect_loader_dev.save(
-        name="snowflake-credentials-prefect-loader",
-        overwrite=True,
-    )
-    snowflake_epay_connector_dev.save(
-        name="snowflake-epay-connector",
-        overwrite=True,
-    )
-else:
     snowflake_credentials_prefect_loader_prd.save(
         name="snowflake-credentials-prefect-loader",
         overwrite=True,
@@ -72,6 +63,14 @@ else:
     )
 
 # Register environment independent blocks
+snowflake_credentials_prefect_loader_dev.save(
+    name="snowflake-credentials-prefect-loader",
+    overwrite=True,
+)
+snowflake_epay_connector_dev.save(
+    name="snowflake-epay-connector",
+    overwrite=True,
+)
 epay_remote_host.save(name="epay-remote-host", overwrite=True)
 epay_remote_user.save(name="epay-remote-user", overwrite=True)
 epay_private_key_passphrase.save(name="epay-private-key-passphrase", overwrite=True)

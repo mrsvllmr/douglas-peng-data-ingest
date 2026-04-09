@@ -74,20 +74,11 @@ meta_credentials_be = MetaCredentialsBlock(
     access_token=SecretStr(os.environ.get("META_ACCESS_TOKEN_BE", "")),
 )
 
-# Register blocks based on their environment scope
-if any(
-    uri in PREFECT_API_URL.value()
-    for uri in ["localhost", "127.0.0.1", "prefect-dev", "prefect-stg"]
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
+    for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    snowflake_credentials_dev.save(
-        name="snowflake-credentials-prefect-meta-store-sales-dev",
-        overwrite=True,
-    )
-    snowflake_meta_store_sales_connector_dev.save(
-        name="snowflake-meta-store-sales-connector-dev",
-        overwrite=True,
-    )
-else:
     snowflake_credentials_prd.save(
         name="snowflake-credentials-prefect-meta-store-sales-prd",
         overwrite=True,
@@ -98,6 +89,14 @@ else:
     )
 
 # Register environment independent blocks
+snowflake_credentials_dev.save(
+    name="snowflake-credentials-prefect-meta-store-sales-dev",
+    overwrite=True,
+)
+snowflake_meta_store_sales_connector_dev.save(
+    name="snowflake-meta-store-sales-connector-dev",
+    overwrite=True,
+)
 meta_credentials_de.save(name="meta-credentials-de", overwrite=True)
 meta_credentials_ch.save(name="meta-credentials-ch", overwrite=True)
 meta_credentials_at.save(name="meta-credentials-at", overwrite=True)

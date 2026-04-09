@@ -48,20 +48,11 @@ azure_snowflake_export_s1_sas_token = Secret(
 )
 
 
-# Register blocks based on their environment scope
-if any(
-    uri in PREFECT_API_URL.value()
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    snowflake_credentials_prefect_loader_dev.save(
-        name="snowflake-credentials-prefect-loader-dev",
-        overwrite=True,
-    )
-    snowflake_solr_metrics_connector_qa.save(
-        name="snowflake-solr-metrics-connector-qa",
-        overwrite=True,
-    )
-else:
     snowflake_credentials_prefect_loader_prd.save(
         name="snowflake-credentials-prefect-loader-prd",
         overwrite=True,
@@ -72,6 +63,14 @@ else:
     )
 
 # Register environment independent blocks
+snowflake_credentials_prefect_loader_dev.save(
+    name="snowflake-credentials-prefect-loader-dev",
+    overwrite=True,
+)
+snowflake_solr_metrics_connector_qa.save(
+    name="snowflake-solr-metrics-connector-qa",
+    overwrite=True,
+)
 azure_snowflake_export_p1_sas_token.save(
     name="azure-snowflake-export-p1-sas-token",
     overwrite=True,

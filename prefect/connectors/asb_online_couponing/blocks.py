@@ -107,31 +107,11 @@ PRD_ASB_CONNECTIONS: dict[str, str] = {
     ),
 }
 
-# ---------------------------------------------------------------------------
-# Register blocks based on the active Prefect environment
-# ---------------------------------------------------------------------------
-
-if any(
-    uri in PREFECT_API_URL.value()
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    # Development / staging Prefect instance
-    snowflake_credentials_prefect_loader_dev.save(
-        name="snowflake-credentials-prefect-loader-dev",
-        overwrite=True,
-    )
-    snowflake_asb_online_couponing_connector_dev.save(
-        name="snowflake-asb-online-couponing-connector-dev",
-        overwrite=True,
-    )
-
-    # Register DEV and STG Service Bus connection strings
-    for block_name, conn_str in DEV_STG_ASB_CONNECTIONS.items():
-        Secret(value=conn_str).save(
-            name=block_name,
-            overwrite=True,
-        )
-else:
     # Production Prefect instance
     snowflake_credentials_prefect_loader_prd.save(
         name="snowflake-credentials-prefect-loader-prd",
@@ -148,3 +128,21 @@ else:
             name=block_name,
             overwrite=True,
         )
+
+
+# Register environment independent blocks
+snowflake_credentials_prefect_loader_dev.save(
+    name="snowflake-credentials-prefect-loader-dev",
+    overwrite=True,
+)
+snowflake_asb_online_couponing_connector_dev.save(
+    name="snowflake-asb-online-couponing-connector-dev",
+    overwrite=True,
+)
+
+# Register DEV and STG Service Bus connection strings
+for block_name, conn_str in DEV_STG_ASB_CONNECTIONS.items():
+    Secret(value=conn_str).save(
+        name=block_name,
+        overwrite=True,
+    )

@@ -41,14 +41,11 @@ smtp_credentials = SmtpCredentialsBlock(
 )
 
 
-# Register blocks based on their environment scope
-if any(
-    uri in PREFECT_API_URL.value()
+# Register blocks for prod environment only
+if all(
+    uri not in PREFECT_API_URL.value()
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
-    # Currently no dev/stg only secret implemented
-    pass
-else:
     # Currently no prd only secret implemented
     pass
 
