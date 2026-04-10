@@ -1,3 +1,5 @@
+"""Prefect flow orchestrating the geocoding pipeline."""
+
 from alert import create_on_failure_hook
 from config import get_snowflake_connection
 from data_load import load_addresses
@@ -8,13 +10,14 @@ from prefect import flow
 
 
 def resolve_environment(environment: str) -> dict:
-    """Resolves the database, schema, and table based on the environment
+    """Resolve the database, schema, and table based on the environment.
 
     Args:
-        environment (str): The environment name, either "DM_DATASHARING_QA" or "DM_DATASHARING_PRD"
+        environment (str): The environment name, either "DM_DATASHARING_QA",
+            "DM_DATASHARING_PRD", or "DEVELOPMENT".
 
     Returns:
-        dict: A dictionary containing the database, schema, and table names
+        dict: A dictionary containing the database, schema, and table names.
 
     """
     if environment == "DM_DATASHARING_QA":
@@ -35,24 +38,24 @@ def resolve_environment(environment: str) -> dict:
             "schema": "DBT_SCINAR",
             "table": "DIM_STORE_GEO_COORDINATES",
         }
-    raise ValueError(f"Unsupported environment: {environment}")
+    msg = f"Unsupported environment: {environment}"
+    raise ValueError(msg)
 
 
 @flow(on_failure=[create_on_failure_hook("geocoding")])
 def geocoding_pipeline(  # noqa: D417
     environment: str,
-    custom_env_info=None,
+    custom_env_info: dict | None = None,
     teams_webhook_url: str = "",  # noqa: ARG001
     teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
-):
-    """Executes the geocoding pipeline.
+) -> None:
+    """Execute the geocoding pipeline.
 
     Args:
-        environment (str): The environment name (ignored if custom_env_info is provided)
-        custom_env_info (dict): Optional manual configuration for database, schema, and table
-
-    Returns:
-        None
+        environment (str): The environment name (ignored if custom_env_info is
+            provided).
+        custom_env_info (dict): Optional manual configuration for database, schema,
+            and table.
 
     """
     # Use custom environment info if provided, otherwise resolve from environment

@@ -1,21 +1,24 @@
+"""Data loading utilities for fetching addresses from Snowflake."""
+
 from geocoding import Address
 from prefect_snowflake.database import SnowflakeConnection
 
 
 def load_addresses(
-    conn: SnowflakeConnection, env_info: dict[str, str]
+    conn: SnowflakeConnection,
+    env_info: dict[str, str],
 ) -> list[Address]:
-    """Loads addresses from a Snowflake database table where latitude and longitude are missing
+    """Load addresses from a Snowflake table where latitude and longitude are missing.
 
     Args:
-        conn (object): The database connection object
-        env_info (dict): A dictionary containing database, schema, and table names
+        conn (object): The database connection object.
+        env_info (dict): A dictionary containing database, schema, and table names.
 
     Returns:
-        list: A list of Address objects
+        list: A list of Address objects.
 
     Raises:
-        Exception: If there is an error executing the query
+        RuntimeError: If there is an error executing the query.
 
     """
     database = env_info["database"]
@@ -26,12 +29,13 @@ def load_addresses(
         SELECT COUNTRY_NR, COMPANY_NR, STORE_NR, INFOS
         FROM {database}.{schema}.{table}
         WHERE LATITUDE IS NULL AND LONGITUDE IS NULL
-    """
+    """  # noqa: S608
 
     try:
         rows = conn.cursor().execute(query).fetchall()
     except Exception as e:
-        raise Exception("Failed to execute query") from e
+        msg = "Failed to execute query"
+        raise RuntimeError(msg) from e
 
     return [
         Address(country_nr=row[0], company_nr=row[1], store_nr=row[2], infos=row[3])
