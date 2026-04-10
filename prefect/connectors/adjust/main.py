@@ -1,6 +1,8 @@
-import os
+"""Prefect flow for extracting Adjust reports and loading them into Snowflake."""
+
 import sys
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 from alert import create_on_failure_hook
@@ -9,11 +11,11 @@ from snowflake.connector.pandas_tools import write_pandas
 
 from prefect import flow
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.dirname(SCRIPT_DIR))
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.append(str(SCRIPT_DIR.parent))
 
-from adjust.client import AdjustClient
-from adjust.config import Config
+from adjust.client import AdjustClient  # noqa: E402
+from adjust.config import Config  # noqa: E402
 
 
 @flow(on_failure=[create_on_failure_hook("adjust")])
@@ -24,11 +26,11 @@ def adjust_to_snowflake(  # noqa: PLR0913, D417
     days_to_sync: int,
     prefect_snowflake_block: str,
     tablename: str,
-    sync_date: date | None = None,
+    sync_date: datetime | None = None,
     teams_webhook_url: str = "",  # noqa: ARG001
     teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
-):
-    """Fetches data from Adjust and loads it into Snowflake
+) -> None:
+    """Fetch data from Adjust and load it into Snowflake.
 
     Args:
         app_tokens (str): Comma separated list of app tokens.
@@ -36,7 +38,8 @@ def adjust_to_snowflake(  # noqa: PLR0913, D417
         metrics (str): Comma separated list of metrics.
         days_to_sync (int): Number of days of the lookbehind window.
         prefect_snowflake_block (str): Identifier to load SnowflakeConnector.
-        tablename (str): The resulting tablename (DB + Schema will be reused from SnowflakeConnection))
+        tablename (str): The resulting tablename (DB + Schema reused from
+            SnowflakeConnection).
         sync_date (date): The date this flow is executed for. Typically, yesterday.
 
     """
@@ -49,7 +52,7 @@ def adjust_to_snowflake(  # noqa: PLR0913, D417
     )
 
     if sync_date is None:
-        sync_date = date.today() - timedelta(days=1)
+        sync_date = datetime.now(tz=UTC).date() - timedelta(days=1)
 
     c = AdjustClient(config)
     report_data = c.get_reports_as_df(sync_date)
@@ -63,8 +66,6 @@ def adjust_to_snowflake(  # noqa: PLR0913, D417
         conn.execute(f"USE {conn.database}.{conn.schema_};")
 
         cnx = conn.get_connection()
-        # https://docs.snowflake.com/developer-guide/python-connector/python-connector-api#module-snowflake-connector-pandas-tools
-        # res = tuple (success, num_chunks, num_rows, output)
         res = write_pandas(
             cnx,
             report_data,
@@ -74,4 +75,6 @@ def adjust_to_snowflake(  # noqa: PLR0913, D417
             auto_create_table=True,
         )
 
-        assert res[0]
+        if not res[0]:
+            msg = "Failed to write data to Snowflake"
+            raise RuntimeError(msg)
