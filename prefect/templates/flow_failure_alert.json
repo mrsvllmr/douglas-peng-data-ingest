@@ -1,0 +1,156 @@
+{
+  "$schema": "https://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "Container",
+      "style": "attention",
+      "bleed": true,
+      "items": [
+        {
+          "type": "ColumnSet",
+          "columns": [
+            {
+              "type": "Column",
+              "width": "auto",
+              "verticalContentAlignment": "Center",
+              "items": [
+                {
+                  "type": "Icon",
+                  "name": "ErrorCircle",
+                  "color": "Attention",
+                  "size": "Small"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "width": "stretch",
+              "verticalContentAlignment": "Center",
+              "spacing": "Small",
+              "items": [
+                {
+                  "type": "TextBlock",
+                  "text": "[DIF] Connector Flow Failed",
+                  "weight": "Bolder",
+                  "size": "Large",
+                  "color": "Attention",
+                  "wrap": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "Flow Details",
+      "size": "Large",
+      "weight": "Bolder",
+      "spacing": "Large",
+      "wrap": true
+    },
+    {
+      "type": "FactSet",
+      "spacing": "Small",
+      "facts": [
+        {
+          "title": "🚀 Deployment",
+          "value": "{{ deployment_name | default('unknown') }}"
+        },
+        {
+          "title": "🔄 Flow",
+          "value": "{{ flow_name | default('unknown') }}"
+        },
+        {
+          "title": "🔌 Connector",
+          "value": "{{ connector_name }}"
+        },
+        {
+          "title": "🌍 Environment",
+          "value": "{{ environment | default('unknown') }}"
+        },
+        {
+          "title": "⏰ Started",
+          "value": "{{ start_time | default('N/A') }}"
+        },
+        {
+          "title": "⏱️ Duration",
+          "value": "{{ duration | default('N/A') }}"
+        }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "separator": true,
+      "spacing": "Large",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "Error Details",
+              "size": "Large",
+              "weight": "Bolder",
+              "wrap": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "{{ error_message | default('No error message available.') }}",
+      "wrap": true,
+      "spacing": "Small",
+      "color": "Attention"
+    }{% if error_details %},
+    {
+      "type": "TextBlock",
+      "text": "**Connector Error Details:**",
+      "weight": "Bolder",
+      "spacing": "Medium",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "{{ error_details }}",
+      "wrap": true,
+      "fontType": "Monospace",
+      "size": "Small",
+      "spacing": "Small"
+    }{% endif %}{% if notify_users %},
+    {
+      "type": "TextBlock",
+      "text": "👤 **Responsible**: {% for user in notify_users %}<at>{{ user.name }}</at>{% if not loop.last %}, {% endif %}{% endfor %}",
+      "wrap": true,
+      "spacing": "Medium"
+    }{% endif %}
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "↗️ View in Prefect UI",
+      "url": "{{ prefect_ui_url | default('#') }}"
+    }
+  ],
+  "msteams": {
+    "width": "Full",
+    "entities": [
+      {% for user in notify_users %}
+      {
+        "type": "mention",
+        "text": "<at>{{ user.name }}</at>",
+        "mentioned": {
+          "id": "{{ user.id }}",
+          "name": "{{ user.name }}"
+        }
+      }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }
+}

@@ -41,10 +41,11 @@ from dataclasses import dataclass
 from typing import Literal
 
 import dlt
+from alert import TeamsUserMentions
 from dlt.common.pipeline import TRefreshMode
 from dlt.common.schema.typing import TSchemaContract, TWriteDispositionConfig
 from prefect_snowflake.database import SnowflakeConnector
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from prefect import get_run_logger
 
@@ -204,6 +205,17 @@ class AsbOnlineCouponingConfig(BaseModel):
     max_messages: int | None = None
     complete_messages_after_load: bool | None = None
     loader_file_format: str = "jsonl"
+    teams_webhook_url: str = Field(
+        default="",
+        description=(
+            "Incoming Webhook URL for Teams failure alert channel. "
+            "If empty, no alert is sent."
+        ),
+    )
+    teams_user_mentions: list[TeamsUserMentions] = Field(
+        default_factory=list,
+        description="List of users to mention in the failure alert.",
+    )
 
     def model_post_init(self, _: dict | None = None) -> None:
         """Configure dlt settings after model initialisation.

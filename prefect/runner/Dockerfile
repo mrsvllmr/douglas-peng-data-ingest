@@ -21,3 +21,5 @@ COPY pyproject.toml          /opt/workspace/pyproject.toml
 COPY uv.lock                 /opt/workspace/uv.lock
 COPY prefect/get_env.py      /opt/workspace/prefect/get_env.py
 COPY prefect/get_dlt_dir.py  /opt/workspace/prefect/get_dlt_dir.py
+COPY prefect/alert.py        /opt/workspace/prefect/alert.py
+COPY prefect/templates/      /opt/workspace/prefect/templates/

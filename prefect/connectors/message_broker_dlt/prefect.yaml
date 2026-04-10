@@ -34,6 +34,8 @@ build:
       buildargs:
         DEPENDENCY_GROUP: message_broker_dlt
         CONNECTOR_NAME: message_broker_dlt
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 
 push:
   - prefect_docker.deployments.steps.push_docker_image:
@@ -51,6 +53,17 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_config: &teams_config
+      teams_webhook_url: "{{ $TEAMS_WEBHOOK_URL }}"
+      teams_user_mentions:
+        - id: "team.member1@douglas.de"
+          name: "Team Member 1"
+        - id: "team.member2@douglas.de"
+          name: "Team Member 2"
+        - id: "team.member3@douglas.de"
+          name: "Team Member 3"
 
   configuration:
     base_config: &base_config
@@ -109,6 +122,7 @@ deployments:
             columns: freeze
             data_type: freeze
           write_disposition: append
+        <<: *teams_config
     schedules:
       - cron: "30 1 * * *"
         timezone: "Europe/Berlin"
@@ -152,6 +166,7 @@ deployments:
             columns: freeze
             data_type: freeze
           write_disposition: append
+        <<: *teams_config
     schedules:
       - cron: "0 11 * * *"
         timezone: "Europe/Berlin"
@@ -198,3 +213,4 @@ deployments:
             columns: freeze
             data_type: freeze
           write_disposition: append
+        <<: *teams_config

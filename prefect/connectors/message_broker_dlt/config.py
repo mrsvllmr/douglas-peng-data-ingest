@@ -41,12 +41,13 @@ from datetime import datetime
 from typing import Literal
 
 import dlt
+from alert import TeamsUserMentions
 from dlt.common.pipeline import TRefreshMode
 from dlt.common.schema.typing import TSchemaContract, TWriteDispositionConfig
 from dlt.sources.credentials import GcpServiceAccountCredentials
 from prefect_gcp import GcpCredentials
 from prefect_snowflake.database import SnowflakeConnector
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 @dataclass
@@ -169,6 +170,10 @@ class MessageBrokerConfig(BaseModel):
         message_type_table_name_mapping (dict[str, str]): Optional mapping of message
             types to custom table names. If a message type is not in the mapping, the
             lowercase version of the message type will be used. Defaults to empty dict.
+        teams_webhook_url (str): Incoming Webhook URL for Teams failure alert channel.
+            If empty, no alert is sent. Defaults to empty string.
+        teams_user_mentions (list[TeamsUserMentions]): List of users to mention in the
+            failure alert. Defaults to empty list.
 
     """
 
@@ -198,6 +203,17 @@ class MessageBrokerConfig(BaseModel):
     integration_test_mode: bool = False
     delete_completed_jobs: bool = True
     message_type_table_name_mapping: dict[str, str] = {}
+    teams_webhook_url: str = Field(
+        default="",
+        description=(
+            "Incoming Webhook URL for Teams failure alert channel. "
+            "If empty, no alert is sent."
+        ),
+    )
+    teams_user_mentions: list[TeamsUserMentions] = Field(
+        default_factory=list,
+        description="List of users to mention in the failure alert.",
+    )
 
     def model_post_init(self, _: dict | None = None) -> None:
         """Set dlt configuration parameters after model initialization.

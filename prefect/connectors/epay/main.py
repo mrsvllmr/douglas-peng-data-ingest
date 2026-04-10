@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import dlt
+from alert import create_on_failure_hook
 from client import connect_sftp
 from config import EpayConfig, SnowflakeDestination
 from dlt import Pipeline
@@ -177,7 +178,11 @@ def run_pipeline(
     return pipeline.run(**pipeline_args)
 
 
-@flow(name="epay-to-snowflake", log_prints=True)
+@flow(
+    name="epay-to-snowflake",
+    log_prints=True,
+    on_failure=[create_on_failure_hook("epay")],
+)
 def epay_to_snowflake(config: EpayConfig = _DEFAULT_CONFIG) -> None:
     """Fetch new CSV files from the Epay SFTP server and load them to Snowflake.
 

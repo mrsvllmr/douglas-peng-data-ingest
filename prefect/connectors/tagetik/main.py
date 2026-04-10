@@ -5,6 +5,7 @@ transforming it as needed, and loading it into Snowflake. It defines Prefect tas
 and flows for orchestrating the extraction and loading process.
 
 """
+
 import time
 from collections.abc import Generator
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 import dlt
 import ijson
 import requests
+from alert import create_on_failure_hook
 from config import TagetikAPIConfig, TagetikConfig
 from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
 from urllib3.exceptions import ReadTimeoutError
@@ -116,7 +118,6 @@ def get_tagetik_data(
             str(e),
         )
         logger.info("Continuing with %d records already processed", record_count)
-
 
 
 @dlt.source()
@@ -246,7 +247,10 @@ def load_single_resource(
     return res_name, info
 
 
-@flow(name="copy-tagetik-to-snowflake")
+@flow(
+    name="copy-tagetik-to-snowflake",
+    on_failure=[create_on_failure_hook("tagetik")],
+)
 def tagetik_data_pipeline(config: TagetikConfig) -> None:
     """Extract Tagetik data and load to Snowflake.
 
@@ -309,7 +313,7 @@ def tagetik_data_pipeline(config: TagetikConfig) -> None:
         logger.error("Failed to load: %s", ", ".join(failed_resources))
 
     if config.debug_mode:
-        with(
+        with (
             pipeline.sql_client() as client,
             client.execute_query(
                 f"DROP SCHEMA IF EXISTS {client.database_name}.{client.dataset_name}",

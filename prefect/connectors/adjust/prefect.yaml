@@ -26,6 +26,8 @@ build:
       buildargs:
         DEPENDENCY_GROUP: adjust
         CONNECTOR_NAME: adjust
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 
 push:
   - prefect_docker.deployments.steps.push_docker_image:
@@ -43,6 +45,19 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkampk@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config
@@ -80,6 +95,8 @@ deployments:
       days_to_sync: 7
       prefect_snowflake_block: snowflake-adjust-creative-connector-prd
       tablename: "APP_KPI_NETWORK"
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
@@ -102,6 +119,8 @@ deployments:
       days_to_sync: 7
       prefect_snowflake_block: snowflake-adjust-creative-connector-dev
       tablename: "APP_KPI_NETWORK"
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
@@ -124,3 +143,6 @@ deployments:
       days_to_sync: 1
       prefect_snowflake_block: snowflake-adjust-creative-connector-dev
       tablename: "_INTEGRATION_TEST_APP_KPI_NETWORK"
+
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions

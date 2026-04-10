@@ -33,6 +33,8 @@ build:
       buildargs:
         DEPENDENCY_GROUP: azure_blob
         CONNECTOR_NAME: azure_blob
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 
 push:
   - prefect_docker.deployments.steps.push_docker_image:
@@ -50,6 +52,19 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkampk@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config
@@ -171,6 +186,8 @@ deployments:
       source_table: SEARCH__SOLR_PROPERTY_SALES
       threshold: 300000
       file_name: variants.csv
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "30 9 * * *"
         timezone: "Europe/Berlin"
@@ -185,6 +202,8 @@ deployments:
       source_table: SEARCH__SOLR_PROPERTY_SALES_MASTER
       threshold: 200000
       file_name: masters.csv
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "35 9 * * *"
         timezone: "Europe/Berlin"
@@ -534,6 +553,8 @@ deployments:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES
       file_name: variants.csv
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "30 10 * * *"
         timezone: "Europe/Berlin"
@@ -547,6 +568,8 @@ deployments:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES_MASTER
       file_name: masters.csv
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "35 10 * * *"
         timezone: "Europe/Berlin"
@@ -718,3 +741,6 @@ deployments:
       target_environment: S1
       threshold: 1
       file_name: variants.csv
+
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions

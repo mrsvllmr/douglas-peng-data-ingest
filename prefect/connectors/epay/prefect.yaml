@@ -36,6 +36,8 @@ build:
         PLATFORM: linux/amd64
         DEPENDENCY_GROUP: epay
         CONNECTOR_NAME: epay
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 
 push:
   - prefect_docker.deployments.steps.push_docker_image:
@@ -53,6 +55,19 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkampk@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config
@@ -101,6 +116,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_ch_prod
@@ -115,6 +132,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_at_prod
@@ -129,6 +148,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_be_prod
@@ -143,6 +164,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_hu_prod
@@ -157,6 +180,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_cz_prod
@@ -171,6 +196,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_nl_prod
@@ -185,6 +212,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_pl_prod
@@ -199,6 +228,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_sk_prod
@@ -213,6 +244,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_ro_prod
@@ -227,6 +260,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_it_prod
@@ -241,6 +276,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_es_prod
@@ -255,6 +292,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_pt_prod
@@ -269,6 +308,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_fr_prod
@@ -283,6 +324,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   - name: epay_lt_prod
@@ -297,6 +340,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prd
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_prod_schedules
 
   #########################################
@@ -317,6 +362,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_ch_qa
@@ -331,6 +378,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_at_qa
@@ -345,6 +394,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_be_qa
@@ -359,6 +410,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_hu_qa
@@ -373,6 +426,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_cz_qa
@@ -387,6 +442,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_nl_qa
@@ -401,6 +458,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_pl_qa
@@ -415,6 +474,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_sk_qa
@@ -429,6 +490,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_ro_qa
@@ -443,6 +506,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_it_qa
@@ -457,6 +522,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_es_qa
@@ -471,6 +538,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_pt_qa
@@ -485,6 +554,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_fr_qa
@@ -499,6 +570,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   - name: epay_lt_qa
@@ -513,6 +586,8 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *epay_qa_schedules
 
   #########################################
@@ -536,3 +611,5 @@ deployments:
         integration_test_mode: true
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions

@@ -31,6 +31,7 @@ Example:
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from alert import create_on_failure_hook
 from api import (
     add_transactions_to_offline_user_data_job,
     create_google_ads_client,
@@ -299,13 +300,18 @@ def create_upload_artifact(state: FlowRunState) -> None:
     )
 
 
-@flow(name="Google Ads Store Sales Upload")
-def google_ads_store_sales_flow(
+@flow(
+    name="Google Ads Store Sales Upload",
+    on_failure=[create_on_failure_hook("google_ads_store_sales")],
+)
+def google_ads_store_sales_flow(  # noqa: PLR0913, D417
     source_config: SnowflakeSourceConfig,
     state_config: StateTrackingConfig,
     google_ads_config: GoogleAdsConfig,
     country_config: CountryConfig,
     env: Literal["DEV", "QA", "PROD"] = "DEV",
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> dict[str, Any]:
     """Upload store sales to Google Ads.
 

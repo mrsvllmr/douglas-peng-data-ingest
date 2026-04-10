@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 import requests
+from alert import create_on_failure_hook
 from config import SnowflakeConfig, ZenloopConfig
 from dlt.pipeline.pipeline import Pipeline
 from prefect_snowflake import SnowflakeConnector
@@ -174,7 +175,8 @@ def get_zenloop_data(  # noqa: PLR0913
             logger.info("Total Pages %s", total_pages)
         except requests.exceptions.RequestException:
             logger.exception(
-                "Initial API request for total pages failed for survey %s", survey_id,
+                "Initial API request for total pages failed for survey %s",
+                survey_id,
             )
             return
 
@@ -275,14 +277,19 @@ def load_data_to_snowflake(
     logger.info(load_info)
 
 
-@flow(name="load_zenloop_data_to_snowflake")
-def load_zenloop_data_to_snowflake(
+@flow(
+    name="load_zenloop_data_to_snowflake",
+    on_failure=[create_on_failure_hook("zenloop")],
+)
+def load_zenloop_data_to_snowflake(  # noqa: PLR0913, D417
     zenloop_surveys: dict,
     base_url: str,
     zenloop_database: str,
     *,
     full_refresh: bool = False,
     debug_mode: bool = False,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> None:
     """Load Zenloop data to Snowflake.
 

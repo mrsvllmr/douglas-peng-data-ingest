@@ -34,6 +34,8 @@ build:
       buildargs:
         DEPENDENCY_GROUP: asb_online_couponing
         CONNECTOR_NAME: asb_online_couponing
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 
 push:
   - prefect_docker.deployments.steps.push_docker_image:
@@ -51,6 +53,19 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkampk@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config
@@ -130,6 +145,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_prod_schedules
 
   - name: asb_oc_datalake_coupon_prod
@@ -150,6 +167,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_prod_schedules
 
   - name: asb_oc_datalake_promotion_prod
@@ -170,6 +189,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_prod_schedules
 
   - name: asb_oc_datalake_transaction_prod
@@ -190,6 +211,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_prod_schedules
 
   #########################################
@@ -216,6 +239,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_qa_schedules
 
   - name: asb_oc_datalake_coupon_qa
@@ -236,6 +261,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_qa_schedules
 
   - name: asb_oc_datalake_promotion_qa
@@ -256,6 +283,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_qa_schedules
 
   - name: asb_oc_datalake_transaction_qa
@@ -276,6 +305,8 @@ deployments:
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_qa_schedules
 
   #########################################
@@ -305,3 +336,5 @@ deployments:
         snowflake_config:
           <<: *snowflake_test
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions

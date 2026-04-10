@@ -12,6 +12,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytz
+from alert import create_on_failure_hook
 from config import Config
 from models import S3CredentialsBlock
 from prefect_snowflake.database import SnowflakeConnector
@@ -105,21 +106,28 @@ def process_conversion_data_for_date_range(
         query_template = ONLINE_QUERY
         path_format = config.s3_online_path
         column_names = [
-            "date", "country", "brand",
-            "conversion_name", "currency",
-            "total_transactions", "total_revenue",
+            "date",
+            "country",
+            "brand",
+            "conversion_name",
+            "currency",
+            "total_transactions",
+            "total_revenue",
         ]
         logger_prefix = "online"
     else:
         query_template = OFFLINE_QUERY
         path_format = config.s3_offline_path
         column_names = [
-            "date", "country", "brand",
-            "conversion_event", "currency",
-            "conversions", "revenue",
+            "date",
+            "country",
+            "brand",
+            "conversion_event",
+            "currency",
+            "conversions",
+            "revenue",
         ]
         logger_prefix = "offline"
-
 
     with snowflake_connector as connector:
         current_date = date_range.start_date
@@ -217,12 +225,17 @@ def setup_flow_parameters(
     }
 
 
-@flow(name="Online Conversion Data Flow")
-def snowflake_to_adtriba_online(
+@flow(
+    name="Online Conversion Data Flow",
+    on_failure=[create_on_failure_hook("adtriba")],
+)
+def snowflake_to_adtriba_online(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
     start_date: str | None = None,
     end_date: str | None = None,
     debug_mode: int = 0,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> None:
     """Extract conversion online data from Snowflake and transfer to Adtriba.
 
@@ -253,12 +266,17 @@ def snowflake_to_adtriba_online(
     logger.info("Online conversion data processing completed successfully")
 
 
-@flow(name="Offline Conversion Data Flow")
-def snowflake_to_adtriba_offline(
+@flow(
+    name="Offline Conversion Data Flow",
+    on_failure=[create_on_failure_hook("adtriba")],
+)
+def snowflake_to_adtriba_offline(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
     start_date: str | None = None,
     end_date: str | None = None,
     debug_mode: int = 0,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> None:
     """Extract offline conversion data from Snowflake and transfer to Adtriba.
 
@@ -289,12 +307,14 @@ def snowflake_to_adtriba_offline(
     logger.info("Offline conversion data processing completed successfully")
 
 
-@flow
-def snowflake_to_adtriba_all(
+@flow(on_failure=[create_on_failure_hook("adtriba")])
+def snowflake_to_adtriba_all(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
     start_date: str | None = None,
     end_date: str | None = None,
     debug_mode: int = 0,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> None:
     """Extract offline and online conversion data from Snowflake and send to Adtriba.
 

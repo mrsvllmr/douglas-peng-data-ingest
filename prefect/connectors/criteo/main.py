@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 import dlt
 import dlt.pipeline
+from alert import create_on_failure_hook
 from config import CriteoAPIClient, SnowflakeConfig
 
 from prefect import flow, task
@@ -763,8 +764,8 @@ def get_line_item_ids(
     return line_item_ids
 
 
-@flow(name="load_data_to_snowflake")
-def load_data_to_snowflake(  # noqa: PLR0913
+@flow(name="load_data_to_snowflake", on_failure=[create_on_failure_hook("criteo")])
+def load_data_to_snowflake(  # noqa: PLR0913, D417
     client_id: str,
     tables: dict,
     api_version: str = "2025-07",
@@ -775,6 +776,8 @@ def load_data_to_snowflake(  # noqa: PLR0913
     timezone_for_report: str | None,
     start_date: str | None = None,
     end_date: str | None = None,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> None:
     """Orchestrate extraction of Criteo Retail Media data and load into Snowflake.
 
@@ -866,7 +869,9 @@ def load_data_to_snowflake(  # noqa: PLR0913
     # In full_refresh mode, this will create windows going back 3 years
     # In normal mode, it will only include recent data
     date_window = generate_date_windows(
-        full_refresh=full_refresh, start_date=start_date, end_date=end_date,
+        full_refresh=full_refresh,
+        start_date=start_date,
+        end_date=end_date,
     )
 
     # For testing, only use the most recent window

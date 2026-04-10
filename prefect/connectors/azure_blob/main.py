@@ -1,25 +1,29 @@
 """Main function to upload from Snowflake to Azure Blob Storage."""
+
+from alert import create_on_failure_hook
 from config import Config
 from uploader import AzureBlobFileUploader
 
 from prefect import flow, task
 
 
-@flow
-def snowflake_to_azure_blob( # noqa: PLR0913
-        prefect_snowflake_block: str,
-        source_database: str,
-        source_schema: str,
-        source_table: str,
-        target_environment: str,
-        header: list[str] | None,
-        file_name: str,
-        file_path: str,
-        threshold: int,
-        *,
-        query_filter: str = "",
-        debug_mode: bool = False,
-)-> None:
+@flow(on_failure=[create_on_failure_hook("azure_blob")])
+def snowflake_to_azure_blob(  # noqa: PLR0913, D417
+    prefect_snowflake_block: str,
+    source_database: str,
+    source_schema: str,
+    source_table: str,
+    target_environment: str,
+    header: list[str] | None,
+    file_name: str,
+    file_path: str,
+    threshold: int,
+    *,
+    query_filter: str = "",
+    debug_mode: bool = False,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
+) -> None:
     """Transfer given Snowflake table to Azure Blob as csv file.
 
     Args:
@@ -57,8 +61,8 @@ def snowflake_to_azure_blob( # noqa: PLR0913
     task_run_name="{config.source_table}",
 )
 def transfer_snowflake_source_to_azure_blob(
-        config: Config,
-)-> None:
+    config: Config,
+) -> None:
     """Extract data from Snowflake and loads them into Azure Blob Storage.
 
     Args:

@@ -15,6 +15,9 @@ from __future__ import annotations
 from datetime import datetime  # noqa: TC003  # Pydantic requires datetime at runtime
 from typing import TYPE_CHECKING
 
+from alert import (
+    TeamsUserMentions,  # noqa: TC002  # Pydantic requires TeamsUserMentions at runtime
+)
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 if TYPE_CHECKING:
@@ -218,6 +221,17 @@ class MetaStoreConfig(BaseModel):
     dev_mode: bool = Field(
         default=False,
         description="Enable development mode (use test_event_code, limit batch sizes)",
+    )
+    teams_webhook_url: str = Field(
+        default="",
+        description=(
+            "Incoming Webhook URL for Teams failure alert channel. "
+            "If empty, no alert is sent."
+        ),
+    )
+    teams_user_mentions: list[TeamsUserMentions] = Field(
+        default_factory=list,
+        description="List of users to mention in the failure alert.",
     )
 
     @model_validator(mode="after")

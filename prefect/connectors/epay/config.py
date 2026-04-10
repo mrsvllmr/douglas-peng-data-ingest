@@ -12,10 +12,11 @@ from datetime import datetime
 from typing import Literal
 
 import dlt
+from alert import TeamsUserMentions
 from dlt.common.pipeline import TRefreshMode
 from dlt.common.schema.typing import TWriteDispositionConfig
 from prefect_snowflake.database import SnowflakeConnector
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from prefect import get_run_logger
 
@@ -138,6 +139,17 @@ class EpayConfig(BaseModel):
     delete_completed_jobs: bool = True
 
     write_disposition: TWriteDispositionConfig = "append"
+    teams_webhook_url: str = Field(
+        default="",
+        description=(
+            "Incoming Webhook URL for Teams failure alert channel. "
+            "If empty, no alert is sent."
+        ),
+    )
+    teams_user_mentions: list[TeamsUserMentions] = Field(
+        default_factory=list,
+        description="List of users to mention in the failure alert.",
+    )
 
     @property
     def is_prod_env(self) -> bool:

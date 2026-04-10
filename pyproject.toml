@@ -52,6 +52,7 @@ azure-pipelines = [
     "google-auth-oauthlib>=1.0.0",
     "questionary>=2.0.0",
     "mkdocs-include-dir-to-nav==1.2.0",
+    "teams-notifier",
 ]
 
 ###############################
@@ -67,6 +68,7 @@ message_broker_dlt = [
     "prefect-gcp[bigquery]==0.6.6",
     "dlt[snowflake,filesystem]~=1.12.3",
     "gcsfs>=2025.5.1",
+    "teams-notifier",
 ]
 adobe_analytics_dlt = [
     "prefect==3.3.7",
@@ -77,6 +79,7 @@ adobe_analytics_dlt = [
     "pandas==2.2.0",
     "gcsfs>=2025.5.1",
     "snowflake-connector-python[secure-local-storage]==4.2.0",
+    "teams-notifier",
 ]
 bigquery_emarsys = [
     "prefect==3.3.7",
@@ -86,53 +89,67 @@ bigquery_emarsys = [
     "sqlalchemy-bigquery[bqstorage]==1.14.0",
     "numpy>=1.26.0",
     "snowflake-connector-python[secure-local-storage]==4.2.0",
+    "teams-notifier",
 ]
 tagetik = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "dlt[snowflake]~=1.12.3",
     "ijson>=3.4.0",
+    "teams-notifier",
 ]
 zenloop = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "dlt[snowflake]~=1.12.3",
+    "teams-notifier",
 ]
 criteo = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "dlt[snowflake]~=1.12.3",
+    "teams-notifier",
 ]
-funnel = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "pandas==2.2.0"]
+funnel = [
+    "prefect==3.3.7",
+    "prefect-snowflake==0.28.5",
+    "pandas==2.2.0",
+    "teams-notifier",
+]
 adtriba = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "pandas==2.2.0",
     "pyarrow>=17.0.0",
+    "teams-notifier",
 ]
 adjust = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "snowflake-connector-python[pandas]==3.17.4",
+    "teams-notifier",
 ]
 azure_blob = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "azure-storage-blob~=12.23",
     "pandas==2.2.0",
+    "teams-notifier",
 ]
-geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5"]
+geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "teams-notifier"]
 epay = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "paramiko>=3.0",
     "dlt[snowflake]~=1.16.0",
     "pyarrow>=17.0.0",
+    "teams-notifier",
 ]
 meta_store_sales = [
     "prefect==3.3.7",
     "prefect-snowflake==0.28.5",
     "requests>=2.31.0",
+    "teams-notifier",
 ]
 google_ads_store_sales = [
     "prefect==3.3.7",
@@ -141,6 +158,7 @@ google_ads_store_sales = [
     "pydantic>=2.0.0",
     "snowflake-connector-python[secure-local-storage]==4.2.0",
     "tenacity>=9.1.2",
+    "teams-notifier",
 ]
 asb_online_couponing = [
     "prefect==3.3.7",
@@ -148,6 +166,7 @@ asb_online_couponing = [
     "dlt[snowflake]==1.23.0",
     "azure-servicebus==7.14.3",
     "pyarrow==21.0.0",
+    "teams-notifier",
 ]
 
 # TODO: We might to switch to uv workspaces. Workspaces are uv's primary solution for monorepos with multiple packages.
@@ -266,12 +285,12 @@ docstring-code-line-length = "dynamic"
 ############################
 
 [tool.pytest.ini_options]
-testpaths = ["prefect/connectors", "teams_notifier/tests"]
+testpaths = ["prefect/connectors", "prefect/tests", "teams_notifier/tests"]
 python_files = "test_*.py"
 python_classes = "Test*"
 python_functions = "test_*"
 pythonpath = ["."]
-addopts = "--cov=prefect/connectors --cov=teams_notifier --cov-report=html --cov-report=term-missing --cov-report=xml --strict-markers -n auto"
+addopts = "--cov=prefect/connectors --cov=prefect/alert.py --cov=teams_notifier --cov-report=html --cov-report=term-missing --cov-report=xml --strict-markers -n auto"
 norecursedirs = [".*", "build", "dist", "__pycache__", "*.egg-info"]
 markers = [
     "dlt: Tests for dlt-based connectors",
@@ -280,7 +299,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["prefect/connectors", "teams_notifier"]
+source = ["prefect/connectors", "prefect/alert.py", "teams_notifier"]
 omit = [
     "*/tests/*",
     "*/__pycache__/*",

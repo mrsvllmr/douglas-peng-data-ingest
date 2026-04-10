@@ -1,3 +1,4 @@
+from alert import create_on_failure_hook
 from config import get_snowflake_connection
 from data_load import load_addresses
 from data_save import save_geocoding_results
@@ -37,8 +38,13 @@ def resolve_environment(environment: str) -> dict:
     raise ValueError(f"Unsupported environment: {environment}")
 
 
-@flow
-def geocoding_pipeline(environment: str, custom_env_info=None):
+@flow(on_failure=[create_on_failure_hook("geocoding")])
+def geocoding_pipeline(  # noqa: D417
+    environment: str,
+    custom_env_info=None,
+    teams_webhook_url: str = "",  # noqa: ARG001
+    teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
+):
     """Executes the geocoding pipeline.
 
     Args:

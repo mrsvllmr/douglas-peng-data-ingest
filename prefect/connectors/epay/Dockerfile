@@ -13,6 +13,8 @@ ARG DEPENDENCY_GROUP
 ARG TARGETPLATFORM="linux/amd64"
 ARG BUILDPLATFORM="linux/amd64"
 ARG PLATFORM="linux/amd64"
+ARG UV_INDEX_DOUGLAS_ADO_USERNAME
+ARG UV_INDEX_DOUGLAS_ADO_PASSWORD
 
 
 # Copy only necessary files for dependency installation
@@ -25,7 +27,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.9.2 /uv /uvx /bin/
 ENV UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
-    UV_PROJECT_ENVIRONMENT=/opt/.venv
+    UV_PROJECT_ENVIRONMENT=/opt/.venv \
+    UV_INDEX_DOUGLAS_ADO_USERNAME="${UV_INDEX_DOUGLAS_ADO_USERNAME}" \
+    UV_INDEX_DOUGLAS_ADO_PASSWORD="${UV_INDEX_DOUGLAS_ADO_PASSWORD}"
 
 # Create a virtual environment and install dependencies
 WORKDIR /opt
@@ -46,6 +50,9 @@ COPY --from=builder /opt/.venv /opt/.venv
 WORKDIR /opt
 RUN mkdir -p prefect/connectors/$CONNECTOR_NAME
 COPY ./prefect/connectors/$CONNECTOR_NAME/ ./prefect/connectors/$CONNECTOR_NAME/
+# Copy shared alert module and templates into connector directory for bare import
+COPY ./prefect/alert.py ./prefect/connectors/$CONNECTOR_NAME/alert.py
+COPY ./prefect/templates/ ./prefect/connectors/$CONNECTOR_NAME/templates/
 
 # Set the virtual environment path
 ENV PATH="/opt/.venv/bin:$PATH"

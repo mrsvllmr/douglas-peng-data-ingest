@@ -1,0 +1,114 @@
+{
+    "$schema": "https://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+        {
+            "type": "Container",
+            "style": "{% if status == 'FAILED' %}attention{% else %}good{% endif %}",
+            "bleed": true,
+            "items": [
+                {
+                    "type": "TextBlock",
+                    "text": "{% if status == 'FAILED' %}❌ Failed{% else %}✅ Successful{% endif %} dbt run",
+                    "size": "Large",
+                    "weight": "Bolder",
+                    "color": "{% if status == 'FAILED' %}attention{% else %}good{% endif %}",
+                    "wrap": true
+                }
+            ]
+        },
+        {
+            "type": "TextBlock",
+            "text": "Flow Details",
+            "size": "Medium",
+            "weight": "Bolder",
+            "spacing": "Large",
+            "wrap": true
+        },
+        {
+            "type": "FactSet",
+            "spacing": "Small",
+            "facts": [
+                {
+                    "title": "🆔 Flow Run Name",
+                    "value": "{{ flow_run_name }}"
+                },
+                {
+                    "title": "⏰ Started at",
+                    "value": "{{ start_time }}"
+                }
+            ]
+        },
+        {
+            "type": "ColumnSet",
+            "separator": true,
+            "spacing": "Large",
+            "columns": [
+                {
+                    "type": "Column",
+                    "width": "stretch",
+                    "items": [
+                        {
+                            "type": "TextBlock",
+                            "text": "Run Details",
+                            "size": "Medium",
+                            "weight": "Bolder",
+                            "wrap": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "FactSet",
+            "spacing": "Small",
+            "facts": [
+                {
+                    "title": "🌍 Environment",
+                    "value": "{{ dbt_target }}"
+                },
+                {
+                    "title": "💻 dbt command",
+                    "value": "{{ dbt_cmd }}"
+                }
+            ]
+        },
+        {
+            "type": "TextBlock",
+            "text": "👤 **Responsible Users:** {% if teams_user_mentions %}{% for user in teams_user_mentions %}<at>{{ user.name }}</at>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ responsible_users | default('N/A') }}{% endif %}",
+            "spacing": "Medium",
+            "wrap": true
+        }
+    ],
+    "actions": [
+        {
+            "type": "Action.OpenUrl",
+            "title": "↗️ Flow Run",
+            "url": "{{ prefect_flow_run_url }}"
+        },
+        {
+            "type": "Action.OpenUrl",
+            "title": "↗️ Deployment",
+            "url": "{{ prefect_deployment_url }}"
+        }
+    ],
+    "msteams": {
+        "entities": [
+            {% for user in teams_user_mentions %
+            }{
+                "type": "mention",
+                "text": "<at>{{ user.name }}</at>",
+                "mentioned": {
+                    "id": "{{ user.id }}",
+                    "name": "{{ user.name }}"
+                }
+            }{% if not loop.last %
+            },
+            {% endif %
+            }
+            {% endfor %
+            }
+        ]
+    }
+}

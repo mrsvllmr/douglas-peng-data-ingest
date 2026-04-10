@@ -34,6 +34,8 @@ build:
       buildargs:
         DEPENDENCY_GROUP: bigquery_emarsys
         CONNECTOR_NAME: bigquery_emarsys
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 
 push:
   - prefect_docker.deployments.steps.push_docker_image:
@@ -51,6 +53,19 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkampk@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config
@@ -192,6 +207,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-de-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_at_emarsys_prod
@@ -310,6 +327,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-at-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_fr_emarsys_prod
@@ -427,6 +446,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-fr-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_it_emarsys_prod
@@ -526,6 +547,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-it-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_nl_emarsys_prod
@@ -615,6 +638,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-nl-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_ch_emarsys_prod
@@ -707,6 +732,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-ch-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_be_emarsys_prod
@@ -796,6 +823,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-be-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_cz_emarsys_prod
@@ -895,6 +924,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-cz-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_sk_emarsys_prod
@@ -992,6 +1023,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-sk-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_es_emarsys_prod
@@ -1106,6 +1139,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-es-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_lt_emarsys_prod
@@ -1212,6 +1247,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-lt-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_hu_emarsys_prod
@@ -1308,6 +1345,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-hu-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   - name: copy_bigquery_pl_emarsys_prod
@@ -1408,6 +1447,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-pl-connector-prd
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
   #########################################
@@ -1510,6 +1551,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-de-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_at_emarsys_qa
@@ -1627,6 +1670,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-at-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_fr_emarsys_qa
@@ -1743,6 +1788,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-fr-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_it_emarsys_qa
@@ -1841,6 +1888,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-it-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_nl_emarsys_qa
@@ -1929,6 +1978,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-nl-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_ch_emarsys_qa
@@ -2020,6 +2071,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-ch-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_be_emarsys_qa
@@ -2108,6 +2161,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-be-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_cz_emarsys_qa
@@ -2206,6 +2261,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-cz-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_sk_emarsys_qa
@@ -2302,6 +2359,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-sk-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_es_emarsys_qa
@@ -2416,6 +2475,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-es-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_lt_emarsys_qa
@@ -2522,6 +2583,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-lt-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_hu_emarsys_qa
@@ -2618,6 +2681,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-hu-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   - name: copy_bigquery_pl_emarsys_qa
@@ -2717,6 +2782,8 @@ deployments:
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-pl-connector-dev
         refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_qa_schedules
 
   #########################################
@@ -2765,3 +2832,6 @@ deployments:
         refresh_mode: null
         dev_mode: true
         integration_test_mode: true
+
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions

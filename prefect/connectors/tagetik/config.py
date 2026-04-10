@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 import dlt
+from alert import TeamsUserMentions
 from prefect_snowflake.database import SnowflakeConnector
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from prefect import get_run_logger
 from prefect.blocks.system import Secret
@@ -43,6 +44,7 @@ class TagetikEndpoint:
                 self.table_name,
                 self.write_disposition,
             )
+
 
 @dataclass
 class TagetikAPIConfig:
@@ -93,6 +95,7 @@ class SnowflakeDestination:
             )
         )
 
+
 class TagetikConfig(BaseModel):
     """Configuration for the Tagetik to Snowflake data pipeline."""
 
@@ -106,6 +109,17 @@ class TagetikConfig(BaseModel):
     delete_completed_jobs: bool = True
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     debug_mode: bool
+    teams_webhook_url: str = Field(
+        default="",
+        description=(
+            "Incoming Webhook URL for Teams failure alert channel. "
+            "If empty, no alert is sent."
+        ),
+    )
+    teams_user_mentions: list[TeamsUserMentions] = Field(
+        default_factory=list,
+        description="List of users to mention in the failure alert.",
+    )
 
     def model_post_init(self, context: None) -> None:  # noqa: ARG002
         """Set `dlt` configuration parameters after model initialization."""

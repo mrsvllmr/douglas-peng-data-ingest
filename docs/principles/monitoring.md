@@ -330,7 +330,71 @@ value_metrics = {
 
 ## 🔔 Alerting Strategy
 
-### Current Alerting
+### Teams Failure Alerting
+
+Every connector **must** send a :material-microsoft-teams: **Microsoft Teams** notification when a flow run fails.  The shared `alert` module (`prefect/alert.py`) provides everything needed — connectors only have to wire up a single factory call.
+
+??? tip "How `alert.py` works"
+
+    ```mermaid
+    sequenceDiagram
+        participant Prefect
+        participant Hook as on_failure hook
+        participant Alert as alert.py
+        participant Teams as Teams Webhook
+
+        Prefect->>Hook: flow run failed (flow, run, state)
+        Hook->>Alert: _resolve_teams_params(run.parameters)
+        Alert-->>Hook: (webhook_url, notify_users)
+        Hook->>Alert: send_flow_failure_alert(...)
+        Alert->>Alert: collect Prefect runtime context
+        Alert->>Teams: send Adaptive Card via webhook
+        Teams-->>Alert: 200 OK
+        Alert-->>Hook: {status_code, success, retries}
+        Hook->>Hook: log result via flow_run_logger
+    ```
+
+    1. **`create_on_failure_hook(connector_name)`** — factory that returns a Prefect `on_failure` hook with the connector name baked in.
+    2. **`_resolve_teams_params(parameters)`** — extracts `teams_webhook_url` and `teams_user_mentions` from the serialised flow-run parameters.  It checks a nested `config` dict first (single-config-object pattern), then falls back to top-level keys (multi-parameter pattern).
+    3. **`send_flow_failure_alert(...)`** — collects Prefect runtime context (flow run ID, name, deployment, duration, environment), renders a Teams Adaptive Card template, and sends it.  Catches `TeamsNotifierError` internally so an alert failure never masks the original flow failure.
+
+#### Wiring up a connector
+
+Add `teams_webhook_url` and `teams_user_mentions` to your connector's config (or as top-level flow parameters), then register the hook:
+
+```python
+from alert import create_on_failure_hook
+
+@flow(
+    name="my-connector-flow",
+    on_failure=[create_on_failure_hook("my_connector")],
+)
+def my_connector_flow(config: MyConnectorConfig) -> LoadInfo:
+    ...
+```
+
+No boilerplate wrapper function is needed.  The hook resolves Teams parameters automatically and is a safe no-op when `teams_webhook_url` is empty (useful for local development and tests).
+
+#### Config requirements
+
+Your connector config (Pydantic model or flow parameters) must include:
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `teams_webhook_url` | `str` | `""` | Incoming Webhook URL for the Teams channel |
+| `teams_user_mentions` | `list[dict[str, str]]` | `[]` | Users to `@mention` — each dict has `id` (UPN) and `name` keys |
+
+#### Adaptive Card content
+
+The alert card includes:
+
+- Deployment name and inferred environment (PROD / QA / DEV)
+- Flow name and run duration
+- Direct link to the flow run in the Prefect UI
+- Optional `error_details` for connector-specific error context
+- `@mention` entries for the configured users
+
+### Prefect Automations
 
 Configure [:simple-prefect: Prefect alerts](https://docs.prefect.io/latest/automate/events/automations-triggers/) for:
 
@@ -355,6 +419,7 @@ When deploying a new [connector](connector_structure.md), ensure:
 
 - [ ] Comprehensive [:simple-prefect: logging](https://docs.prefect.io/latest/develop/logging/) implemented with appropriate levels
 - [ ] Load metrics logged (rows, duration, tables)
+- [ ] Teams failure alert wired via `on_failure=[create_on_failure_hook("<connector_name>")]`
 - [ ] [:simple-prefect: Prefect alerts](https://docs.prefect.io/latest/automate/events/automations-triggers/) configured for failures
 - [ ] Health check [:simple-prefect: flow](orchestration.md) implemented
 - [ ] [Schema evolution](https://dlthub.com/docs/general-usage/schema-evolution) tracking in place

@@ -20,6 +20,8 @@ build:
       buildargs:
         DEPENDENCY_GROUP: google_ads_store_sales
         CONNECTOR_NAME: google_ads_store_sales
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 push:
   - prefect_docker.deployments.steps.push_docker_image:
       requires: prefect-docker==0.6.2
@@ -43,6 +45,19 @@ definitions:
     cancel_concurrent_runs: &cancel_concurrent_runs
       limit: 1
       collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkampk@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config
@@ -165,6 +180,8 @@ deployments:
         <<: *google_ads_config_dev
       country_config:
         <<: *country_nl
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
 
   # ============================================================================
   # QA ENVIRONMENT - Staging (validate_only=true, full data)
@@ -184,6 +201,8 @@ deployments:
         <<: *google_ads_config_qa
       country_config:
         <<: *country_de
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_qa
 
   - name: google_ads_store_sales_nl_qa
@@ -200,6 +219,8 @@ deployments:
         <<: *google_ads_config_qa
       country_config:
         <<: *country_nl
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_qa
 
   - name: google_ads_store_sales_be_qa
@@ -216,6 +237,8 @@ deployments:
         <<: *google_ads_config_qa
       country_config:
         <<: *country_be
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_qa
 
   - name: google_ads_store_sales_ch_qa
@@ -232,6 +255,8 @@ deployments:
         <<: *google_ads_config_qa
       country_config:
         <<: *country_ch
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_qa
 
   - name: google_ads_store_sales_at_qa
@@ -248,6 +273,8 @@ deployments:
         <<: *google_ads_config_qa
       country_config:
         <<: *country_at
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_qa
 
   # ============================================================================
@@ -268,6 +295,8 @@ deployments:
         <<: *google_ads_config_prod
       country_config:
         <<: *country_de
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_prod
 
   - name: google_ads_store_sales_nl_prod
@@ -284,6 +313,8 @@ deployments:
         <<: *google_ads_config_prod
       country_config:
         <<: *country_nl
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     schedules: *schedule_prod
 
   # - name: google_ads_store_sales_be_prod
