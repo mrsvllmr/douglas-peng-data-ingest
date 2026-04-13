@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from prefect import get_run_logger
+
 if TYPE_CHECKING:
     import dlt
 
@@ -18,7 +20,22 @@ def cleanup_pipeline(pipeline: dlt.Pipeline) -> None:
         pipeline: The dlt pipeline instance to clean up.
 
     """
-    pipeline.drop()
+    logger = get_run_logger()
+
+    with (
+        pipeline.sql_client() as client,
+        client.execute_query(
+            f"DROP SCHEMA IF EXISTS {client.database_name}.{client.dataset_name}",
+        ) as cursor,
+    ):
+        result = cursor.fetchone()
+        if result:
+            logger.info(
+                "Integration test mode is enabled. Dropping schema %s.%s.",
+                client.database_name,
+                client.dataset_name,
+            )
+            logger.info("%s", result[0])
 
 
 def _to_str(value: object) -> object:
