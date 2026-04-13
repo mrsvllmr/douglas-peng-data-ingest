@@ -1,6 +1,8 @@
+ARG RUNNER_TAG=main
+
 FROM docker:27-cli AS docker-cli
 
-FROM europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-devops-runner:main
+FROM europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-devops-runner:${RUNNER_TAG}
 
 # Copy Docker CLI binary from the official image (daemon runs on the host via mounted socket)
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker

@@ -68,6 +68,9 @@ stages:
             displayName: 🏗️ Build Docker image for PENG DevOps runner
 
       - job: build_argo_runner
+        dependsOn: build_runner
+        variables:
+          runnerTag: $[ dependencies.build_runner.outputs['set_tag.runnerTag'] ]
         displayName: 🛠 Build Docker image for Argo runner
         steps:
           - checkout: self
@@ -91,6 +94,7 @@ stages:
               docker-buildx \
                 --file prefect/runner/Dockerfile \
                 --tag "${ARGO_RUNNER_IMAGE}:$(set_argo_tag.runnerTag)" \
+                --build-arg RUNNER_TAG="$(runnerTag)" \
                 --push \
                 .
             displayName: 🏗️ Build Docker image for Argo runner
