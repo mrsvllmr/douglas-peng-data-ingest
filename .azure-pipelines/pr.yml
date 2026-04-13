@@ -424,8 +424,8 @@ stages:
               uv cache prune --ci
             displayName: ♻️ Prune cache before save
 
-  - stage: testing_connectors
-    displayName: 🕵️‍♂️ Testing Prefect connectors
+  - stage: deploy_connectors
+    displayName: ⏫ Deploy Prefect connectors
     dependsOn: prepare_and_check
     jobs:
       - job: prefect_deploy
@@ -469,8 +469,13 @@ stages:
             # retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy integration test flow to Prefect test environment
 
+  - stage: validate_connector_deployments
+    displayName: ⚗️ Validate connector deployments in Prefect
+    dependsOn:
+      - prepare_and_check
+      - deploy_connectors
+    jobs:
       - job: prefect_testing
-        dependsOn: prefect_deploy
         timeoutInMinutes: 720
         strategy:
           matrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
