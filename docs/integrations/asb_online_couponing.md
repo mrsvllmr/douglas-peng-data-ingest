@@ -44,7 +44,7 @@ Azure Service Bus (Incentives-OC-<env>)
 
 1. **Receive**: The :simple-prefect: **Prefect** `@task` opens a `ServiceBusClient` in `PEEK_LOCK` mode with an `AutoLockRenewer` to prevent lock expiry during long-running loads.
 2. **Drain**: Messages are pulled in batches (`max_message_count=100`, `max_wait_time=30s`) until the subscription is empty or `max_messages` is reached.
-3. **Parse & Enrich**: Each message body is parsed as JSON and enriched with [Service Bus metadata fields](#metadata-enrichment). In `PROD`, messages with invalid JSON bodies are dead-lettered and skipped. In `DEV` and `QA`, invalid messages are logged as a warning and skipped without being dead-lettered, leaving them on the subscription.
+3. **Parse & Enrich**: Each message body is parsed as JSON and stored intact under a `payload` column. Service Bus metadata is captured as top-level typed columns alongside `payload`. In `PROD`, messages with invalid JSON bodies are dead-lettered and skipped. In `DEV` and `QA`, invalid messages are logged as a warning and skipped without being dead-lettered, leaving them on the subscription.
 4. **Load**: Enriched records are passed to a dlt pipeline using the `merge` write disposition with `_message_id` as the merge key, providing idempotent upserts.
 5. **Complete** *(PROD only)*: After a successful dlt load, all received messages are permanently completed (removed from the subscription). If the load fails, messages remain locked and are re-delivered on the next run. In `DEV` and `QA`, this step is skipped entirely — messages remain on the subscription for re-use across multiple runs without re-seeding.
 
@@ -70,7 +70,7 @@ Azure Service Bus (Incentives-OC-<env>)
 
 ### Metadata Enrichment
 
-Every record loaded into :simple-snowflake: **Snowflake** is enriched with the following Service Bus metadata fields. These are added on top of the original message JSON payload.
+Every record loaded into :simple-snowflake: **Snowflake** is enriched with the following Service Bus metadata fields. Each record contains these metadata columns alongside a single `payload` column holding the complete original message JSON.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -80,6 +80,23 @@ Every record loaded into :simple-snowflake: **Snowflake** is enriched with the f
 | `_delivery_count` | `NUMBER` | Number of times the message has been delivered |
 | `_enqueued_sequence_number` | `NUMBER` | Sequence number assigned at enqueue time |
 | `_application_properties` | `OBJECT` | Application-defined properties dict; bytes keys/values decoded to strings |
+
+### Querying the Payload Column
+
+Since message data is stored as Snowflake `VARIANT`, use the semi-structured accessor syntax to read individual fields:
+
+```sql
+SELECT
+    _message_id,
+    _enqueued_time_utc,
+    payload:couponId::string        AS coupon_id,
+    payload:status::string          AS status,
+    payload:promotionId::string     AS promotion_id
+FROM stg_prd.asb_online_couponing.oc_datalake_coupon
+WHERE payload:status::string = 'REDEEMED';
+```
+
+Refer to the [Snowflake semi-structured data guide](https://docs.snowflake.com/en/user-guide/querying-semistructured) for more accessor patterns including `FLATTEN` for nested arrays.
 
 ## Topics and Tables
 
@@ -222,7 +239,7 @@ Each Azure Service Bus topic maps to a dedicated :simple-snowflake: **Snowflake*
 | `oc_datalake_promotion` | `oc-datalake-promotion` | Hourly |
 | `oc_datalake_transaction` | `oc-datalake-transaction` | Hourly |
 
-All tables use the **merge** write disposition with `_message_id` as the primary merge key. In addition to the original message payload fields, each table contains the following dlt and metadata columns:
+All tables use the **merge** write disposition with `_message_id` as the primary merge key. Each table has a fixed schema: the Service Bus metadata columns below plus a single `payload VARIANT` column holding the complete original message body JSON, and the standard dlt housekeeping columns.
 
 | Column | Description |
 |--------|-------------|
@@ -232,11 +249,12 @@ All tables use the **merge** write disposition with `_message_id` as the primary
 | `_delivery_count` | Number of delivery attempts |
 | `_enqueued_sequence_number` | Sequence number at enqueue time |
 | `_application_properties` | Application-defined header properties |
+| `payload` | Full original message body stored as Snowflake `VARIANT`; query with `payload:<key>::<type>` |
 | `_dlt_load_id` | dlt load package identifier |
 | `_dlt_id` | dlt unique row identifier |
 
 !!! info "Schema contract"
-    In PROD and QA, the dlt schema contract is set to `columns: freeze` and `data_type: freeze`. This means unexpected new columns or type changes in incoming messages will raise an error rather than silently mutating the schema. In DEV / integration tests all three contract dimensions (`tables`, `columns`, `data_type`) are set to `evolve` to allow schema exploration.
+    In PROD and QA, the dlt schema contract is set to `columns: freeze` and `data_type: freeze`. This means unexpected new columns or type changes in incoming messages will raise an error rather than silently mutating the schema. In DEV / integration tests all three contract dimensions (`tables`, `columns`, `data_type`) are set to `evolve` to allow schema exploration. With payload stored as `VARIANT`, new or removed keys in the upstream message body no longer trigger schema-contract violations — only changes to the metadata columns can raise a `SchemaFrozenException`.
 
 ## Deployments
 
@@ -287,7 +305,7 @@ All schedules use the `Europe/Berlin` timezone.
 !!! warning "Schema Contract Violation"
     **Symptom**: dlt raises a `SchemaFrozenException` or similar error in PROD/QA.
 
-    **Cause**: The upstream message payload introduced a new field or changed an existing field's data type, violating the `columns: freeze` / `data_type: freeze` contract.
+    **Cause**: The upstream message introduced a change to the **metadata columns** (e.g. a type change on `_message_id` or a similarly named metadata field), violating the `columns: freeze` / `data_type: freeze` contract. Payload key additions or removals no longer trigger this error since the full message body is stored as a single `payload VARIANT` column.
 
     **Resolution**: Review the new message schema with the Incentives OC team. Update the schema contract or explicitly evolve the :simple-snowflake: **Snowflake** table schema before re-enabling the deployment.
 

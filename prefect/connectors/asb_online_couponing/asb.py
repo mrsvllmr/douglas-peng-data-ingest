@@ -97,21 +97,24 @@ def drain_messages(
                     )
                 continue
 
-            body["_message_id"] = str(msg.message_id) if msg.message_id else None
-            body["_enqueued_time_utc"] = msg.enqueued_time_utc
-            body["_sequence_number"] = msg.sequence_number
-            body["_delivery_count"] = msg.delivery_count
-            body["_enqueued_sequence_number"] = msg.enqueued_sequence_number
-            body["_application_properties"] = (
-                {
-                    str(_to_str(k)): _to_str(v)
-                    for k, v in msg.application_properties.items()
-                }
-                if msg.application_properties
-                else {}
-            )
+            record = {
+                "_message_id": str(msg.message_id) if msg.message_id else None,
+                "_enqueued_time_utc": msg.enqueued_time_utc,
+                "_sequence_number": msg.sequence_number,
+                "_delivery_count": msg.delivery_count,
+                "_enqueued_sequence_number": msg.enqueued_sequence_number,
+                "_application_properties": (
+                    {
+                        str(_to_str(k)): _to_str(v)
+                        for k, v in msg.application_properties.items()
+                    }
+                    if msg.application_properties
+                    else {}
+                ),
+                "payload": body,
+            }
 
-            enriched_records.append(body)
+            enriched_records.append(record)
             raw_messages.append(msg)
 
             if (
@@ -203,6 +206,7 @@ def asb_online_couponing_source(
         name=config.table_name,
         write_disposition={"disposition": "merge", "strategy": "upsert"},
         merge_key="_message_id",
+        columns={"payload": {"data_type": "json"}},
     )
 
 
@@ -266,12 +270,17 @@ def receive_and_load_messages(
 
         source = asb_online_couponing_source(enriched_records, config)
 
-        load_info = pipeline.run(
-            data=source,
-            schema_contract=config.snowflake_config.schema_contract,
-            loader_file_format="parquet",
-            write_disposition=config.snowflake_config.write_disposition,
-        )
+        pipeline_args = {
+            "data": source,
+            "schema_contract": config.snowflake_config.schema_contract,
+            "loader_file_format": "parquet",
+            "write_disposition": config.snowflake_config.write_disposition,
+        }
+
+        if config.refresh_mode:
+            pipeline_args["refresh"] = config.refresh_mode
+
+        load_info = pipeline.run(**pipeline_args)
 
         if config.complete_messages_after_load:
             completed, failed = complete_messages(receiver, raw_messages)

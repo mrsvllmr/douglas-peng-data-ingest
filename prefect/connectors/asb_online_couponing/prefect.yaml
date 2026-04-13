@@ -129,6 +129,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_prd
+        refresh_mode: null
     schedules: *asb_oc_prod_schedules
 
   - name: asb_oc_datalake_coupon_prod
@@ -148,6 +149,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_prd
+        refresh_mode: null
     schedules: *asb_oc_prod_schedules
 
   - name: asb_oc_datalake_promotion_prod
@@ -167,6 +169,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_prd
+        refresh_mode: null
     schedules: *asb_oc_prod_schedules
 
   - name: asb_oc_datalake_transaction_prod
@@ -186,6 +189,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_prd
+        refresh_mode: null
     schedules: *asb_oc_prod_schedules
 
   #########################################
@@ -211,6 +215,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_qa
+        refresh_mode: null
     schedules: *asb_oc_qa_schedules
 
   - name: asb_oc_datalake_coupon_qa
@@ -230,6 +235,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_qa
+        refresh_mode: null
     schedules: *asb_oc_qa_schedules
 
   - name: asb_oc_datalake_promotion_qa
@@ -249,6 +255,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_qa
+        refresh_mode: null
     schedules: *asb_oc_qa_schedules
 
   - name: asb_oc_datalake_transaction_qa
@@ -268,6 +275,7 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_qa
+        refresh_mode: null
     schedules: *asb_oc_qa_schedules
 
   #########################################
@@ -296,3 +304,4 @@ deployments:
           subscription_name: datahub-peng-dif
         snowflake_config:
           <<: *snowflake_test
+        refresh_mode: null

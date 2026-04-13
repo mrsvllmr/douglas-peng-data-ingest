@@ -6,7 +6,12 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
-from asb import complete_messages, drain_messages, receive_and_load_messages
+from asb import (
+    asb_online_couponing_source,
+    complete_messages,
+    drain_messages,
+    receive_and_load_messages,
+)
 
 from prefect.logging import disable_run_logger
 
@@ -60,8 +65,8 @@ class TestDrainMessages:
         assert records == []
         assert messages == []
 
-    def test_parses_json_body_correctly(self, connector_config):
-        """Valid JSON body is parsed and added to enriched records."""
+    def test_parses_json_body_into_payload_field(self, connector_config):
+        """Valid JSON body is nested under payload, not flattened to top level."""
         msg = make_mock_message(
             message_id="msg-001",
             body='{"promotionId": "promo-123", "name": "Summer Sale"}',
@@ -73,11 +78,15 @@ class TestDrainMessages:
             records, messages = drain_messages(receiver, renewer, connector_config)
 
         assert len(records) == 1
-        assert records[0]["promotionId"] == "promo-123"
-        assert records[0]["name"] == "Summer Sale"
+        assert records[0]["payload"] == {
+            "promotionId": "promo-123",
+            "name": "Summer Sale",
+        }
+        assert "promotionId" not in records[0]
+        assert "name" not in records[0]
 
-    def test_enriches_records_with_service_bus_metadata(self, connector_config):
-        """Each record is enriched with Service Bus metadata fields."""
+    def test_enriches_records_with_metadata_and_payload(self, connector_config):
+        """Metadata fields stay top-level and original JSON stays under payload."""
         enqueued_time = datetime(2026, 3, 17, 10, 0, 0, tzinfo=UTC)
         msg = make_mock_message(
             message_id="msg-meta-001",
@@ -86,6 +95,7 @@ class TestDrainMessages:
             sequence_number=42,
             delivery_count=1,
         )
+        msg.enqueued_sequence_number = 777
         receiver = self._make_receiver([[msg]])
         renewer = MagicMock()
 
@@ -96,6 +106,9 @@ class TestDrainMessages:
         assert records[0]["_enqueued_time_utc"] == enqueued_time
         assert records[0]["_sequence_number"] == 42
         assert records[0]["_delivery_count"] == 1
+        assert records[0]["_enqueued_sequence_number"] == 777
+        assert records[0]["_application_properties"] == {}
+        assert records[0]["payload"] == {"key": "value"}
 
     def test_captures_application_properties(self, connector_config):
         """Application properties dict is captured as _application_properties."""
@@ -219,6 +232,22 @@ class TestDrainMessages:
             reason="InvalidJSON",
             error_description="Message body is not valid JSON",
         )
+
+
+@pytest.mark.unit
+class TestAsbOnlineCouponingSource:
+    """Tests for dlt source definition contract."""
+
+    def test_source_declares_payload_as_json_column(self, connector_config):
+        """dlt.resource is called with json hint for payload column."""
+        records = [{"payload": {"couponId": "c-1"}, "_message_id": "m1"}]
+
+        with patch("asb.dlt.resource") as mock_resource:
+            asb_online_couponing_source(records, connector_config)
+
+        mock_resource.assert_called_once()
+        _, kwargs = mock_resource.call_args
+        assert kwargs["columns"] == {"payload": {"data_type": "json"}}
 
 
 @pytest.mark.unit
@@ -363,7 +392,7 @@ class TestReceiveAndLoadMessages:
 
     def test_runs_pipeline_when_messages_available(self, connector_config):
         """pipeline.run is called with the dlt source when messages are drained."""
-        records = [{"event": "coupon_created", "_message_id": "m1"}]
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         load_info = MagicMock()
 
@@ -384,10 +413,61 @@ class TestReceiveAndLoadMessages:
         pipeline.run.assert_called_once()
         assert result == load_info
 
+    def test_pipeline_run_receives_refresh_mode_when_configured(self, connector_config):
+        """pipeline.run receives refresh when refresh_mode is configured."""
+        connector_config.refresh_mode = "drop_resources"
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
+        raw = [MagicMock()]
+        load_info = MagicMock()
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch("asb.drain_messages", return_value=(records, raw)),
+            patch("asb.complete_messages", return_value=(1, 0)),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = load_info
+
+            result = receive_and_load_messages.fn(pipeline, connector_config)
+
+        assert result == load_info
+        assert pipeline.run.call_args.kwargs["refresh"] == "drop_resources"
+
+    def test_pipeline_run_omits_refresh_when_refresh_mode_is_none(
+        self,
+        connector_config,
+    ):
+        """pipeline.run does not receive refresh when refresh_mode is not set."""
+        connector_config.refresh_mode = None
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
+        raw = [MagicMock()]
+        load_info = MagicMock()
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch("asb.drain_messages", return_value=(records, raw)),
+            patch("asb.complete_messages", return_value=(1, 0)),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = load_info
+
+            result = receive_and_load_messages.fn(pipeline, connector_config)
+
+        assert result == load_info
+        assert "refresh" not in pipeline.run.call_args.kwargs
+
     def test_messages_completed_only_after_successful_load(self, connector_config):
         """complete_messages is called only after a successful pipeline.run."""
         connector_config.complete_messages_after_load = True
-        records = [{"event": "coupon_created", "_message_id": "m1"}]
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         mock_complete = MagicMock(return_value=(1, 0))
 
@@ -409,7 +489,7 @@ class TestReceiveAndLoadMessages:
     def test_messages_not_completed_on_pipeline_failure(self, connector_config):
         """Messages are NOT completed when pipeline.run raises; exception propagates."""
         connector_config.complete_messages_after_load = True
-        records = [{"event": "coupon_created", "_message_id": "m1"}]
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         mock_complete = MagicMock()
 
@@ -435,7 +515,7 @@ class TestReceiveAndLoadMessages:
         import logging
 
         connector_config.complete_messages_after_load = False
-        records = [{"event": "coupon_created", "_message_id": "m1"}]
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         load_info = MagicMock()
         mock_complete = MagicMock(return_value=(1, 0))
@@ -463,7 +543,7 @@ class TestReceiveAndLoadMessages:
     def test_messages_completed_when_flag_enabled(self, connector_config):
         """complete_messages IS called when complete_messages_after_load is True."""
         connector_config.complete_messages_after_load = True
-        records = [{"event": "coupon_created", "_message_id": "m1"}]
+        records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         load_info = MagicMock()
         mock_complete = MagicMock(return_value=(1, 0))
