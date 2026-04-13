@@ -1,6 +1,6 @@
 [project]
 name = "PENG-data-ingest-framework"
-version = "2.1.0b0"
+version = "2.1.0b1"
 description = "Douglas AG – Datahub – Platform Engineering (PENG) – Data Ingest Framework"
 readme = "README.md"
 requires-python = "~=3.11.1"
