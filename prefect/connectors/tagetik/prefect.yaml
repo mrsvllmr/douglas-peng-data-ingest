@@ -324,7 +324,7 @@ deployments:
                 ]
         debug_mode: False
         snowflake_config:
-          snowflake_block: snowflake-tagetik-connector-prd
+          snowflake_block: snowflake-tagetik-connector-dev
     schedules:
       - cron: "0 4 * * *"
         timezone: "Europe/Berlin"
