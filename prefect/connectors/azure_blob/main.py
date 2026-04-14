@@ -15,7 +15,9 @@ def snowflake_to_azure_blob( # noqa: PLR0913
         header: list[str] | None,
         file_name: str,
         file_path: str,
+        threshold: int,
         *,
+        query_filter: str = "",
         debug_mode: bool = False,
 )-> None:
     """Transfer given Snowflake table to Azure Blob as csv file.
@@ -29,6 +31,8 @@ def snowflake_to_azure_blob( # noqa: PLR0913
         header (List[str] | None): List of header columns, if None no Header is written
         file_name (str): Name to save the dataset.
         file_path (str): Path to save the dataset.
+        threshold (int): Minimum number of rows required to proceed.
+        query_filter (str, optional): SQL filter to apply to the query. Defaults to "".
         debug_mode (bool, optional): Activating DEBUG mode. Defaults to False.
 
     """
@@ -41,6 +45,8 @@ def snowflake_to_azure_blob( # noqa: PLR0913
         header=header,
         file_name=file_name,
         file_path=file_path,
+        threshold=threshold,
+        query_filter=query_filter,
         debug_mode=debug_mode,
     )
     transfer_snowflake_source_to_azure_blob(config)

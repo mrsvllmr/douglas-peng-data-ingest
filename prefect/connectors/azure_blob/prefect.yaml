@@ -83,6 +83,8 @@ definitions:
           "turnoverShortTerm",
         ]
       file_path: productMetrics
+      target_environment: S1
+      threshold: 1
       debug_mode: False
     solr_order_metrics_prod_parameters: &solr_order_metrics_prod_parameters
       prefect_snowflake_block: snowflake-solr-metrics-connector-prd
@@ -100,7 +102,55 @@ definitions:
           "turnoverShortTerm",
         ]
       file_path: productMetrics
+      target_environment: P1
       debug_mode: False
+    type_ahead_qa_parameters: &type_ahead_qa_parameters
+      prefect_snowflake_block: snowflake-solr-metrics-connector-qa
+      source_database: DATA_SUPPLY_QA
+      source_schema: SEARCH
+      source_table: SEARCH__TYPEAHEAD
+      header:
+        [
+          "url",
+          "term",
+          "type",
+          "rating",
+          "storeUid",
+          "language",
+          "refType"
+        ]
+      file_path: typeahead
+      target_environment: S1
+      threshold: 1
+      debug_mode: False
+    type_ahead_prod_parameters: &type_ahead_prod_parameters
+      prefect_snowflake_block: snowflake-solr-metrics-connector-prd
+      source_database: DATA_SUPPLY_PRD
+      source_schema: SEARCH
+      source_table: SEARCH__TYPEAHEAD
+      header:
+        [
+          "url",
+          "term",
+          "type",
+          "rating",
+          "storeUid",
+          "language",
+          "refType"
+        ]
+      file_path: typeahead
+      target_environment: P1
+      debug_mode: False
+
+  schedules:
+    typeahead_qa_schedules: &typeahead_qa_schedules
+      - cron: "30 13 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+    typeahead_prod_schedules: &typeahead_prod_schedules
+      - cron: "0 7 * * *"
+        timezone: "Europe/Berlin"
+        active: true
 
 deployments:
   # ! Deployments have to be named with suffix _qa or _prod or
@@ -119,7 +169,7 @@ deployments:
     parameters:
       <<: *solr_order_metrics_prod_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES
-      target_environment: P1
+      threshold: 300000
       file_name: variants.csv
     schedules:
       - cron: "30 9 * * *"
@@ -133,12 +183,342 @@ deployments:
     parameters:
       <<: *solr_order_metrics_prod_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES_MASTER
-      target_environment: P1
+      threshold: 200000
       file_name: masters.csv
     schedules:
       - cron: "35 9 * * *"
         timezone: "Europe/Berlin"
         active: false
+
+  - name: copy_typeahead_de_de_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country DE language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_de_DE_dgl.csv
+      query_filter: "where language = 'de_DE_dgl'"
+      threshold: 110000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_ch_de_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CH language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_de_CH_dgl.csv
+      query_filter: "where language = 'de_CH_dgl'"
+      threshold: 45000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_ch_fr_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CH language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_fr_CH_dgl.csv
+      query_filter: "where language = 'fr_CH_dgl'"
+      threshold: 30000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_at_de_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country AT language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_de_AT_dgl.csv
+      query_filter: "where language = 'de_AT_dgl'"
+      threshold: 55000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_pl_pl_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country PL language pl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_pl_PL_dgl.csv
+      query_filter: "where language = 'pl_PL_dgl'"
+      threshold: 70000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_it_it_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country IT language it
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_it_IT_dgl.csv
+      query_filter: "where language = 'it_IT_dgl'"
+      threshold: 60000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_nl_nl_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country NL language nl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_nl_NL_dgl.csv
+      query_filter: "where language = 'nl_NL_dgl'"
+      threshold: 70000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_be_nl_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country BE language nl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_nl_BE_dgl.csv
+      query_filter: "where language = 'nl_BE_dgl'"
+      threshold: 35000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_be_fr_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country BE language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_fr_BE_dgl.csv
+      query_filter: "where language = 'fr_BE_dgl'"
+      threshold: 35000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_es_es_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country ES language es
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_es_ES_dgl.csv
+      query_filter: "where language = 'es_ES_dgl'"
+      threshold: 15000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_fr_fr_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country FR language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_fr_FR_ncb.csv
+      query_filter: "where language = 'fr_FR_ncb'"
+      threshold: 90000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_cz_cs_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CZ language cs
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_cs_CZ_dgl.csv
+      query_filter: "where language = 'cs_CZ_dgl'"
+      threshold: 20000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_sk_sk_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country SK language sk
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_sk_SK_dgl.csv
+      query_filter: "where language = 'sk_SK_dgl'"
+      threshold: 15000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_lt_lt_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country LT language lt
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_lt_LT_dgl.csv
+      query_filter: "where language = 'lt_LT_dgl'"
+      threshold: 10000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_hu_hu_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country HU language hu
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_hu_HU_dgl.csv
+      query_filter: "where language = 'hu_HU_dgl'"
+      threshold: 15000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_de_de_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country DE language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_de_DE_dgl.csv
+      query_filter: "where language = 'de_DE_dgl'"
+      threshold: 110000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_ch_de_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CH language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_de_CH_dgl.csv
+      query_filter: "where language = 'de_CH_dgl'"
+      threshold: 45000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_ch_fr_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CH language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_fr_CH_dgl.csv
+      query_filter: "where language = 'fr_CH_dgl'"
+      threshold: 30000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_at_de_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country AT language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_de_AT_dgl.csv
+      query_filter: "where language = 'de_AT_dgl'"
+      threshold: 55000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_pl_pl_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country PL language pl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_pl_PL_dgl.csv
+      query_filter: "where language = 'pl_PL_dgl'"
+      threshold: 70000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_it_it_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country IT language it
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_it_IT_dgl.csv
+      query_filter: "where language = 'it_IT_dgl'"
+      threshold: 60000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_nl_nl_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country NL language nl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_nl_NL_dgl.csv
+      query_filter: "where language = 'nl_NL_dgl'"
+      threshold: 70000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_be_nl_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country BE language nl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_nl_BE_dgl.csv
+      query_filter: "where language = 'nl_BE_dgl'"
+      threshold: 35000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_be_fr_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country BE language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_fr_BE_dgl.csv
+      query_filter: "where language = 'fr_BE_dgl'"
+      threshold: 35000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_es_es_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country ES language es
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_es_ES_dgl.csv
+      query_filter: "where language = 'es_ES_dgl'"
+      threshold: 15000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_fr_fr_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country FR language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_fr_FR_ncb.csv
+      query_filter: "where language = 'fr_FR_ncb'"
+      threshold: 90000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_cz_cs_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CZ language cs
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_cs_CZ_dgl.csv
+      query_filter: "where language = 'cs_CZ_dgl'"
+      threshold: 20000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_sk_sk_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country SK language sk
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_sk_SK_dgl.csv
+      query_filter: "where language = 'sk_SK_dgl'"
+      threshold: 15000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_lt_lt_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country LT language lt
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_lt_LT_dgl.csv
+      query_filter: "where language = 'lt_LT_dgl'"
+      threshold: 10000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_hu_hu_to_p1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country HU language hu
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_hu_HU_dgl.csv
+      query_filter: "where language = 'hu_HU_dgl'"
+      threshold: 15000
+    schedules: *typeahead_prod_schedules
 
   #########################################
   #                                       #
@@ -153,7 +533,6 @@ deployments:
     parameters:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES
-      target_environment: S1
       file_name: variants.csv
     schedules:
       - cron: "30 10 * * *"
@@ -167,12 +546,161 @@ deployments:
     parameters:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES_MASTER
-      target_environment: S1
       file_name: masters.csv
     schedules:
       - cron: "35 10 * * *"
         timezone: "Europe/Berlin"
         active: true
+
+  - name: copy_typeahead_de_de_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country DE language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_de_DE_dgl.csv
+      query_filter: "where language = 'de_DE_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_ch_de_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CH language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_de_CH_dgl.csv
+      query_filter: "where language = 'de_CH_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_ch_fr_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CH language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_fr_CH_dgl.csv
+      query_filter: "where language = 'fr_CH_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_at_de_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country AT language de
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_de_AT_dgl.csv
+      query_filter: "where language = 'de_AT_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_pl_pl_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country PL language pl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_pl_PL_dgl.csv
+      query_filter: "where language = 'pl_PL_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_it_it_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country IT language it
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_it_IT_dgl.csv
+      query_filter: "where language = 'it_IT_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_nl_nl_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country NL language nl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_nl_NL_dgl.csv
+      query_filter: "where language = 'nl_NL_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_be_nl_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country BE language nl
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_nl_BE_dgl.csv
+      query_filter: "where language = 'nl_BE_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_be_fr_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country BE language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_fr_BE_dgl.csv
+      query_filter: "where language = 'fr_BE_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_es_es_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country ES language es
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_es_ES_dgl.csv
+      query_filter: "where language = 'es_ES_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_fr_fr_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country FR language fr
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_fr_FR_ncb.csv
+      query_filter: "where language = 'fr_FR_ncb'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_cz_cs_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country CZ language cs
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_cs_CZ_dgl.csv
+      query_filter: "where language = 'cs_CZ_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_sk_sk_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country SK language sk
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_sk_SK_dgl.csv
+      query_filter: "where language = 'sk_SK_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_lt_lt_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country LT language lt
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_lt_LT_dgl.csv
+      query_filter: "where language = 'lt_LT_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_hu_hu_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country HU language hu
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_hu_HU_dgl.csv
+      query_filter: "where language = 'hu_HU_dgl'"
+    schedules: *typeahead_qa_schedules
 
   #########################################
   #                                       #
@@ -188,4 +716,5 @@ deployments:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES
       target_environment: S1
+      threshold: 1
       file_name: variants.csv

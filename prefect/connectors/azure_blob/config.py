@@ -17,7 +17,9 @@ class Config(BaseModel):
     header: list[str] | None
     file_name: str
     file_path: str
+    threshold: int
     debug_mode: bool
+    query_filter: str = ""
 
     @property
     def account_url(self) -> dict[str, Any]:

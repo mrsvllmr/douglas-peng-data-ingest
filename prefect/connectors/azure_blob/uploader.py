@@ -34,7 +34,7 @@ class AzureBlobFileUploader:
         )
         Path.mkdir(temporary_directory, exist_ok=True, parents=True)
 
-        self.logger.info("Created temporary directory %s.",temporary_directory)
+        self.logger.info("Created temporary directory %s.", temporary_directory)
         return temporary_directory
 
     def _delete_temporary_directory(self, temporary_directory: Path) -> None:
@@ -49,24 +49,37 @@ class AzureBlobFileUploader:
 
     def create_and_upload_file(self) -> None:
         """Create and upload csv file from Snowflake Table to Azure Blob."""
-        temporary_directory = self._create_temporary_directory()
         with SnowflakeConnector.load(self._config.prefect_snowflake_block) as conn:
             result = conn.fetch_all(
                 f"""
                 SELECT * FROM
                  {self._config.source_database}.{self._config.source_schema}.{self._config.source_table}
-                """,  #noqa: S608
+                 {self._config.query_filter}
+                """,  # noqa: S608
             )
 
         # use pandas to save csv to avoid scientific notation
         results_df = pd.DataFrame(result, columns=self._config.header)
+        if results_df.shape[0] < self._config.threshold:
+            self.logger.error(
+                "The number of rows %d is below the defined threshold %d!",
+                results_df.shape[0], self._config.threshold,
+            )
+            msg = (f"The number of rows ({results_df.shape[0]}) "
+                   f"is below the defined threshold ({self._config.threshold})!")
+            raise ValueError(msg)
+
+        self.logger.info("The number of rows %d is above the defined threshold %d.",
+                         results_df.shape[0], self._config.threshold,
+                         )
+        temporary_directory = self._create_temporary_directory()
         results_df.to_csv(Path(temporary_directory) / self._config.file_name,
                           index=False,
                           float_format="%.18f")
 
         container_client = ContainerClient.from_container_url(self._config.account_url)
-        with Path.open(Path(temporary_directory) /self._config.file_name,
-                  mode="rb") as data:
+        with Path.open(Path(temporary_directory) / self._config.file_name,
+                       mode="rb") as data:
             container_client.upload_blob(
                 name=str(Path(self._config.file_path) / self._config.file_name),
                 data=data, overwrite=True)
