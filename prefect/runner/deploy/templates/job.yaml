@@ -75,6 +75,13 @@ spec:
               value: {{ .Values.prefectApiUrl | quote }}
             - name: EXECUTION_ENV
               value: {{ ternary "test" .Values.environment (eq .Values.deploymentPattern "test_*") | quote }}
+            - name: UV_INDEX_DOUGLAS_ADO_USERNAME
+              value: vsts
+            - name: UV_INDEX_DOUGLAS_ADO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: datahub-artifact-feed-publisher
+                  key: credentials
           resources:
             requests:
               cpu: "50m"
