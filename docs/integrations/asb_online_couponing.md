@@ -33,7 +33,7 @@ Azure Service Bus (Incentives-OC-<env>)
         │  JSON parse + metadata enrichment
         │  dead-letter on invalid JSON (PROD only; skipped in DEV/QA)
         ▼
-  dlt source (max_table_nesting=1)
+    dlt source (JSONL staging, max_table_nesting=0)
         │  merge on _message_id
         ▼
   Snowflake STG_PRD.asb_online_couponing.<table>
@@ -45,7 +45,7 @@ Azure Service Bus (Incentives-OC-<env>)
 1. **Receive**: The :simple-prefect: **Prefect** `@task` opens a `ServiceBusClient` in `PEEK_LOCK` mode with an `AutoLockRenewer` to prevent lock expiry during long-running loads.
 2. **Drain**: Messages are pulled in batches (`max_message_count=100`, `max_wait_time=30s`) until the subscription is empty or `max_messages` is reached.
 3. **Parse & Enrich**: Each message body is parsed as JSON and stored intact under a `payload` column. Service Bus metadata is captured as top-level typed columns alongside `payload`. In `PROD`, messages with invalid JSON bodies are dead-lettered and skipped. In `DEV` and `QA`, invalid messages are logged as a warning and skipped without being dead-lettered, leaving them on the subscription.
-4. **Load**: Enriched records are passed to a dlt pipeline using the `merge` write disposition with `_message_id` as the merge key, providing idempotent upserts.
+4. **Load**: Enriched records are passed to a dlt pipeline using the `merge` write disposition with `_message_id` as the merge key, providing idempotent upserts. Snowflake loads use `jsonl` staging so the nested `payload` value lands as a structured `VARIANT` object instead of an escaped JSON string.
 5. **Complete** *(PROD only)*: After a successful dlt load, all received messages are permanently completed (removed from the subscription). If the load fails, messages remain locked and are re-delivered on the next run. In `DEV` and `QA`, this step is skipped entirely — messages remain on the subscription for re-use across multiple runs without re-seeding.
 
 !!! info "Non-destructive DEV/QA runs"
@@ -65,6 +65,7 @@ Azure Service Bus (Incentives-OC-<env>)
 - ✅ **Non-destructive DEV/QA runs** – messages are never completed or dead-lettered in non-production environments, enabling repeated test runs without re-seeding topics
 - ✅ **Dead-letter queue** – invalid JSON messages are dead-lettered automatically in PROD, never blocking the pipeline
 - ✅ **Merge deduplication** – dlt `merge` write disposition using `_message_id` ensures idempotent re-runs
+- ✅ **Structured VARIANT payloads** – Snowflake `jsonl` staging preserves nested payloads as queryable JSON instead of escaped strings
 - ✅ **Schema contracts** – PRD/QA schemas freeze columns and data types; DEV schemas fully evolve for development flexibility
 - ✅ **Isolated per-topic deployments** – each topic runs as an independent :simple-prefect: **Prefect** flow deployment
 

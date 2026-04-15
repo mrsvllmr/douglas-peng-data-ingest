@@ -183,6 +183,12 @@ class AsbOnlineCouponingConfig(BaseModel):
             (and dead-letter invalid JSON) after a successful Snowflake load.
             Defaults to True when env is "PROD", False otherwise.
             Set explicitly to override the environment-based default.
+        loader_file_format: File format for staging data to Snowflake via dlt.
+            **Must be "jsonl" to preserve nested `payload` as queryable VARIANT
+            objects.** When using Parquet or CSV, dlt converts JSON columns to
+            escaped string literals, making semi-structured queries impossible.
+            Defaults to "jsonl". Override only if you have specific performance
+            or compatibility requirements.
 
     """
 
@@ -197,6 +203,7 @@ class AsbOnlineCouponingConfig(BaseModel):
     integration_test_mode: bool = False
     max_messages: int | None = None
     complete_messages_after_load: bool | None = None
+    loader_file_format: str = "jsonl"
 
     def model_post_init(self, _: dict | None = None) -> None:
         """Configure dlt settings after model initialisation.

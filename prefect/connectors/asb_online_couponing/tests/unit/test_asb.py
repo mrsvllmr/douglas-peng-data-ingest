@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
@@ -109,6 +110,29 @@ class TestDrainMessages:
         assert records[0]["_enqueued_sequence_number"] == 777
         assert records[0]["_application_properties"] == {}
         assert records[0]["payload"] == {"key": "value"}
+
+    def test_parses_double_encoded_json_body_into_payload_field(
+        self,
+        connector_config,
+    ):
+        """Double-encoded JSON payloads are decoded into structured objects."""
+        payload = {
+            "promotionId": "promo-123",
+            "name": "Summer Sale",
+        }
+        msg = make_mock_message(
+            message_id="msg-double-encoded",
+            body=json.dumps(json.dumps(payload)),
+        )
+        receiver = self._make_receiver([[msg]])
+        renewer = MagicMock()
+
+        with disable_run_logger():
+            records, messages = drain_messages(receiver, renewer, connector_config)
+
+        assert len(records) == 1
+        assert len(messages) == 1
+        assert records[0]["payload"] == payload
 
     def test_captures_application_properties(self, connector_config):
         """Application properties dict is captured as _application_properties."""
@@ -411,6 +435,7 @@ class TestReceiveAndLoadMessages:
             result = receive_and_load_messages.fn(pipeline, connector_config)
 
         pipeline.run.assert_called_once()
+        assert pipeline.run.call_args.kwargs["loader_file_format"] == "jsonl"
         assert result == load_info
 
     def test_pipeline_run_receives_refresh_mode_when_configured(self, connector_config):

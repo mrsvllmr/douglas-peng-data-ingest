@@ -32,6 +32,31 @@ if TYPE_CHECKING:
     from azure.servicebus import ServiceBusReceiver
 
 
+def _parse_message_body(message_body: str) -> object:
+    """Parse a Service Bus message body into a JSON-compatible Python value.
+
+    Some upstream producers publish a JSON document as a JSON string literal.
+    In that case, deserialize the nested JSON as well so dlt receives a
+    structured object instead of a plain string.
+
+    Args:
+        message_body: Raw message body returned by the Azure Service Bus SDK.
+
+    Returns:
+        The decoded JSON payload.
+
+    """
+    payload = json.loads(message_body)
+
+    if not isinstance(payload, str):
+        return payload
+
+    try:
+        return json.loads(payload)
+    except json.JSONDecodeError:
+        return payload
+
+
 def drain_messages(
     receiver: ServiceBusReceiver,
     renewer: AutoLockRenewer,
@@ -77,7 +102,7 @@ def drain_messages(
             )
 
             try:
-                body = json.loads(str(msg))
+                body = _parse_message_body(str(msg))
             except json.JSONDecodeError:
                 if config.complete_messages_after_load:
                     logger.warning(
@@ -273,7 +298,7 @@ def receive_and_load_messages(
         pipeline_args = {
             "data": source,
             "schema_contract": config.snowflake_config.schema_contract,
-            "loader_file_format": "parquet",
+            "loader_file_format": config.loader_file_format,
             "write_disposition": config.snowflake_config.write_disposition,
         }
 
