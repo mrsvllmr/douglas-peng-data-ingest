@@ -168,6 +168,12 @@ def copy_message_broker_to_snowflake(
         progress="log",
     )
 
+    logger.info(
+        "Syncing state for pipeline %s with destination Snowflake.",
+        pipeline.pipeline_name,
+    )
+    pipeline.sync_destination()
+
     json_file_resources = message_broker_source(config)
     load_info = load_to_snowflake(pipeline, json_file_resources, config)
 
