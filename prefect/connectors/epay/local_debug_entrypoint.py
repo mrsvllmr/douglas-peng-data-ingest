@@ -32,7 +32,7 @@ if __name__ == "__main__":
         dev_mode=True,
         sample_size=100,
         snowflake_config=SnowflakeDestination(
-            snowflake_destination_block="snowflake-epay-connector",
+            snowflake_destination_block="snowflake-epay-connector-qa",
         ),
     )
     epay_to_snowflake(config=config)

@@ -13,7 +13,7 @@ Example:
         epay_to_snowflake(config=EpayConfig(
             env="DEV",
             snowflake_config=SnowflakeDestination(
-                snowflake_destination_block="snowflake-epay-connector",
+                snowflake_destination_block="snowflake-epay-connector-qa",
             ),
         ))
 

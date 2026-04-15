@@ -69,6 +69,16 @@ definitions:
     standard_config: &standard_config
       <<: *base_config
 
+  schedules:
+    epay_prod_schedules: &epay_prod_schedules
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+    epay_qa_schedules: &epay_qa_schedules
+      - cron: "0 6 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
 deployments:
   # ! Deployments have to be named with suffix _qa or _prod or
   # ! prefixed with test_ to pass validation!
@@ -91,10 +101,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_ch_prod
     <<: *standard_config
@@ -108,10 +115,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_at_prod
     <<: *standard_config
@@ -125,10 +129,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_be_prod
     <<: *standard_config
@@ -142,10 +143,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_hu_prod
     <<: *standard_config
@@ -159,10 +157,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_cz_prod
     <<: *standard_config
@@ -176,10 +171,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_nl_prod
     <<: *standard_config
@@ -193,10 +185,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_pl_prod
     <<: *standard_config
@@ -210,10 +199,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_sk_prod
     <<: *standard_config
@@ -227,10 +213,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_ro_prod
     <<: *standard_config
@@ -244,10 +227,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_it_prod
     <<: *standard_config
@@ -261,10 +241,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_es_prod
     <<: *standard_config
@@ -278,10 +255,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_pt_prod
     <<: *standard_config
@@ -295,10 +269,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_fr_prod
     <<: *standard_config
@@ -312,10 +283,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   - name: epay_lt_prod
     <<: *standard_config
@@ -329,10 +297,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-prod
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_prod_schedules
 
   #########################################
   #                                       #
@@ -352,10 +317,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_ch_qa
     <<: *standard_config
@@ -369,10 +331,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_at_qa
     <<: *standard_config
@@ -386,10 +345,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_be_qa
     <<: *standard_config
@@ -403,10 +359,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_hu_qa
     <<: *standard_config
@@ -420,10 +373,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_cz_qa
     <<: *standard_config
@@ -437,10 +387,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_nl_qa
     <<: *standard_config
@@ -454,10 +401,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_pl_qa
     <<: *standard_config
@@ -471,10 +415,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_sk_qa
     <<: *standard_config
@@ -488,10 +429,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_ro_qa
     <<: *standard_config
@@ -505,10 +443,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_it_qa
     <<: *standard_config
@@ -522,10 +457,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_es_qa
     <<: *standard_config
@@ -539,10 +471,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_pt_qa
     <<: *standard_config
@@ -556,10 +485,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_fr_qa
     <<: *standard_config
@@ -573,10 +499,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   - name: epay_lt_qa
     <<: *standard_config
@@ -590,10 +513,7 @@ deployments:
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
           snowflake_destination_block: snowflake-epay-connector-qa
-    schedules:
-      - cron: "0 6 * * *"
-        timezone: "Europe/Berlin"
-        active: true
+    schedules: *epay_qa_schedules
 
   #########################################
   #                                       #
@@ -615,4 +535,4 @@ deployments:
         end_value: "2025-12-31T00:00:00+01:00"
         integration_test_mode: true
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector
+          snowflake_destination_block: snowflake-epay-connector-qa
