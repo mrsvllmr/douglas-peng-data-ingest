@@ -127,7 +127,7 @@ deployments:
           survey_name: HU - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
         WVdZeU1HWmhaVE10TURoaU55MDBaalkwTFdJM01UVXRZbVU0WWpRNVltTTFaVGc1:
           table: answers_cz_online_shop_epp_categories_staging
-          survey_name: CZ - ONLINE SHOP (EPP) CATEGORIES
+          survey_name: CZ - ONLINE SHOP (EPP) CATEGORIES - CATEGORIES
         TkROaFlURmtPREl0WWpNeVlTMDBZbUZsTFRnellqUXRabUkxWTJZek1UaGlPR0l4:
           table: answers_sk_online_shop_epp_homepage_staging
           survey_name: SK - ONLINE SHOP (EPP) - HOMEPAGE
@@ -169,7 +169,7 @@ deployments:
           survey_name: DE - ONLINE SHOP (EPP) - THANK YOU PAGE
         WW1GaU0yUmtPRE10WmpnM05DMDBNRGsyTFRnM056Y3RPR0l4TVdNd05qZGtNakF5:
           table: answers_lt_retail_store_checkout_staging
-          survey_name: LT - RETAIL STORE CHECKOUT
+          survey_name: LT - RETAIL STORE CHECKOUT - CHECKOUT
         WmpjNE16SmhPVFl0TVRWaU1pMDBZMkl5TFRnNVl6a3RNRGhqTmpOaE1tUTVNekZs:
           table: answers_hu_e_mail_after_delivery_staging
           survey_name: HU - E-MAIL - AFTER DELIVERY
@@ -184,7 +184,7 @@ deployments:
           survey_name: AT - ONLINE SHOP (EPP) - REBOUNCE PAGE
         WkRFeFlXSmpZekl0T1RBMVl5MDBaRGM0TFRrNVpUVXRPVEEyT1RSbFptUTBNVE01:
           table: answers_cz_retail_store_checkout_staging
-          survey_name: CZ - RETAIL STORE CHECKOUT
+          survey_name: CZ - RETAIL STORE CHECKOUT - CHECKOUT
         WmpobE1XUXpOamN0WlRBNFlpMDBPV1l6TFRneFlUVXRZVEJqWWpCaVpqUXlZak0z:
           table: answers_sk_e_mail_after_delivery_staging
           survey_name: SK - E-MAIL - AFTER DELIVERY
@@ -200,15 +200,6 @@ deployments:
         Wm1VNU16ZGtOR0V0WTJSak5TMDBOMlZqTFdJd09XVXRNamswTjJRMU9ETTJNVEZp:
           table: answers_nl_general_cs_e_mail_template_staging
           survey_name: NL - General CS - E-mail template
-        WkRSaE1qQmlPVGd0TURabU9DMDBZelUxTFRoalpEVXRNR0V6TWpFME5UTTJNVGN4:
-          table: answers_zzz_test_please_do_not_delete_staging
-          survey_name: ZZZ - TEST - Please do not delete
-        TVRrNVlUSmhNelF0TnpjM1pTMDBZVGs1TFdJeE1EY3RaalF6TmpBMk1UQXlNR1F5:
-          table: answers_test_06_23_nl_cs_template_staging
-          survey_name: Test 06-23 NL - CS - Template
-        TldJek0yVTVORGd0TmpVeFl5MDBOV0V6TFRnek5qVXRNMk5qT1RJeU1URmlaVEZs:
-          table: answers_do_not_delete_test_survey_spain_staging
-          survey_name: DO NOT DELETE - TEST SURVEY SPAIN
         TVRSallqWTBOMkl0T0RnMVpTMDBPV0UyTFdKbE1UTXRaak5rTUdReE1ETTNaVGs0:
           table: answers_it_online_shop_epp_help_contact_staging
           survey_name: IT - ONLINE SHOP (EPP) - HELP - CONTACT
@@ -383,12 +374,6 @@ deployments:
         T1dFek9EY3haakF0WW1JMVppMDBZMlppTFdJNU1tWXRPVEk0WVdVNU9UbGlaR1Zo:
           table: answers_de_e_mail_after_delivery_staging
           survey_name: DE - E-MAIL - AFTER DELIVERY
-        TlRNMU5tSXhPVGd0WVRCbVpTMDBPRFJpTFRsbE56VXRPVGN6WTJJMVlUZ3dZMlk0:
-          table: answers_external_upload_dictionary_testing_staging
-          survey_name: External Upload Dictionary testing
-        WlRjd1l6Z3pabVF0Wm1Oa09TMDBaVGN4TFRsak1HSXROekZrWmpjd1lUQTJNemsx:
-          table: answers_copy_of_nl_cs_template_15_09_22_10_20_25_staging
-          survey_name: Copy of NL - CS - Template 15/09/22 10:20:25
         TXpobU5UbGpZVEF0TW1FME9TMDBaV0l5TFRrNFpqQXRNVFJpTVdZMFpHSTJZVGcx:
           table: answers_nl_cs_template_staging
           survey_name: NL - CS - Template
@@ -592,7 +577,7 @@ deployments:
           survey_name: HU - ONLINE SHOP (EPP) - SEARCH RESULT PAGE
         WVdZeU1HWmhaVE10TURoaU55MDBaalkwTFdJM01UVXRZbVU0WWpRNVltTTFaVGc1:
           table: answers_cz_online_shop_epp_categories_staging
-          survey_name: CZ - ONLINE SHOP (EPP) CATEGORIES
+          survey_name: CZ - ONLINE SHOP (EPP) CATEGORIES - CATEGORIES
         TkROaFlURmtPREl0WWpNeVlTMDBZbUZsTFRnellqUXRabUkxWTJZek1UaGlPR0l4:
           table: answers_sk_online_shop_epp_homepage_staging
           survey_name: SK - ONLINE SHOP (EPP) - HOMEPAGE
@@ -634,7 +619,7 @@ deployments:
           survey_name: DE - ONLINE SHOP (EPP) - THANK YOU PAGE
         WW1GaU0yUmtPRE10WmpnM05DMDBNRGsyTFRnM056Y3RPR0l4TVdNd05qZGtNakF5:
           table: answers_lt_retail_store_checkout_staging
-          survey_name: LT - RETAIL STORE CHECKOUT
+          survey_name: LT - RETAIL STORE CHECKOUT - CHECKOUT
         WmpjNE16SmhPVFl0TVRWaU1pMDBZMkl5TFRnNVl6a3RNRGhqTmpOaE1tUTVNekZs:
           table: answers_hu_e_mail_after_delivery_staging
           survey_name: HU - E-MAIL - AFTER DELIVERY
@@ -649,7 +634,7 @@ deployments:
           survey_name: AT - ONLINE SHOP (EPP) - REBOUNCE PAGE
         WkRFeFlXSmpZekl0T1RBMVl5MDBaRGM0TFRrNVpUVXRPVEEyT1RSbFptUTBNVE01:
           table: answers_cz_retail_store_checkout_staging
-          survey_name: CZ - RETAIL STORE CHECKOUT
+          survey_name: CZ - RETAIL STORE CHECKOUT - CHECKOUT
         WmpobE1XUXpOamN0WlRBNFlpMDBPV1l6TFRneFlUVXRZVEJqWWpCaVpqUXlZak0z:
           table: answers_sk_e_mail_after_delivery_staging
           survey_name: SK - E-MAIL - AFTER DELIVERY
@@ -665,15 +650,6 @@ deployments:
         Wm1VNU16ZGtOR0V0WTJSak5TMDBOMlZqTFdJd09XVXRNamswTjJRMU9ETTJNVEZp:
           table: answers_nl_general_cs_e_mail_template_staging
           survey_name: NL - General CS - E-mail template
-        WkRSaE1qQmlPVGd0TURabU9DMDBZelUxTFRoalpEVXRNR0V6TWpFME5UTTJNVGN4:
-          table: answers_zzz_test_please_do_not_delete_staging
-          survey_name: ZZZ - TEST - Please do not delete
-        TVRrNVlUSmhNelF0TnpjM1pTMDBZVGs1TFdJeE1EY3RaalF6TmpBMk1UQXlNR1F5:
-          table: answers_test_06_23_nl_cs_template_staging
-          survey_name: Test 06-23 NL - CS - Template
-        TldJek0yVTVORGd0TmpVeFl5MDBOV0V6TFRnek5qVXRNMk5qT1RJeU1URmlaVEZs:
-          table: answers_do_not_delete_test_survey_spain_staging
-          survey_name: DO NOT DELETE - TEST SURVEY SPAIN
         TVRSallqWTBOMkl0T0RnMVpTMDBPV0UyTFdKbE1UTXRaak5rTUdReE1ETTNaVGs0:
           table: answers_it_online_shop_epp_help_contact_staging
           survey_name: IT - ONLINE SHOP (EPP) - HELP - CONTACT
@@ -848,12 +824,6 @@ deployments:
         T1dFek9EY3haakF0WW1JMVppMDBZMlppTFdJNU1tWXRPVEk0WVdVNU9UbGlaR1Zo:
           table: answers_de_e_mail_after_delivery_staging
           survey_name: DE - E-MAIL - AFTER DELIVERY
-        TlRNMU5tSXhPVGd0WVRCbVpTMDBPRFJpTFRsbE56VXRPVGN6WTJJMVlUZ3dZMlk0:
-          table: answers_external_upload_dictionary_testing_staging
-          survey_name: External Upload Dictionary testing
-        WlRjd1l6Z3pabVF0Wm1Oa09TMDBaVGN4TFRsak1HSXROekZrWmpjd1lUQTJNemsx:
-          table: answers_copy_of_nl_cs_template_15_09_22_10_20_25_staging
-          survey_name: Copy of NL - CS - Template 15/09/22 10:20:25
         TXpobU5UbGpZVEF0TW1FME9TMDBaV0l5TFRrNFpqQXRNVFJpTVdZMFpHSTJZVGcx:
           table: answers_nl_cs_template_staging
           survey_name: NL - CS - Template
