@@ -63,7 +63,7 @@ definitions:
     snfl_funnel_schedules: &snfl_funnel_schedules
       - cron: 0 1 * * 3
         timezone: Europe/Berlin
-        active: false
+        active: true
 
 deployments:
   # ! Deployments have to be named with suffix _qa or _prod or

@@ -111,7 +111,7 @@ definitions:
     adobe_analytics_dlt_prod_schedules: &adobe_analytics_dlt_prod_schedules
       - cron: "0 1 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
 deployments:
   # ! Deployments have to be named with suffix _qa or _prod or

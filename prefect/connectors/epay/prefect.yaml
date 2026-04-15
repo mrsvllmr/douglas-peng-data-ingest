@@ -94,7 +94,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_ch_prod
     <<: *standard_config
@@ -111,7 +111,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_at_prod
     <<: *standard_config
@@ -128,7 +128,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_be_prod
     <<: *standard_config
@@ -145,7 +145,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_hu_prod
     <<: *standard_config
@@ -162,7 +162,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_cz_prod
     <<: *standard_config
@@ -179,7 +179,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_nl_prod
     <<: *standard_config
@@ -196,7 +196,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_pl_prod
     <<: *standard_config
@@ -213,7 +213,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_sk_prod
     <<: *standard_config
@@ -230,7 +230,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_ro_prod
     <<: *standard_config
@@ -247,7 +247,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_it_prod
     <<: *standard_config
@@ -264,7 +264,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_es_prod
     <<: *standard_config
@@ -281,7 +281,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_pt_prod
     <<: *standard_config
@@ -298,7 +298,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_fr_prod
     <<: *standard_config
@@ -315,7 +315,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   - name: epay_lt_prod
     <<: *standard_config
@@ -332,7 +332,7 @@ deployments:
     schedules:
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   #########################################
   #                                       #
