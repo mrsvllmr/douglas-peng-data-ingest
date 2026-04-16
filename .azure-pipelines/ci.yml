@@ -59,8 +59,12 @@ stages:
               docker-buildx \
                 --file .azure-pipelines/config/Dockerfile \
                 --tag  "${RUNNER_IMAGE}:main" \
+                --build-arg UV_INDEX_DOUGLAS_ADO_USERNAME="vsts" \
+                --secret id=UV_INDEX_DOUGLAS_ADO_PASSWORD,env=UV_INDEX_DOUGLAS_ADO_PASSWORD \
                 --push \
                 .
+            env:
+              UV_INDEX_DOUGLAS_ADO_PASSWORD: $(System.AccessToken)
             condition: ne(variables.changedImageFiles, '')
             displayName: 🏗️️ Build Docker image for DevOps runner
 
