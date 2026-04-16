@@ -42,7 +42,7 @@ from prefect.exceptions import PrefectException
 _DEFAULT_CONFIG = EpayConfig(
     env="DEV",
     snowflake_config=SnowflakeDestination(
-        snowflake_destination_block="snowflake-epay-connector",
+        snowflake_destination_block="snowflake-epay-connector-qa",
     ),
 )
 

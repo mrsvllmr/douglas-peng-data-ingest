@@ -58,7 +58,7 @@ if all(
         overwrite=True,
     )
     snowflake_epay_connector_prd.save(
-        name="snowflake-epay-connector",
+        name="snowflake-epay-connector-prod",
         overwrite=True,
     )
 
@@ -68,7 +68,7 @@ snowflake_credentials_prefect_loader_dev.save(
     overwrite=True,
 )
 snowflake_epay_connector_dev.save(
-    name="snowflake-epay-connector",
+    name="snowflake-epay-connector-qa",
     overwrite=True,
 )
 epay_remote_host.save(name="epay-remote-host", overwrite=True)
