@@ -46,7 +46,7 @@ stages:
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
 
           - script: |
-              CHANGED_IMAGE_FILES=($(git diff --name-only HEAD HEAD~1 -- '.azure-pipelines/config/Dockerfile' 'pyproject.toml'))
+              CHANGED_IMAGE_FILES=($(git diff --name-only HEAD HEAD~1 -- '.azure-pipelines/config/Dockerfile' 'prefect/runner/Dockerfile' 'pyproject.toml'))
               echo "##vso[task.setvariable variable=changedImageFiles]${CHANGED_IMAGE_FILES[@]}"
             displayName: 🔀 Check for changes to Docker image
 
@@ -171,7 +171,8 @@ stages:
         container: dif-devops-runner
         variables:
           czVersion: $[ dependencies.tag_release.outputs['set_version.czVersion'] ]
-        condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'],
+          '{}')
         displayName: 🥁 Prepare Prefect integration test execution
         steps:
           - checkout: self
@@ -213,12 +214,17 @@ stages:
     jobs:
       - job: prefect_deploy
         timeoutInMinutes: 60
-        condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        condition: ne(stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'],
+          '{}')
         container: dif-devops-runner
         strategy:
-          matrix: $[ stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+          matrix: $[
+            stageDependencies.prepare_deployment.connector_changes.outputs['set_matrix.connectorMatrix']
+            ]
         variables:
-          czVersion: $[ stageDependencies.prepare_deployment.tag_release.outputs['set_version.czVersion'] ]
+          czVersion: $[
+            stageDependencies.prepare_deployment.tag_release.outputs['set_version.czVersion']
+            ]
         displayName: 🚀 Deploy all Prefect connectors to STG environment
         steps:
           - checkout: self
