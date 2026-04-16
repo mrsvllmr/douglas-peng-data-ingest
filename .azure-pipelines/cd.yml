@@ -175,8 +175,8 @@ stages:
             timeoutInMinutes: 10
             displayName: 🔑 Set credentials for general Prefect Block
 
-  - stage: testing_connectors
-    displayName: 🕵️‍♂️ Testing Prefect connectors
+  - stage: deploy_integration_test_connectors
+    displayName: 🚀 Deploy Prefect integration test connectors to PRE-PROD
     dependsOn: pre_deployment_tasks
     jobs:
       - job: prefect_deploy_preprod
@@ -186,7 +186,7 @@ stages:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
         variables:
           changelogSha: $[ stageDependencies.pre_deployment_tasks.tag_release.outputs['push_release.changelogSha'] ]
-        displayName: 🚀 Deploy all Prefect test deployments to PRE-PROD environment
+        displayName: 🚀 Deploy all Prefect integration test deployments to PRE-PROD environment
         steps:
           - checkout: self
             fetchTags: true
@@ -218,8 +218,13 @@ stages:
             retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy all integration test flows to Prefect test environment
 
+  - stage: testing_connectors
+    displayName: 🕵️‍♂️ Testing Prefect connectors
+    dependsOn:
+      - pre_deployment_tasks
+      - deploy_integration_test_connectors
+    jobs:
       - job: prefect_testing
-        dependsOn: prefect_deploy_preprod
         timeoutInMinutes: 720
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
