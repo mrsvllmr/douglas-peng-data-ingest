@@ -471,9 +471,6 @@ stages:
             env:
               ARGO_API_TOKEN: $(ARGO_API_TOKEN)
               REVISION: $(System.PullRequest.SourceCommitId)
-              UV_INDEX_DOUGLAS_ADO_USERNAME: "vsts"
-              UV_INDEX_DOUGLAS_ADO_PASSWORD: $(System.AccessToken)
-              TEAMS_WEBHOOK_URL: $(TEAMS_WEBHOOK_URL)
             timeoutInMinutes: 30
             # retryCountOnTaskFailure: 1
             displayName: ⏫ Deploy integration test flow to Prefect test environment
