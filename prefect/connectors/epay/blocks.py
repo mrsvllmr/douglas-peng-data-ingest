@@ -54,17 +54,17 @@ if all(
     for uri in ["localhost", "prefect-dev", "prefect-stg"]
 ):
     snowflake_credentials_prefect_loader_prd.save(
-        name="snowflake-credentials-prefect-loader",
+        name="snowflake-credentials-prefect-loader-prd",
         overwrite=True,
     )
     snowflake_epay_connector_prd.save(
-        name="snowflake-epay-connector-prod",
+        name="snowflake-epay-connector-prd",
         overwrite=True,
     )
 
 # Register environment independent blocks
 snowflake_credentials_prefect_loader_dev.save(
-    name="snowflake-credentials-prefect-loader",
+    name="snowflake-credentials-prefect-loader-dev",
     overwrite=True,
 )
 snowflake_epay_connector_dev.save(

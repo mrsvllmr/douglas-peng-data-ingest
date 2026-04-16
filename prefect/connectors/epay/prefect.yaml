@@ -100,7 +100,7 @@ deployments:
         country: DE
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_ch_prod
@@ -114,7 +114,7 @@ deployments:
         country: CH
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_at_prod
@@ -128,7 +128,7 @@ deployments:
         country: AT
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_be_prod
@@ -142,7 +142,7 @@ deployments:
         country: BE
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_hu_prod
@@ -156,7 +156,7 @@ deployments:
         country: HU
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_cz_prod
@@ -170,7 +170,7 @@ deployments:
         country: CZ
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_nl_prod
@@ -184,7 +184,7 @@ deployments:
         country: NL
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_pl_prod
@@ -198,7 +198,7 @@ deployments:
         country: PL
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_sk_prod
@@ -212,7 +212,7 @@ deployments:
         country: SK
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_ro_prod
@@ -226,7 +226,7 @@ deployments:
         country: RO
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_it_prod
@@ -240,7 +240,7 @@ deployments:
         country: IT
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_es_prod
@@ -254,7 +254,7 @@ deployments:
         country: ES
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_pt_prod
@@ -268,7 +268,7 @@ deployments:
         country: PT
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_fr_prod
@@ -282,7 +282,7 @@ deployments:
         country: FR
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   - name: epay_lt_prod
@@ -296,7 +296,7 @@ deployments:
         country: LT
         initial_value: "2024-01-01T00:00:00+01:00"
         snowflake_config:
-          snowflake_destination_block: snowflake-epay-connector-prod
+          snowflake_destination_block: snowflake-epay-connector-prd
     schedules: *epay_prod_schedules
 
   #########################################
