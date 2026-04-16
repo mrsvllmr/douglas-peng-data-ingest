@@ -28,6 +28,7 @@ nav:
                   - Pull Request Checks: devops/pr_checks.md
                   - Continuous Integration: devops/ci.md
                   - Continuous Delivery: devops/cd.md
+                  - Argo Runner Architecture: devops/runner_architecture.md
                   - Prefect: devops/prefect.md
         - Integrations:
                   - Adobe Analytics: integrations/adobe_analytics.md

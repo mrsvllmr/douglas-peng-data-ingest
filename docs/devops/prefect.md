@@ -1,95 +1,69 @@
 # :simple-prefect: Prefect
 
-## 🧪 Integration tests of flows in Azure Pipelines
+## 🧪 Integration Testing
 
-For testing the integrity of a **:simple-prefect: Prefect** flow/deployment before sending it to the server you can add an test deployment to `prefect_test.yaml`, which contains our integration tests – for example, the execution of `dbt deps` and `dbt debug` to ensure the functionality of `dbt_flow.py`.
+Integration tests for **:simple-prefect: Prefect** flow deployments are executed automatically as part of the CI/CD pipelines using the [Argo Runner Architecture](runner_architecture.md). Each connector must include a `test_*` deployment in its `prefect.yaml` — these are deployed and triggered by the **Test Runner** Kubernetes Jobs.
 
-!!! warning "Transition to :simple-pytest: `pytest` testing framework in Azure Pipelines"
+### How It Works
 
-    The current setup will be transitioned to a regular `pytest` framework as soon as the implementation in Azure Pipelines is complete. Stay tuned for updates!
+1. The **Deploy Runner** registers `test_*` deployments in Prefect
+2. The **Test Runner** triggers the test flow runs via the Prefect API (`run_deployments.py`)
+3. The script polls until the flow run reaches a terminal state
+4. A non-zero exit code from the Job causes the ADO pipeline step to fail
 
-Within the CI pipeline (`qa`), each deployment is deployed to the **:simple-prefect: Prefect** server instance starting with the pattern `test_*` in `prefect_test.yaml`.
+Integration tests run at different stages depending on the pipeline:
 
-!!! example "Add you integration tests to `ci_qa.yml`"
+| Pipeline | Environment | Cluster | When |
+|---|---|---|---|
+| **PR Checks** | STG (`prefect-stg`) | `dbp07` | On every PR — tests changed connectors only |
+| **CI** | STG (`prefect-stg`) | `dbp07` | On merge to `main` — tests changed connectors only |
+| **CD** | PRD (`prefect-prd`) | `dbp05` | Before production release — tests all connectors with PRD credentials |
 
-    Since it's not possible to use a **pattern syntax** for the flow name in the `prefect deployment run` command, you need to add the flows one by one like:
+!!! important "Design your test flows to fail on error"
+    The test flow must exit with a **Failed** state if anything goes wrong. This ensures the pipeline step detects the failure and blocks the deployment.
 
-    ```bash title=".azure-pipelines/ci_qa.yml"
-      - script: |
-          declare -A commands
-          commands["test_dbt_flow"]="prefect deployment run 'dbt-flow/test_dbt_flow' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 300"
-          commands["test_copy_adobe_analytics_datafeeds"]="prefect deployment run 'copy-adobe-analytics-datafeeds/test_copy_adobe_analytics_datafeeds' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 600"
-          commands["{YOUR_DEPLOYMENT_NAME}"]="prefect deployment run '{YOUR-FLOW-NAME}/{YOUR_DEPLOYMENT_NAME}' --tag 'PR$(System.PullRequest.PullRequestId)' --watch --watch-interval 15 --watch-timeout 600"
-        displayName: 🧪 Run integration test flows in Prefect test environment
-    ```
-    <br>
-    It is important that you design you test/flow run **to fail** (exit code `1`) so that the **:material-microsoft-azure-devops: Azure Pipelines** jobs fails as well.
+### Adding a Test Deployment
 
-    Because we run the deployment in `--watch` mode the **:material-microsoft-azure-devops: Azure Pipelines** job polls the result of the flow run until a terminal state is reached.
+Add a `test_` prefixed deployment to your connector's `prefect.yaml`. See the [Orchestration guide](../principles/orchestration.md) and the [Testing guide](../principles/testing.md) for detailed requirements.
 
-    ℹ️ Notes
-    - `--watch-interval` (INTEGER) – How often to poll the flow run for state changes (in seconds). [default: None]
-    - `--watch-timeout` (INTEGER) – Timeout for `--watch`. [default: None]
+### Unit Tests with pytest
 
-    ```bash title="Azure Pipelines example  for a failed integration test."
-    Creating flow run for deployment 'dbt-flow/test_dbt_flow'...
-    Created flow run 'burgundy-locust'.
-    └── UUID: e18b62ab-0e2a-4e58-b9a0-ca4e2428ef26
-    └── Parameters: {'dbt_cmd': ['dbt deps', 'dbt debugt'], 'dbt_target': 'qa', 'job_artifact_dirs': ['target', 'logs'], 'slack_channel': None}
-    └── Job Variables: {}
-    └── Scheduled start time: 2025-03-26 09:38:01 CET (now)
-    └── URL: http://127.0.0.1:4200/runs/flow-run/e18b62ab-0e2a-4e58-b9a0-ca4e2428ef26
-    Watching flow run 'burgundy-locust'...
-    09:38:03.755 | INFO    | prefect - Flow run is in state 'Scheduled'
-    09:38:08.767 | INFO    | prefect - Flow run is in state 'Pending'
-    09:38:13.776 | INFO    | prefect - Flow run is in state 'Pending'
-    09:38:20.830 | INFO    | prefect - Flow run is in state 'Running'
-    09:38:25.842 | INFO    | prefect - Flow run is in state 'Running'
-    09:38:30.852 | INFO    | prefect - Flow run is in state 'Failed'
-    Flow run finished in state 'Failed'.
-    ##[error]❌ Integration test for Prefect deployment 'test_dbt_flow' failed.
-    ```
+In addition to integration tests, each connector can (and should) include unit tests under `prefect/connectors/{connector}/tests/`. These are run by `pytest` in parallel with the ArgoCD-based integration tests during PR checks. See [PR Checks](pr_checks.md#unit-tests-pytest) for details.
 
-## 🤫 Add credentials/secrets to your Prefect deployments
+## 🤫 Add Credentials/Secrets to Your Prefect Deployments
 
-Prefect [**Blocks**](https://docs.prefect.io/v3/develop/blocks) are defined and managed in the [`prefect/blocks.py`](https://dev.azure.com/dglecom/DataHub/_git/Dbt?version=GBprod&path=/prefect/blocks.py) file. This script is automatically executed as part of the **:simple-python: Python** environment setup prior to each **:simple-prefect: Prefect** deployment within the **:material-microsoft-azure-devops: Azure DevOps** pipelines.
+Prefect [**Blocks**](https://docs.prefect.io/v3/concepts/blocks) manage credentials and connection details required by your flows. There are two levels of blocks:
 
-The execution of `blocks.py` relies on a set of **environment variables**(1) containing the required (often secret) values. These variables must be present in the pipeline context for the block creation to succeed.
-{ .annotate }
+### Global Blocks (`prefect/blocks.py`)
 
-1. **ℹ️ Environment variables** are *key-value pairs* used to configure applications without hardcoding values into the codebase.
+Infrastructure-wide secrets shared across all connectors (e.g. Docker registry credentials). These are registered by the **Global Blocks Runner** — see [Argo Runner Architecture](runner_architecture.md#global-blocks-runner).
 
-    They are typically used to store settings like API keys, database credentials, or environment-specific values (e.g., development vs. production).
+### Connector-Specific Blocks (`prefect/connectors/{connector}/blocks.py`)
 
-    In CI/CD pipelines, environment variables help pass configuration and secrets securely to different steps during execution.
+Each connector has its own `blocks.py` that registers secrets specific to that connector (e.g. Snowflake credentials, API keys). These are executed by the **Blocks Runner** — see [Argo Runner Architecture](runner_architecture.md#blocks-runner).
 
+### How Secrets Are Managed
 
-Environment variables are injected into the pipeline context through [**variable groups**](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/variable-groups?view=azure-devops&tabs=azure-pipelines-ui%2Cyaml#create-a-variable-group) defined in the [**asset libraries**](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/?view=azure-devops). To introduce new secrets or variables required by `blocks.py`, simply create and add a new variable group to the pipeline configuration like
+Secrets are stored in **GCP Secret Manager** and fetched automatically by the runner at execution time. The `deploy_blocks.py` script:
 
-```
-variables:
-  - group: YOUR_VARIABLE_GROUP_NAME
-```
+1. **Parses** your `blocks.py` using AST analysis to detect required environment variables
+2. **Fetches** each secret from GCP Secret Manager using a kebab-case naming convention
+3. **Loads** the secrets into the environment and executes your `blocks.py`
 
-!!! tip "🔐 Secret Variables Must Be Explicitly Passed to Execution Step"
+**Naming convention** — environment variable names are converted to Secret Manager keys:
 
-    If a variable in a variable group is marked as a **secret**, it must be **explicitly** added as an environment variable to the specific `step` that executes the Prefect `blocks.py`. Secret variables are not automatically passed into the environment context of pipeline steps for security reasons.
+| Environment variable | GCP Secret Manager key |
+|---|---|
+| `SNOWFLAKE_PRIVATE_KEY` | `snowflake-private-key` |
+| `MY_CONNECTOR_API_TOKEN` | `my-connector-api-token` |
 
-    See example for `YOUR_VARIABLE_GROUP_VARIABLE_NAME`:
+!!! tip "No ADO variable groups needed"
+    Unlike the previous mechanism, you no longer need to add secrets to Azure DevOps variable groups or explicitly pass them to pipeline steps. All secrets are stored in **GCP Secret Manager** and fetched automatically by the Argo runner.
 
-    ```
-      - script: |
-          python prefect/blocks.py
-        env:
-          PREFECT_ACR_REPO_URL: $(prefectacrrepourl)
-          PREFECT_ACR_USER: $(prefectacruser)
-          ...
-          ADJUST_API_TOKEN: $(ADJUST_API_TOKEN)
-          YOUR_SECRET_ENV_VAR_NAME: $(YOUR_VARIABLE_GROUP_VARIABLE_NAME)
-        timeoutInMinutes: 10
-        retryCountOnTaskFailure: 2
-        displayName: 🔑 Set credentials for Prefect Blocks
-    ```
+!!! warning "New secrets must be added to GCP Secret Manager"
+    If your `blocks.py` references a new environment variable, create the corresponding secret in GCP Secret Manager with the kebab-case name. Without it, the blocks runner will fail with a `SecretNotFound` error.
+
+For detailed information on the runner architecture, ConfigMaps, and troubleshooting, see the [Argo Runner Architecture](runner_architecture.md) page.
 
 ## 🔔 Add slack user id to your Prefect Deployments
 
