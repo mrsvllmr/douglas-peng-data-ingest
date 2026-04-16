@@ -86,12 +86,15 @@ spec:
             requests:
               cpu: "50m"
               memory: "256Mi"
+              ephemeral-storage: "512Mi"
             limits:
               cpu: "50m"
               memory: "256Mi"
+              ephemeral-storage: "2Gi"
       volumes:
         - name: workspace
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: "256Mi"
         - name: cm-connector
           configMap:
             name: '{{ .Values.namePrefix }}deploy-{{ .Values.connectorName | replace "_" "-" }}-connector'

@@ -17,3 +17,7 @@ prefect --no-prompt deploy \
   --prefect-file "prefect/connectors/${CONNECTOR_NAME}/prefect.yaml"
 
 echo "Used deployment pattern: ${DEPLOYMENT_PATTERN}"
+
+# removes build cache and  dangling images only
+docker builder prune -f
+docker image prune -f
