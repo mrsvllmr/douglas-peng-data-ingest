@@ -38,7 +38,7 @@ stages:
 
               TAG="main"
               for file in "${CHANGED_FILES[@]}"; do
-                if [[ "$file" == ".azure-pipelines/config/Dockerfile" || "$file" == "pyproject.toml" ]]; then
+                if [[ "$file" == ".azure-pipelines/config/Dockerfile" || "$file" == "prefect/runner/Dockerfile" || "$file" == "pyproject.toml" || "$file" == "uv.lock" ]]; then
                   TAG="${PR_ID}"
                   break
                 fi
@@ -80,7 +80,6 @@ stages:
 
           - script: |
               TAG="pr-${PR_ID}"
-
               echo "##vso[task.setvariable variable=runnerTag;isOutput=true]$TAG"
               echo "ℹ️ Set Docker argo image tag to $TAG."
             name: set_argo_tag
