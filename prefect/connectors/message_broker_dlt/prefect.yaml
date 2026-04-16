@@ -58,12 +58,14 @@ definitions:
     teams_config: &teams_config
       teams_webhook_url: "{{ $TEAMS_WEBHOOK_URL }}"
       teams_user_mentions:
-        - id: "team.member1@douglas.de"
-          name: "Team Member 1"
-        - id: "team.member2@douglas.de"
-          name: "Team Member 2"
-        - id: "team.member3@douglas.de"
-          name: "Team Member 3"
+        - id: "f.pape@douglas.de"
+          name: "Florian Pape"
+        - id: "m.vollmer@douglas.de"
+          name: "Marius Vollmer"
+        - id: "j.muehlenbrock@ext.douglas.eu"
+          name: "Jan-Niklas Muehlenbrock"
+        - id: "d.hinnenkamp@ext.douglas.eu"
+          name: "Dennis Hinnenkamp"
 
   configuration:
     base_config: &base_config

@@ -48,7 +48,6 @@ definitions:
 
   notification:
     teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
-
     default_teams_user_mentions: &default_teams_user_mentions
       - id: "f.pape@douglas.de"
         name: "Florian Pape"
@@ -56,7 +55,7 @@ definitions:
         name: "Marius Vollmer"
       - id: "j.muehlenbrock@ext.douglas.eu"
         name: "Jan-Niklas Muehlenbrock"
-      - id: "d.hinnenkampk@ext.douglas.eu"
+      - id: "d.hinnenkamp@ext.douglas.eu"
         name: "Dennis Hinnenkamp"
 
   configuration:
