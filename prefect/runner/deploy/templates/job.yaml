@@ -82,6 +82,11 @@ spec:
                 secretKeyRef:
                   name: datahub-artifact-feed-publisher
                   key: credentials
+            - name: TEAMS_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: datahub-default-teams-webhook-url
+                  key: credentials
           resources:
             requests:
               cpu: "50m"
