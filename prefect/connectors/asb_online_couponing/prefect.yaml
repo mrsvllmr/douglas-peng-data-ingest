@@ -108,13 +108,13 @@ definitions:
 
   schedules:
     asb_oc_qa_schedules: &asb_oc_qa_schedules
-      - cron: "0 1 * * *"
+      - cron: "0 2 * * *"
         timezone: "Europe/Berlin"
         active: true
     asb_oc_prod_schedules: &asb_oc_prod_schedules
-      - cron: "0 2 * * *"
+      - cron: "0 1 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
 deployments:
   # ! Deployments must be named with suffix _qa or _prod, or
