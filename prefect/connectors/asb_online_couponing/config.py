@@ -184,6 +184,10 @@ class AsbOnlineCouponingConfig(BaseModel):
             (and dead-letter invalid JSON) after a successful Snowflake load.
             Defaults to True when env is "PROD", False otherwise.
             Set explicitly to override the environment-based default.
+        truncate_staging_dataset: Whether to truncate the staging dataset. dlt does not
+            truncate tables in the staging dataset at the end of the load. Data that is
+            left after contains all the extracted data and may be useful for debugging.
+            Defaults to False to preserve this data.
         loader_file_format: File format for staging data to Snowflake via dlt.
             **Must be "jsonl" to preserve nested `payload` as queryable VARIANT
             objects.** When using Parquet or CSV, dlt converts JSON columns to
@@ -205,6 +209,7 @@ class AsbOnlineCouponingConfig(BaseModel):
     max_messages: int | None = None
     complete_messages_after_load: bool | None = None
     loader_file_format: str = "jsonl"
+    truncate_staging_dataset: bool = False
     teams_webhook_url: str = Field(
         default="",
         description=(
@@ -233,6 +238,7 @@ class AsbOnlineCouponingConfig(BaseModel):
             self.complete_messages_after_load = self.env == "PROD"
         dlt.config["data_writer.buffer_max_items"] = 50_000
         dlt.config["data_writer.file_max_bytes"] = 128_000_000  # 128 MB
+        dlt.config["load.truncate_staging_dataset"] = self.truncate_staging_dataset
 
     class Config:  # noqa: D106
         arbitrary_types_allowed = True

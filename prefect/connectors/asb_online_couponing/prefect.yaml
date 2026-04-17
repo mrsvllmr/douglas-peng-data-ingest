@@ -335,5 +335,6 @@ deployments:
         snowflake_config:
           <<: *snowflake_test
         refresh_mode: null
+        truncate_staging_dataset: true
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions

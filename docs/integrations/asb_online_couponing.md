@@ -135,6 +135,7 @@ Each Azure Service Bus topic maps to a dedicated :simple-snowflake: **Snowflake*
 | `integration_test_mode` | `bool` | `false` | Drops all created Snowflake objects after the run. CI use only. |
 | `max_messages` | `int | None` | `None` | Cap on messages per run. `None` drains the subscription fully. |
 | `complete_messages_after_load` | `bool` | `true` for `PROD`, `false` otherwise | Whether to permanently complete messages (and dead-letter invalid JSON) after a successful load. Defaults are environment-aware; explicit override is supported. |
+| `truncate_staging_dataset` | `bool` | `false` | Whether to truncate the dlt staging dataset after the load. dlt preserves staging data by default for debugging. Set to `true` in integration tests to avoid schema accumulation in test databases. |
 | `refresh_mode` | `str | None` | `None` | Optional dlt pipeline refresh strategy (e.g. `"drop_resources"` for full reload). |
 
 ### `ServiceBusSource`
@@ -216,6 +217,7 @@ Each Azure Service Bus topic maps to a dedicated :simple-snowflake: **Snowflake*
       dev_mode: true
       integration_test_mode: true
       max_messages: 50
+      truncate_staging_dataset: true
       service_bus_config:
         connection_string_block_name: asb-oc-datalake-coupon-dev
         topic_name: oc-datalake-coupon
