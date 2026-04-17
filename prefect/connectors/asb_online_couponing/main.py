@@ -83,6 +83,6 @@ def copy_asb_online_couponing_to_snowflake(
     logger.info("✅ Messages loaded successfully: %s", str(load_info))
 
     if config.integration_test_mode:
-        cleanup_pipeline(pipeline)
+        cleanup_pipeline(pipeline, delete_staging=True)
 
     return load_info

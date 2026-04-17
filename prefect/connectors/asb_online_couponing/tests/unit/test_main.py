@@ -47,7 +47,7 @@ class TestCopyAsbOnlineCouponingToSnowflake:
             pipeline,
             connector_config,
         )
-        mock_cleanup_pipeline.assert_called_once_with(pipeline)
+        mock_cleanup_pipeline.assert_called_once_with(pipeline, delete_staging=True)
 
     def test_flow_skips_cleanup_pipeline_when_integration_test_mode_disabled(
         self,
@@ -104,5 +104,5 @@ class TestCopyAsbOnlineCouponingToSnowflake:
         ):
             result = copy_asb_online_couponing_to_snowflake.fn(connector_config)
 
-        mock_cleanup_pipeline.assert_called_once_with(pipeline)
+        mock_cleanup_pipeline.assert_called_once_with(pipeline, delete_staging=True)
         assert result is load_info
