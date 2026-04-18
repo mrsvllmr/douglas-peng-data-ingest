@@ -187,6 +187,253 @@ class TestDrainMessages:
         assert len(records) == 6
         assert receiver.receive_messages.call_count == 3  # 2 batches + 1 empty
 
+    def test_logs_polling_heartbeat_before_receive(self, connector_config, caplog):
+        """Logs a polling heartbeat before the first receive_messages call."""
+        import logging
+
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any("Polling subscription" in message for message in caplog.messages)
+        assert any("attempt 1" in message for message in caplog.messages)
+
+    def test_logs_empty_drain_includes_poll_count(self, connector_config, caplog):
+        """Empty drain log includes the number of receive poll attempts."""
+        import logging
+
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any("after 1 poll(s)" in message for message in caplog.messages)
+
+    def test_logs_poll_count_increments_across_batches(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Polling attempt count increments per receive and drain log reflects total."""
+        import logging
+
+        batch1 = [make_mock_message("msg-1", '{"idx": 1}')]
+        batch2 = [make_mock_message("msg-2", '{"idx": 2}')]
+        receiver = self._make_receiver([batch1, batch2])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any("attempt 1" in message for message in caplog.messages)
+        assert any("attempt 2" in message for message in caplog.messages)
+        assert any("attempt 3" in message for message in caplog.messages)
+        assert any("after 3 poll(s)" in message for message in caplog.messages)
+
+    def test_logs_per_batch_metrics_for_valid_messages(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Logs received/accepted/cumulative metrics after processing a batch."""
+        import logging
+
+        batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
+        receiver = self._make_receiver([batch])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any(
+            "Batch 1:" in message
+            and "received 3" in message
+            and "accepted 3" in message
+            and "cumulative accepted 3" in message
+            for message in caplog.messages
+        )
+
+    def test_logs_per_batch_metrics_across_multiple_batches(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Logs per-batch metrics with cumulative accepted counts across polls."""
+        import logging
+
+        batch1 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
+        batch2 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3, 6)]
+        receiver = self._make_receiver([batch1, batch2])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any(
+            "Batch 1:" in message
+            and "received 3" in message
+            and "cumulative accepted 3" in message
+            for message in caplog.messages
+        )
+        assert any(
+            "Batch 2:" in message
+            and "received 3" in message
+            and "cumulative accepted 6" in message
+            for message in caplog.messages
+        )
+
+    def test_logs_max_messages_cutoff_with_batch_context(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """max_messages cutoff log includes the batch number where limit is hit."""
+        import logging
+
+        connector_config.max_messages = 3
+        batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(5)]
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = batch
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any(
+            "Reached max_messages limit (3)" in message and "batch 1" in message
+            for message in caplog.messages
+        )
+
+    def test_logs_final_summary_includes_batch_count(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Final summary log includes how many non-empty batches were processed."""
+        import logging
+
+        batch1 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
+        batch2 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3, 6)]
+        receiver = self._make_receiver([batch1, batch2])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any("2 batch(es)" in message for message in caplog.messages)
+
+    def test_logs_invalid_json_and_dead_letter_counts_when_enabled(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Summary log reports invalid JSON outcomes when dead-lettering is enabled."""
+        import logging
+
+        connector_config.complete_messages_after_load = True
+        invalid = make_mock_message(
+            message_id="msg-invalid-dl",
+            body="this is not json {{{",
+        )
+        receiver = self._make_receiver([[invalid]])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any(
+            "1 invalid JSON" in message
+            and "dead-lettered: 1" in message
+            and "retained: 0" in message
+            for message in caplog.messages
+        )
+
+    def test_logs_invalid_json_and_retained_counts_when_dead_letter_disabled(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Summary log reports retained invalid JSON when dead-lettering is disabled."""
+        import logging
+
+        connector_config.complete_messages_after_load = False
+        invalid = make_mock_message(
+            message_id="msg-invalid-retained",
+            body="this is not json {{{",
+        )
+        receiver = self._make_receiver([[invalid]])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any(
+            "1 invalid JSON" in message
+            and "dead-lettered: 0" in message
+            and "retained: 1" in message
+            for message in caplog.messages
+        )
+
+    def test_logs_final_summary_with_mixed_valid_and_invalid(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Final summary reports accepted and invalid outcomes for mixed batches."""
+        import logging
+
+        connector_config.complete_messages_after_load = True
+        valid_1 = make_mock_message("msg-valid-1", '{"idx": 1}')
+        valid_2 = make_mock_message("msg-valid-2", '{"idx": 2}')
+        invalid = make_mock_message("msg-invalid", "this is not json {{{")
+        receiver = self._make_receiver([[valid_1, valid_2, invalid]])
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            drain_messages(receiver, renewer, connector_config)
+
+        assert any(
+            "2 message(s)" in message
+            and "1 invalid JSON" in message
+            and "dead-lettered: 1" in message
+            for message in caplog.messages
+        )
+
     def test_respects_max_messages_limit(self, connector_config):
         """Stops receiving after max_messages is reached."""
         batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(5)]

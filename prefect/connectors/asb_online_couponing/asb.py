@@ -10,6 +10,7 @@ testable without a live Prefect flow context.
 from __future__ import annotations
 
 import json
+import time
 from typing import TYPE_CHECKING
 
 import dlt
@@ -82,28 +83,52 @@ def drain_messages(
     logger = get_run_logger()
     enriched_records: list[dict] = []
     raw_messages: list = []
-    sbc = config.service_bus_config
+    service_bus_config = config.service_bus_config
+
+    # Progress logging variables
+    start_time = time.monotonic()
+    poll_num: int = 0
+    batch_num: int = 0
+    invalid_json_count: int = 0
+    dead_lettered_count: int = 0
 
     while True:
+        poll_num += 1
+        logger.info(
+            "Polling subscription — attempt %d (cumulative accepted: %d).",
+            poll_num,
+            len(enriched_records),
+        )
+
         batch = receiver.receive_messages(
-            max_message_count=sbc.max_message_count,
-            max_wait_time=sbc.max_wait_time,
+            max_message_count=service_bus_config.max_message_count,
+            max_wait_time=service_bus_config.max_wait_time,
         )
 
         if not batch:
-            logger.info("Subscription drained — no more messages available.")
+            logger.info(
+                "Subscription drained after %d poll(s) in %.1fs — no more messages"
+                " available.",
+                poll_num,
+                time.monotonic() - start_time,
+            )
             break
+
+        batch_num += 1
+        accepted_before_batch = len(enriched_records)
+        hit_max_messages = False
 
         for msg in batch:
             renewer.register(
                 receiver,
                 msg,
-                max_lock_renewal_duration=sbc.max_lock_renewal_duration,
+                max_lock_renewal_duration=service_bus_config.max_lock_renewal_duration,
             )
 
             try:
                 body = _parse_message_body(str(msg))
             except json.JSONDecodeError:
+                invalid_json_count += 1
                 if config.complete_messages_after_load:
                     logger.warning(
                         "Dead-lettering message %s: body is not valid JSON.",
@@ -114,6 +139,7 @@ def drain_messages(
                         reason="InvalidJSON",
                         error_description="Message body is not valid JSON",
                     )
+                    dead_lettered_count += 1
                 else:
                     logger.warning(
                         "Skipping dead-letter for message %s in non-PROD environment"
@@ -147,20 +173,41 @@ def drain_messages(
                 and len(enriched_records) >= config.max_messages
             ):
                 logger.info(
-                    "Reached max_messages limit (%d), stopping receive loop.",
+                    "Reached max_messages limit (%d) in batch %d — cumulative"
+                    " accepted: %d. Stopping receive loop.",
                     config.max_messages,
+                    batch_num,
+                    len(enriched_records),
                 )
+                hit_max_messages = True
                 break
 
-        else:
-            # Inner loop completed without hitting max_messages.
-            # Continue to the next receive_messages() call.
+        logger.info(
+            "Batch %d: received %d, accepted %d, cumulative accepted %d (%.1fs"
+            " elapsed).",
+            batch_num,
+            len(batch),
+            len(enriched_records) - accepted_before_batch,
+            len(enriched_records),
+            time.monotonic() - start_time,
+        )
+
+        if not hit_max_messages:
             continue
 
-        # If we broke out of the inner for-loop, also break the outer while-loop.
+        # If max_messages was reached, stop receiving further batches.
         break
 
-    logger.info("Drained %d messages from subscription.", len(enriched_records))
+    logger.info(
+        "Drained %d message(s) in %d batch(es) in %.1fs — %d invalid JSON"
+        " (dead-lettered: %d, retained: %d).",
+        len(enriched_records),
+        batch_num,
+        time.monotonic() - start_time,
+        invalid_json_count,
+        dead_lettered_count,
+        invalid_json_count - dead_lettered_count,
+    )
     return enriched_records, raw_messages
 
 
