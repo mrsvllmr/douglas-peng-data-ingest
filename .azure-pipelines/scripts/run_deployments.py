@@ -13,6 +13,23 @@ from prefect.logging import get_logger
 
 logger = get_logger("list_deployments")
 
+_PREFECT_URL_REWRITES = (
+    (
+        "http://prefect-server.prefect-stg.svc.cluster.local:4200",
+        "https://prefect-stg.svc.dglecom.net",
+    ),
+    (
+        "http://prefect-server.prefect-prd.svc.cluster.local:4200",
+        "https://prefect.svc.dglecom.net",
+    ),
+)
+
+
+def _rewrite_prefect_urls(text: str) -> str:
+    for internal, public in _PREFECT_URL_REWRITES:
+        text = text.replace(internal, public)
+    return text
+
 
 async def list_deployments(
     deployment_filter_arg: str | None = None,
@@ -126,7 +143,9 @@ async def create_and_wait_for_flow_run(
         for flow_run in flow_runs:
             flow_run_id = str(flow_run.id)
             base_url = str(client.api_url).replace("/api", "")
-            flow_run_url = f"{base_url}flow-runs/flow-run/{flow_run_id}"
+            flow_run_url = _rewrite_prefect_urls(
+                f"{base_url}flow-runs/flow-run/{flow_run_id}",
+            )
             logger.info(
                 "Created flow run %s for deployment %s",
                 flow_run_id,
@@ -186,8 +205,8 @@ async def rerun_until_terminal_state(
             sys.exit(1)
 
         logger.warning(
-            "⏰ %d flow runs are not in terminal state. Waiting %d seconds and retrying"
-            " (attempt %d/%d).",
+            "⏰ %d flow runs are not in terminal state."
+            " Waiting %d seconds and retrying (attempt %d/%d).",
             len(non_final_runs),
             wait_time_seconds,
             attempt + 1,

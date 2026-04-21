@@ -62,6 +62,39 @@ except ImportError:
 
 _SCRIPT_DIR = Path(__file__).parent.resolve()
 
+_PREFECT_URL_REWRITES = (
+    (
+        "http://prefect-server.prefect-stg.svc.cluster.local:4200",
+        "https://prefect-stg.svc.dglecom.net",
+    ),
+    (
+        "http://prefect-server.prefect-prd.svc.cluster.local:4200",
+        "https://prefect.svc.dglecom.net",
+    ),
+)
+
+
+def _rewrite_prefect_urls(text: str) -> str:
+    for internal, public in _PREFECT_URL_REWRITES:
+        text = text.replace(internal, public)
+    return text
+
+
+class _UrlRewritingWriter:
+    """Wraps a file-like writer and rewrites internal Prefect cluster URLs."""
+
+    def __init__(self, wrapped: object) -> None:
+        self._wrapped = wrapped
+
+    def write(self, text: str) -> int:
+        return self._wrapped.write(_rewrite_prefect_urls(text))  # type: ignore[union-attr]
+
+    def flush(self) -> None:
+        self._wrapped.flush()  # type: ignore[union-attr]
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._wrapped, name)
+
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
@@ -752,8 +785,13 @@ def _execute_blocks_module(
     """
     saved_handlers = list(_root.handlers)
     saved_level = _root.level
-
-    spec.loader.exec_module(module)
+    saved_stdout, saved_stderr = sys.stdout, sys.stderr
+    sys.stdout = _UrlRewritingWriter(sys.stdout)  # type: ignore[assignment]
+    sys.stderr = _UrlRewritingWriter(sys.stderr)  # type: ignore[assignment]
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.stdout, sys.stderr = saved_stdout, saved_stderr
 
     if _root.handlers != saved_handlers or _root.level != saved_level:
         _root.handlers = saved_handlers

@@ -50,6 +50,23 @@ logger = logging.getLogger(__name__)
 _HTTP_NOT_FOUND = 404
 _RUN_SYNC_MAX_ATTEMPTS = 3
 
+_PREFECT_URL_REWRITES = (
+    (
+        "http://prefect-server.prefect-stg.svc.cluster.local:4200",
+        "https://prefect-stg.svc.dglecom.net",
+    ),
+    (
+        "http://prefect-server.prefect-prd.svc.cluster.local:4200",
+        "https://prefect.svc.dglecom.net",
+    ),
+)
+
+
+def _rewrite_prefect_urls(text: str) -> str:
+    for internal, public in _PREFECT_URL_REWRITES:
+        text = text.replace(internal, public)
+    return text
+
 
 class ArgoError(Exception):
     """Raised when an ArgoCD operation fails non-fatally (sync, job, timeout).
@@ -535,7 +552,7 @@ def fetch_pod_logs(
                 try:
                     content = json.loads(raw).get("result", {}).get("content", "")
                     if content:
-                        logger.info("%s", content)
+                        logger.info("%s", _rewrite_prefect_urls(content))
                 except json.JSONDecodeError:
                     logger.info(
                         "%s",
