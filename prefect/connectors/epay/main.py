@@ -92,8 +92,13 @@ def epay_source(config: EpayConfig) -> Generator[DltResource, None, None]:
 
     """
     logger = get_run_logger()
+    resource_name = (
+        f"transaction_report_{config.country.lower()}"
+        if config.country
+        else "transaction_report"
+    )
 
-    @dlt.resource(name="transaction_report", write_disposition=config.write_disposition)
+    @dlt.resource(name=resource_name, write_disposition=config.write_disposition)
     def epay_files(
         last_modified: dlt.sources.incremental[
             datetime
@@ -115,17 +120,18 @@ def epay_source(config: EpayConfig) -> Generator[DltResource, None, None]:
     try:
         resource_state = dlt.current.source_state(
             source_state_key=config.pipeline_name,
-        )["resources"]["transaction_report"]
+        )["resources"][resource_name]
     except KeyError:
         resource_state = {}
 
     if not resource_state.get("incremental"):
-        logger.info("transaction_report: initial run (state is empty).")
+        logger.info("%s: initial run (state is empty).", resource_name)
     elif config.refresh_mode:
-        logger.info("transaction_report: refresh mode (%s).", config.refresh_mode)
+        logger.info("%s: refresh mode (%s).", resource_name, config.refresh_mode)
     else:
         logger.info(
-            "transaction_report: incremental update from %s.",
+            "%s: incremental update from %s.",
+            resource_name,
             resource_state["incremental"]["file_last_modified"]["last_value"],
         )
 

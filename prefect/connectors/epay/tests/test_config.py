@@ -68,22 +68,22 @@ class TestEpayConfigCountryDerivedNames:
         config = EpayConfig(env="PROD", country="DE", snowflake_config=snowflake_dest)
         assert config.pipeline_name == "epay_de"
 
-    def test_dataset_name_derived_from_country(
+    def test_dataset_name_is_always_epay(
         self,
         snowflake_dest: SnowflakeDestination,
     ) -> None:
-        """Derive dataset_name from country when not explicitly set."""
+        """dataset_name stays 'epay' regardless of country (single shared schema)."""
         config = EpayConfig(env="PROD", country="CH", snowflake_config=snowflake_dest)
-        assert config.dataset_name == "epay_ch"
+        assert config.dataset_name == "epay"
 
-    def test_country_code_lowercased_in_names(
+    def test_country_code_lowercased_in_pipeline_name(
         self,
         snowflake_dest: SnowflakeDestination,
     ) -> None:
-        """Lowercase the country code when building pipeline and dataset names."""
+        """Lowercase the country code when building the pipeline name."""
         config = EpayConfig(env="PROD", country="AT", snowflake_config=snowflake_dest)
         assert "at" in config.pipeline_name
-        assert "at" in config.dataset_name
+        assert config.dataset_name == "epay"
 
     def test_explicit_pipeline_name_not_overridden_by_country(
         self,

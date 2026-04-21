@@ -88,12 +88,13 @@ class EpayConfig(BaseModel):
         connect_timeout: TCP connection timeout in seconds.
         country: ISO 3166-1 alpha-2 country code (e.g. "DE", "CH"). When set,
             only files whose name contains ``_XX_`` (case-insensitive) are
-            processed. ``pipeline_name`` and ``dataset_name`` are derived from
-            this value when not explicitly overridden.
+            processed. ``pipeline_name`` is derived from this value when not
+            explicitly overridden.
         pipeline_name: dlt pipeline name (also used as state key). Defaults to
             ``epay_{country.lower()}`` when ``country`` is set, else ``epay``.
-        dataset_name: Snowflake schema / dlt dataset name. Defaults to
-            ``epay_{country.lower()}`` when ``country`` is set, else ``epay``.
+        dataset_name: Snowflake schema / dlt dataset name. Always ``epay``
+            (single shared schema); per-country separation is achieved via
+            table suffixes (e.g. ``transaction_report_de``).
         env: Deployment environment.
         snowflake_config: Snowflake destination configuration.
         initial_value: Start of the ingest window; only files modified at or
@@ -180,8 +181,6 @@ class EpayConfig(BaseModel):
             suffix = f"epay_{self.country.lower()}"
             if self.pipeline_name == "epay":
                 object.__setattr__(self, "pipeline_name", suffix)
-            if self.dataset_name == "epay":
-                object.__setattr__(self, "dataset_name", suffix)
 
         dlt.config["runtime.log_level"] = self.log_level
         dlt.config["data_writer.buffer_max_items"] = self.buffer_max_items
