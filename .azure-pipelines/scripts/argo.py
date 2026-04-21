@@ -48,6 +48,15 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 _HTTP_NOT_FOUND = 404
+_RUN_SYNC_MAX_ATTEMPTS = 3
+
+
+class ArgoError(Exception):
+    """Raised when an ArgoCD operation fails non-fatally (sync, job, timeout).
+
+    Callers can catch this to perform cleanup (e.g. fetch logs) before
+    deciding whether to retry or exit.
+    """
 
 
 def _session() -> requests.Session:
@@ -65,7 +74,9 @@ def _session() -> requests.Session:
 
     """
     token = os.environ["ARGO_API_TOKEN"]
-    base_url = os.environ.get("ARGO_API_URL", "https://deploy.douglas.group").rstrip("/")
+    base_url = os.environ.get("ARGO_API_URL", "https://deploy.douglas.group").rstrip(
+        "/",
+    )
     s = requests.Session()
     s.headers.update(
         {"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
@@ -177,6 +188,35 @@ def _wait_for_idle(
     sys.exit(1)
 
 
+def _get_source_count(
+    session: requests.Session,
+    app_name: str,
+    app_namespace: str | None = None,
+) -> int:
+    """Return the number of sources defined on an Application.
+
+    Multi-source Applications use ``spec.sources`` (list), while single-source
+    Applications use ``spec.source`` (object).  Returns ``1`` when the
+    Application uses the singular ``source`` field or cannot be fetched.
+
+    Args:
+        session: Authenticated ArgoCD API session.
+        app_name: Name of the ArgoCD Application.
+        app_namespace: Optional namespace override for the Application.
+
+    Returns:
+        Number of sources (``len(spec.sources)``) or ``1`` for single-source apps.
+
+    """
+    app = _get_app(session, app_name, app_namespace)
+    if app is None:
+        return 1
+    sources = app.get("spec", {}).get("sources")
+    if sources and isinstance(sources, list):
+        return len(sources)
+    return 1
+
+
 def trigger_sync(
     app_name: str,
     revision: str,
@@ -186,6 +226,13 @@ def trigger_sync(
     app_namespace: str | None = None,
 ) -> None:
     """Trigger a sync for the given Application at a specific git revision.
+
+    For **multi-source** Applications the ArgoCD sync API requires
+    ``revisions`` (a list of revisions, one per source) and
+    ``sourcePositions`` (a list of 1-based source indices) instead of the
+    single ``revision`` field.  This function auto-detects multi-source apps
+    and builds the correct request body so that every source is pinned to the
+    requested revision.
 
     By default ``prune`` is False; set True to allow ArgoCD to remove resources
     that are no longer present in the Git repo (useful to clear renamed/leftover
@@ -207,15 +254,28 @@ def trigger_sync(
         SystemExit: Exits with code 1 on a non-2xx HTTP response.
 
     """
+    session = _session()
+    source_count = _get_source_count(session, app_name, app_namespace)
+
     logger.info(
-        "⏫ Triggering sync of '%s' at revision %s (prune=%s, force=%s) ...",
+        "⏫ Triggering sync of '%s' at revision %s "
+        "(prune=%s, force=%s, sources=%d) ...",
         app_name,
         revision,
         prune,
         force,
+        source_count,
     )
-    session = _session()
-    body = {"revision": revision, "prune": prune, "dryRun": False, "force": force}
+
+    body: dict[str, Any] = {"prune": prune, "dryRun": False, "force": force}
+
+    if source_count > 1:
+        # Multi-source: pin every source to the same revision.
+        body["revisions"] = [revision] * source_count
+        body["sourcePositions"] = list(range(1, source_count + 1))
+    else:
+        body["revision"] = revision
+
     params = {"appNamespace": app_namespace} if app_namespace else {}
     resp = session.post(
         _url(session, f"/api/v1/applications/{app_name}/sync"),
@@ -223,12 +283,9 @@ def trigger_sync(
         params=params,
     )
     if not resp.ok:
-        logger.error(
-            "❌ Sync trigger failed (HTTP %d): %s",
-            resp.status_code,
-            resp.text,
-        )
-        sys.exit(1)
+        msg = f"Sync trigger failed (HTTP {resp.status_code}): {resp.text}"
+        logger.error("❌ %s", msg)
+        raise ArgoError(msg)
     logger.info("✅ Sync triggered.")
 
 
@@ -279,8 +336,9 @@ def wait_for_sync(
     while time.time() < deadline:
         app = _get_app(session, app_name, app_namespace)
         if app is None:
-            logger.error("❌ Application '%s' disappeared during wait.", app_name)
-            sys.exit(1)
+            msg = f"Application '{app_name}' disappeared during wait."
+            logger.error("❌ %s", msg)
+            raise ArgoError(msg)
         phase = app.get("status", {}).get("operationState", {}).get("phase", "")
         op_state = app.get("status", {}).get("operationState", {})
         started_at = op_state.get("startedAt", "")
@@ -289,19 +347,17 @@ def wait_for_sync(
             break
         time.sleep(poll_interval)
     else:
-        logger.error(
-            "❌ '%s' sync operation did not start within %ds.",
-            app_name,
-            timeout,
-        )
-        sys.exit(1)
+        msg = f"'{app_name}' sync operation did not start within {timeout}s."
+        logger.error("❌ %s", msg)
+        raise ArgoError(msg)
 
     # Phase 2: wait for the operation to reach a terminal state.
     while time.time() < deadline:
         app = _get_app(session, app_name, app_namespace)
         if app is None:
-            logger.error("❌ Application '%s' disappeared during wait.", app_name)
-            sys.exit(1)
+            msg = f"Application '{app_name}' disappeared during wait."
+            logger.error("❌ %s", msg)
+            raise ArgoError(msg)
         sync_status = app.get("status", {}).get("sync", {}).get("status", "Unknown")
         health_status = app.get("status", {}).get("health", {}).get("status", "Unknown")
         phase = app.get("status", {}).get("operationState", {}).get("phase", "")
@@ -323,22 +379,14 @@ def wait_for_sync(
             )
             return
         if health_status == "Degraded" or phase == "Failed":
-            msg = app.get("status", {}).get("operationState", {}).get("message", "")
-            logger.error(
-                "❌ '%s' is %s/%s: %s",
-                app_name,
-                health_status,
-                phase,
-                msg,
-            )
-            sys.exit(1)
+            detail = app.get("status", {}).get("operationState", {}).get("message", "")
+            msg = f"'{app_name}' is {health_status}/{phase}: {detail}"
+            logger.error("❌ %s", msg)
+            raise ArgoError(msg)
         time.sleep(poll_interval)
-    logger.error(
-        "❌ '%s' did not reach Synced+Healthy within %ds.",
-        app_name,
-        timeout,
-    )
-    sys.exit(1)
+    msg = f"'{app_name}' did not reach Synced+Healthy within {timeout}s."
+    logger.error("❌ %s", msg)
+    raise ArgoError(msg)
 
 
 def wait_for_job(
@@ -406,15 +454,13 @@ def wait_for_job(
                         logger.info("✅ Test Job completed successfully.")
                         return
                     if failed > 0:
-                        logger.error("❌ Test Job failed.")
-                        sys.exit(1)
+                        msg = f"Test Job in '{app_name}' failed."
+                        logger.error("❌ %s", msg)
+                        raise ArgoError(msg)
         time.sleep(poll_interval)
-    logger.error(
-        "❌ Test Job in '%s' did not complete within %ds.",
-        app_name,
-        timeout,
-    )
-    sys.exit(1)
+    msg = f"Test Job in '{app_name}' did not complete within {timeout}s."
+    logger.error("❌ %s", msg)
+    raise ArgoError(msg)
 
 
 def fetch_pod_logs(
@@ -483,16 +529,25 @@ def fetch_pod_logs(
                     )
 
 
+def _fetch_logs_safe(app_name: str, app_namespace: str | None) -> None:
+    """Best-effort pod-log fetch; logs a warning on any error (pods may be gone)."""
+    try:
+        fetch_pod_logs(app_name, app_namespace=app_namespace)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("⚠️  Could not fetch pod logs: %s", exc)
+
+
 def run_sync(
     app_name: str,
     revision: str,
     *,
     prune: bool = True,
     app_namespace: str | None = None,
+    retry_delay: int = 15,
 ) -> None:
     """Sync an Application and wait for the Job to complete, then print logs.
 
-    Convenience wrapper that chains five operations in order:
+    Convenience wrapper that chains the following operations:
     1. Trigger a sync at ``revision`` with ``force=True`` (prune-enabled by default).
        Force-replacing the Job ensures it is recreated even when the Application is
        already ``Synced`` (e.g. a previously completed Job still exists in the cluster).
@@ -500,40 +555,64 @@ def run_sync(
     3. Wait up to 1800 s for the backing Job to succeed.
     4. Fetch and print pod logs.
 
-    Each step exits with code 1 on failure; subsequent steps are skipped.
+    On failure at any step, pod logs are fetched immediately (before the pods
+    disappear), then up to ``_RUN_SYNC_MAX_ATTEMPTS - 1`` retries are attempted
+    after ``retry_delay`` seconds. If all attempts fail the process exits with code 1.
 
     Args:
         app_name: Name of the ArgoCD Application.
         revision: Git revision to sync to.
         prune: Whether to enable pruning of removed resources (default True).
         app_namespace: Optional namespace override for the Application.
+        retry_delay: Seconds to wait between a failed attempt and the retry.
 
     """
     logger.info("🔄 Starting run-sync for '%s' at revision %s ...", app_name, revision)
-    _wait_for_idle(app_name, app_namespace=app_namespace)
-    session = _session()
-    app = _get_app(session, app_name, app_namespace)
-    prev_started_at = (
-        (app or {}).get("status", {}).get("operationState", {}).get("startedAt", "")
-    )
-    trigger_sync(
-        app_name,
-        revision,
-        prune=prune,
-        force=True,
-        app_namespace=app_namespace,
-    )
-    wait_for_sync(
-        app_name,
-        timeout=900,
-        app_namespace=app_namespace,
-        started_after=prev_started_at,
-    )
-    wait_for_job(app_name, timeout=1800, app_namespace=app_namespace)
-    try:
-        fetch_pod_logs(app_name, app_namespace=app_namespace)
-    except requests.exceptions.ConnectionError as exc:
-        logger.warning("⚠️  Could not fetch pod logs (network unreachable): %s", exc)
+
+    for attempt in range(_RUN_SYNC_MAX_ATTEMPTS):
+        if attempt > 0:
+            logger.info("⏳ Waiting %ds before retry ...", retry_delay)
+            time.sleep(retry_delay)
+            _wait_for_idle(app_name, app_namespace=app_namespace)
+        else:
+            _wait_for_idle(app_name, app_namespace=app_namespace)
+
+        session = _session()
+        app = _get_app(session, app_name, app_namespace)
+        prev_started_at = (
+            (app or {}).get("status", {}).get("operationState", {}).get("startedAt", "")
+        )
+
+        try:
+            trigger_sync(
+                app_name,
+                revision,
+                prune=prune,
+                force=True,
+                app_namespace=app_namespace,
+            )
+            wait_for_sync(
+                app_name,
+                timeout=900,
+                app_namespace=app_namespace,
+                started_after=prev_started_at,
+            )
+            wait_for_job(app_name, timeout=1800, app_namespace=app_namespace)
+        except ArgoError:
+            logger.exception(
+                "❌ Attempt %d/%d failed. Fetching logs before %s ...",
+                attempt + 1,
+                _RUN_SYNC_MAX_ATTEMPTS,
+                "retry" if attempt < _RUN_SYNC_MAX_ATTEMPTS - 1 else "exit",
+            )
+            _fetch_logs_safe(app_name, app_namespace)
+            if attempt == _RUN_SYNC_MAX_ATTEMPTS - 1:
+                sys.exit(1)
+            continue  # proceed to retry
+
+        # Success — fetch logs and return.
+        _fetch_logs_safe(app_name, app_namespace)
+        return
 
 
 def _add_control_subparsers(sub: _SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -594,22 +673,38 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _dispatch_sync(args: argparse.Namespace) -> None:
     """Dispatch sync args to :func:`trigger_sync`."""
-    trigger_sync(
-        args.app_name,
-        args.revision,
-        prune=bool(getattr(args, "prune", False)),
-        app_namespace=args.app_namespace,
-    )
+    try:
+        trigger_sync(
+            args.app_name,
+            args.revision,
+            prune=bool(getattr(args, "prune", False)),
+            app_namespace=args.app_namespace,
+        )
+    except ArgoError:
+        sys.exit(1)
 
 
 def _dispatch_wait_for_sync(args: argparse.Namespace) -> None:
     """Dispatch wait-for-sync args to :func:`wait_for_sync`."""
-    wait_for_sync(args.app_name, args.timeout, args.poll_interval, args.app_namespace)
+    try:
+        wait_for_sync(
+            args.app_name, args.timeout, args.poll_interval, args.app_namespace,
+        )
+    except ArgoError:
+        sys.exit(1)
 
 
 def _dispatch_wait_for_job(args: argparse.Namespace) -> None:
     """Dispatch wait-for-job args to :func:`wait_for_job`."""
-    wait_for_job(args.app_name, args.timeout, args.poll_interval, args.app_namespace)
+    try:
+        wait_for_job(
+            args.app_name,
+            args.timeout,
+            args.poll_interval,
+            args.app_namespace,
+        )
+    except ArgoError:
+        sys.exit(1)
 
 
 def _dispatch_print_logs(args: argparse.Namespace) -> None:
