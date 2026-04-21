@@ -378,6 +378,20 @@ def wait_for_sync(
                 health_status,
             )
             return
+        # Sync operation succeeded but app remains OutOfSync: the requested revision
+        # is older than the app's current target (stale retry scenario). Health=Healthy
+        # means the Job is running; Health=Missing means pods were cleaned up by TTL.
+        # In both cases the operation itself completed — hand off to wait_for_job.
+        if phase == "Succeeded" and health_status in ("Healthy", "Missing"):
+            logger.warning(
+                "⚠️  '%s' sync phase=Succeeded but sync=%s (health=%s) — "
+                "revision may be stale relative to app target. "
+                "Proceeding to job validation.",
+                app_name,
+                sync_status,
+                health_status,
+            )
+            return
         if health_status == "Degraded" or phase == "Failed":
             detail = app.get("status", {}).get("operationState", {}).get("message", "")
             msg = f"'{app_name}' is {health_status}/{phase}: {detail}"
@@ -582,6 +596,16 @@ def run_sync(
         prev_started_at = (
             (app or {}).get("status", {}).get("operationState", {}).get("startedAt", "")
         )
+        live_revision = (
+            (app or {}).get("status", {}).get("sync", {}).get("revision", "")
+        )
+        if live_revision and live_revision != revision:
+            logger.warning(
+                "⚠️  Requested revision %.12s differs from current %.12s"
+                " — app may be ahead; sync will proceed but may stay OutOfSync.",
+                revision,
+                live_revision,
+            )
 
         try:
             trigger_sync(
