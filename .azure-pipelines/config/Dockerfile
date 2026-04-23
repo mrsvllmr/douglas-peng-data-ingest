@@ -21,7 +21,7 @@ ENV UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/code/.venv \
     UV_INDEX_DOUGLAS_ADO_USERNAME="${UV_INDEX_DOUGLAS_ADO_USERNAME}"
 
-COPY --from=ghcr.io/astral-sh/uv:0.9.2 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.11.7 /uv /uvx /bin/
 
 RUN apt-get update -qy \
     && apt-get install -qyy --no-install-recommends \
