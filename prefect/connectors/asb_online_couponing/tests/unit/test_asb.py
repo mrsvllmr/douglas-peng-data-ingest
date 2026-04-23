@@ -1,4 +1,4 @@
-"""Unit tests for the asb module (drain, complete, and receive_and_load_messages)."""
+"""Unit tests for asb module: receive_message_batch, complete, load_messages."""
 
 from __future__ import annotations
 
@@ -8,10 +8,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from asb import (
+    BatchResult,
+    CompletionResult,
     asb_online_couponing_source,
     complete_messages,
-    drain_messages,
     receive_and_load_messages,
+    receive_message_batch,
 )
 
 from prefect.logging import disable_run_logger
@@ -45,26 +47,24 @@ def make_mock_message(  # noqa: PLR0913
 
 
 @pytest.mark.unit
-class TestDrainMessages:
-    """Tests for the drain_messages helper function."""
+class TestReceiveMessageBatch:
+    """Tests for the receive_message_batch helper function."""
 
-    def _make_receiver(self, message_batches: list[list]) -> MagicMock:
-        """Create a mock receiver that returns batches sequentially, then empty."""
-        receiver = MagicMock()
-        receiver.receive_messages.side_effect = [*message_batches, []]
-        return receiver
-
-    def test_empty_subscription_returns_empty_lists(self, connector_config):
-        """When subscription is empty, returns empty data and messages lists."""
+    def test_empty_batch_returns_empty_lists(self, connector_config):
+        """When subscription returns empty, returns empty records and messages."""
         receiver = MagicMock()
         receiver.receive_messages.return_value = []
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+            )
 
-        assert records == []
-        assert messages == []
+        assert result.enriched_records == []
+        assert result.raw_messages == []
 
     def test_parses_json_body_into_payload_field(self, connector_config):
         """Valid JSON body is nested under payload, not flattened to top level."""
@@ -72,19 +72,24 @@ class TestDrainMessages:
             message_id="msg-001",
             body='{"promotionId": "promo-123", "name": "Summer Sale"}',
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+            )
 
-        assert len(records) == 1
-        assert records[0]["payload"] == {
+        assert len(result.enriched_records) == 1
+        assert result.enriched_records[0]["payload"] == {
             "promotionId": "promo-123",
             "name": "Summer Sale",
         }
-        assert "promotionId" not in records[0]
-        assert "name" not in records[0]
+        assert "promotionId" not in result.enriched_records[0]
+        assert "name" not in result.enriched_records[0]
 
     def test_enriches_records_with_metadata_and_payload(self, connector_config):
         """Metadata fields stay top-level and original JSON stays under payload."""
@@ -97,19 +102,20 @@ class TestDrainMessages:
             delivery_count=1,
         )
         msg.enqueued_sequence_number = 777
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, _ = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(receiver, renewer, connector_config)
 
-        assert records[0]["_message_id"] == "msg-meta-001"
-        assert records[0]["_enqueued_time_utc"] == enqueued_time
-        assert records[0]["_sequence_number"] == 42
-        assert records[0]["_delivery_count"] == 1
-        assert records[0]["_enqueued_sequence_number"] == 777
-        assert records[0]["_application_properties"] == {}
-        assert records[0]["payload"] == {"key": "value"}
+        assert result.enriched_records[0]["_message_id"] == "msg-meta-001"
+        assert result.enriched_records[0]["_enqueued_time_utc"] == enqueued_time
+        assert result.enriched_records[0]["_sequence_number"] == 42
+        assert result.enriched_records[0]["_delivery_count"] == 1
+        assert result.enriched_records[0]["_enqueued_sequence_number"] == 777
+        assert result.enriched_records[0]["_application_properties"] == {}
+        assert result.enriched_records[0]["payload"] == {"key": "value"}
 
     def test_parses_double_encoded_json_body_into_payload_field(
         self,
@@ -124,15 +130,20 @@ class TestDrainMessages:
             message_id="msg-double-encoded",
             body=json.dumps(json.dumps(payload)),
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+            )
 
-        assert len(records) == 1
-        assert len(messages) == 1
-        assert records[0]["payload"] == payload
+        assert len(result.enriched_records) == 1
+        assert len(result.raw_messages) == 1
+        assert result.enriched_records[0]["payload"] == payload
 
     def test_captures_application_properties(self, connector_config):
         """Application properties dict is captured as _application_properties."""
@@ -141,13 +152,14 @@ class TestDrainMessages:
             body='{"event": "coupon_created"}',
             application_properties={"source": "incentives", "version": "2"},
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, _ = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(receiver, renewer, connector_config)
 
-        assert records[0]["_application_properties"] == {
+        assert result.enriched_records[0]["_application_properties"] == {
             "source": "incentives",
             "version": "2",
         }
@@ -159,304 +171,99 @@ class TestDrainMessages:
             message_id="msg-bad-json",
             body="this is not json {{{",
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+            )
 
-        assert records == []
-        assert messages == []
+        assert result.enriched_records == []
+        assert result.raw_messages == []
         receiver.dead_letter_message.assert_called_once_with(
             msg,
             reason="InvalidJSON",
             error_description="Message body is not valid JSON",
         )
 
-    def test_loops_until_subscription_empty(self, connector_config):
-        """Continues receiving until subscription is drained (empty batch returned)."""
-        batch1 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
-        batch2 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3, 6)]
-        receiver = self._make_receiver([batch1, batch2])
-        renewer = MagicMock()
-        connector_config.max_messages = None  # no limit
-
-        with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
-
-        assert len(records) == 6
-        assert receiver.receive_messages.call_count == 3  # 2 batches + 1 empty
-
-    def test_logs_polling_heartbeat_before_receive(self, connector_config, caplog):
-        """Logs a polling heartbeat before the first receive_messages call."""
-        import logging
-
-        receiver = MagicMock()
-        receiver.receive_messages.return_value = []
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any("Polling subscription" in message for message in caplog.messages)
-        assert any("attempt 1" in message for message in caplog.messages)
-
-    def test_logs_empty_drain_includes_poll_count(self, connector_config, caplog):
-        """Empty drain log includes the number of receive poll attempts."""
-        import logging
-
-        receiver = MagicMock()
-        receiver.receive_messages.return_value = []
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any("after 1 poll(s)" in message for message in caplog.messages)
-
-    def test_logs_poll_count_increments_across_batches(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Polling attempt count increments per receive and drain log reflects total."""
-        import logging
-
-        batch1 = [make_mock_message("msg-1", '{"idx": 1}')]
-        batch2 = [make_mock_message("msg-2", '{"idx": 2}')]
-        receiver = self._make_receiver([batch1, batch2])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any("attempt 1" in message for message in caplog.messages)
-        assert any("attempt 2" in message for message in caplog.messages)
-        assert any("attempt 3" in message for message in caplog.messages)
-        assert any("after 3 poll(s)" in message for message in caplog.messages)
-
-    def test_logs_per_batch_metrics_for_valid_messages(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Logs received/accepted/cumulative metrics after processing a batch."""
-        import logging
-
-        batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
-        receiver = self._make_receiver([batch])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any(
-            "Batch 1:" in message
-            and "received 3" in message
-            and "accepted 3" in message
-            and "cumulative accepted 3" in message
-            for message in caplog.messages
-        )
-
-    def test_logs_per_batch_metrics_across_multiple_batches(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Logs per-batch metrics with cumulative accepted counts across polls."""
-        import logging
-
-        batch1 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
-        batch2 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3, 6)]
-        receiver = self._make_receiver([batch1, batch2])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any(
-            "Batch 1:" in message
-            and "received 3" in message
-            and "cumulative accepted 3" in message
-            for message in caplog.messages
-        )
-        assert any(
-            "Batch 2:" in message
-            and "received 3" in message
-            and "cumulative accepted 6" in message
-            for message in caplog.messages
-        )
-
-    def test_logs_max_messages_cutoff_with_batch_context(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """max_messages cutoff log includes the batch number where limit is hit."""
-        import logging
-
-        connector_config.max_messages = 3
+    def test_does_not_poll_subscription_more_than_once(self, connector_config):
+        """Issues exactly one receive_messages call regardless of batch size."""
         batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(5)]
         receiver = MagicMock()
         receiver.receive_messages.return_value = batch
         renewer = MagicMock()
 
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any(
-            "Reached max_messages limit (3)" in message and "batch 1" in message
-            for message in caplog.messages
-        )
-
-    def test_logs_final_summary_includes_batch_count(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Final summary log includes how many non-empty batches were processed."""
-        import logging
-
-        batch1 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
-        batch2 = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3, 6)]
-        receiver = self._make_receiver([batch1, batch2])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any("2 batch(es)" in message for message in caplog.messages)
-
-    def test_logs_invalid_json_and_dead_letter_counts_when_enabled(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Summary log reports invalid JSON outcomes when dead-lettering is enabled."""
-        import logging
-
-        connector_config.complete_messages_after_load = True
-        invalid = make_mock_message(
-            message_id="msg-invalid-dl",
-            body="this is not json {{{",
-        )
-        receiver = self._make_receiver([[invalid]])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any(
-            "1 invalid JSON" in message
-            and "dead-lettered: 1" in message
-            and "retained: 0" in message
-            for message in caplog.messages
-        )
-
-    def test_logs_invalid_json_and_retained_counts_when_dead_letter_disabled(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Summary log reports retained invalid JSON when dead-lettering is disabled."""
-        import logging
-
-        connector_config.complete_messages_after_load = False
-        invalid = make_mock_message(
-            message_id="msg-invalid-retained",
-            body="this is not json {{{",
-        )
-        receiver = self._make_receiver([[invalid]])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any(
-            "1 invalid JSON" in message
-            and "dead-lettered: 0" in message
-            and "retained: 1" in message
-            for message in caplog.messages
-        )
-
-    def test_logs_final_summary_with_mixed_valid_and_invalid(
-        self,
-        connector_config,
-        caplog,
-    ):
-        """Final summary reports accepted and invalid outcomes for mixed batches."""
-        import logging
-
-        connector_config.complete_messages_after_load = True
-        valid_1 = make_mock_message("msg-valid-1", '{"idx": 1}')
-        valid_2 = make_mock_message("msg-valid-2", '{"idx": 2}')
-        invalid = make_mock_message("msg-invalid", "this is not json {{{")
-        receiver = self._make_receiver([[valid_1, valid_2, invalid]])
-        renewer = MagicMock()
-
-        with (
-            caplog.at_level(logging.INFO),
-            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
-        ):
-            drain_messages(receiver, renewer, connector_config)
-
-        assert any(
-            "2 message(s)" in message
-            and "1 invalid JSON" in message
-            and "dead-lettered: 1" in message
-            for message in caplog.messages
-        )
-
-    def test_respects_max_messages_limit(self, connector_config):
-        """Stops receiving after max_messages is reached."""
-        batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(5)]
-        receiver = MagicMock()
-        receiver.receive_messages.return_value = batch
-        renewer = MagicMock()
-        connector_config.max_messages = 5  # from fixture, but let's be explicit
-
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            receive_message_batch(receiver, renewer, connector_config)
 
-        assert len(records) == 5
-        # Should not call receive_messages again after hitting limit
         assert receiver.receive_messages.call_count == 1
+
+    def test_passes_remaining_budget_as_max_count_when_smaller(self, connector_config):
+        """Uses remaining_budget instead of max_message_count when budget is tighter."""
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+
+        with disable_run_logger():
+            receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+                remaining_budget=3,
+            )
+
+        call_kwargs = receiver.receive_messages.call_args.kwargs
+        assert call_kwargs["max_message_count"] == 3
+
+    def test_uses_max_message_count_when_budget_is_larger(self, connector_config):
+        """Uses max_message_count when remaining_budget is larger than the batch cap."""
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+        connector_config.service_bus_config.max_message_count = 5
+
+        with disable_run_logger():
+            receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+                remaining_budget=100,
+            )
+
+        call_kwargs = receiver.receive_messages.call_args.kwargs
+        assert call_kwargs["max_message_count"] == 5
+
+    def test_uses_max_message_count_when_budget_is_none(self, connector_config):
+        """Uses max_message_count unchanged when no remaining_budget is provided."""
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+        connector_config.service_bus_config.max_message_count = 10
+
+        with disable_run_logger():
+            receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+                remaining_budget=None,
+            )
+
+        call_kwargs = receiver.receive_messages.call_args.kwargs
+        assert call_kwargs["max_message_count"] == 10
 
     def test_registers_each_message_with_renewer(self, connector_config):
         """Each received message is registered with the AutoLockRenewer."""
         msgs = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
-        receiver = self._make_receiver([msgs])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = msgs
         renewer = MagicMock()
 
         with disable_run_logger():
-            drain_messages(receiver, renewer, connector_config)
+            receive_message_batch(receiver, renewer, connector_config)
 
         assert renewer.register.call_count == 3
 
@@ -469,17 +276,22 @@ class TestDrainMessages:
             message_id="msg-bad-json-no-dl",
             body="this is not json {{{",
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with (
             caplog.at_level(logging.WARNING),
             patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
         ):
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+            )
 
-        assert records == []
-        assert messages == []
+        assert result.enriched_records == []
+        assert result.raw_messages == []
         receiver.dead_letter_message.assert_not_called()
         assert any("msg-bad-json-no-dl" in m for m in caplog.messages)
 
@@ -490,18 +302,109 @@ class TestDrainMessages:
             message_id="msg-bad-json-dl",
             body="this is not json {{{",
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+            )
 
-        assert records == []
-        assert messages == []
+        assert result.enriched_records == []
+        assert result.raw_messages == []
         receiver.dead_letter_message.assert_called_once_with(
             msg,
             reason="InvalidJSON",
             error_description="Message body is not valid JSON",
+        )
+
+    def test_logs_polling_message_before_receive(self, connector_config, caplog):
+        """Logs a message indicating it is polling before calling receive_messages."""
+        import logging
+
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            receive_message_batch(receiver, renewer, connector_config)
+
+        assert any("Polling subscription" in message for message in caplog.messages)
+
+    def test_logs_empty_batch_when_subscription_returns_nothing(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Logs an informational message when the receive call returns nothing."""
+        import logging
+
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = []
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            receive_message_batch(receiver, renewer, connector_config)
+
+        assert any("empty batch" in message for message in caplog.messages)
+
+    def test_logs_batch_receive_summary(self, connector_config, caplog):
+        """Logs received/accepted/invalid counts after processing a batch."""
+        import logging
+
+        batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(3)]
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = batch
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            receive_message_batch(receiver, renewer, connector_config)
+
+        assert any(
+            "3 messages received" in message and "3 accepted" in message
+            for message in caplog.messages
+        )
+
+    def test_logs_dead_letter_and_retained_counts_in_summary(
+        self,
+        connector_config,
+        caplog,
+    ):
+        """Summary log includes invalid JSON outcomes (dead-lettered and retained)."""
+        import logging
+
+        connector_config.complete_messages_after_load = True
+        invalid = make_mock_message(
+            message_id="msg-invalid-dl",
+            body="this is not json {{{",
+        )
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [invalid]
+        renewer = MagicMock()
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+        ):
+            receive_message_batch(receiver, renewer, connector_config)
+
+        assert any(
+            "1 invalid JSON" in message
+            and "dead-lettered: 1" in message
+            and "retained: 0" in message
+            for message in caplog.messages
         )
 
 
@@ -531,10 +434,10 @@ class TestCompleteMessages:
         messages = [MagicMock() for _ in range(3)]
 
         with disable_run_logger():
-            completed, failed = complete_messages(receiver, messages)
+            cr = complete_messages(receiver, messages)
 
-        assert completed == 3
-        assert failed == 0
+        assert cr.completed == 3
+        assert cr.failed == 0
         assert receiver.complete_message.call_count == 3
 
     def test_returns_zero_counts_for_empty_list(self):
@@ -542,10 +445,10 @@ class TestCompleteMessages:
         receiver = MagicMock()
 
         with disable_run_logger():
-            completed, failed = complete_messages(receiver, [])
+            cr = complete_messages(receiver, [])
 
-        assert completed == 0
-        assert failed == 0
+        assert cr.completed == 0
+        assert cr.failed == 0
 
     def test_handles_completion_failure_gracefully(self):
         """Logs failed completions and returns failed count without raising."""
@@ -554,10 +457,10 @@ class TestCompleteMessages:
         messages = [MagicMock(), MagicMock()]
 
         with disable_run_logger():
-            completed, failed = complete_messages(receiver, messages)
+            cr = complete_messages(receiver, messages)
 
-        assert completed == 0
-        assert failed == 2
+        assert cr.completed == 0
+        assert cr.failed == 2
         # Should not have raised
 
     def test_partial_completion_failure(self):
@@ -568,20 +471,15 @@ class TestCompleteMessages:
         messages = [MagicMock(), MagicMock()]
 
         with disable_run_logger():
-            completed, failed = complete_messages(receiver, messages)
+            cr = complete_messages(receiver, messages)
 
-        assert completed == 1
-        assert failed == 1
+        assert cr.completed == 1
+        assert cr.failed == 1
 
 
 @pytest.mark.unit
-class TestDrainMessagesMetadataEdgeCases:
-    """Additional tests for metadata enrichment edge cases in drain_messages."""
-
-    def _make_receiver(self, message_batches: list[list]) -> MagicMock:
-        receiver = MagicMock()
-        receiver.receive_messages.side_effect = [*message_batches, []]
-        return receiver
+class TestReceiveMessageBatchMetadataEdgeCases:
+    """Tests for metadata enrichment edge cases in receive_message_batch."""
 
     def test_enriches_enqueued_sequence_number(self, connector_config):
         """Record includes _enqueued_sequence_number from the Service Bus message."""
@@ -590,13 +488,14 @@ class TestDrainMessagesMetadataEdgeCases:
             body='{"key": "value"}',
         )
         msg.enqueued_sequence_number = 9999
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, _ = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(receiver, renewer, connector_config)
 
-        assert records[0]["_enqueued_sequence_number"] == 9999
+        assert result.enriched_records[0]["_enqueued_sequence_number"] == 9999
 
     def test_converts_bytes_application_properties_to_strings(self, connector_config):
         """Bytes keys and values in application_properties are decoded to strings."""
@@ -610,13 +509,14 @@ class TestDrainMessagesMetadataEdgeCases:
                 b"bytes_name_bytes_val": b"bytes_value2",
             },
         )
-        receiver = self._make_receiver([[msg]])
+        receiver = MagicMock()
+        receiver.receive_messages.return_value = [msg]
         renewer = MagicMock()
 
         with disable_run_logger():
-            records, _ = drain_messages(receiver, renewer, connector_config)
+            result = receive_message_batch(receiver, renewer, connector_config)
 
-        props = records[0]["_application_properties"]
+        props = result.enriched_records[0]["_application_properties"]
         assert props["string_key"] == "already_a_string"
         assert props["bytes_key"] == "bytes_value"
         assert isinstance(props["bytes_key"], str)
@@ -624,34 +524,55 @@ class TestDrainMessagesMetadataEdgeCases:
         assert props["bytes_name_bytes_val"] == "bytes_value2"
         assert all(isinstance(k, str) for k in props)
 
-    def test_max_messages_not_exceeded_by_batch_overshoot(self, connector_config):
-        """max_messages is never exceeded even when a batch contains more messages."""
-        # Batch has 8 messages but max_messages is 5
-        batch = [make_mock_message(f"msg-{i}", f'{{"idx": {i}}}') for i in range(8)]
+    def test_remaining_budget_caps_max_count_in_receive_call(self, connector_config):
+        """remaining_budget limits the max_count forwarded to receive_messages."""
         receiver = MagicMock()
-        receiver.receive_messages.return_value = batch
+        receiver.receive_messages.return_value = []
         renewer = MagicMock()
-        connector_config.max_messages = 5
+        connector_config.service_bus_config.max_message_count = 100
 
         with disable_run_logger():
-            records, messages = drain_messages(receiver, renewer, connector_config)
+            receive_message_batch(
+                receiver,
+                renewer,
+                connector_config,
+                remaining_budget=5,
+            )
 
-        assert len(records) == 5
-        assert len(messages) == 5
+        call_kwargs = receiver.receive_messages.call_args.kwargs
+        assert call_kwargs["max_message_count"] == 5
 
 
 @pytest.mark.unit
 class TestReceiveAndLoadMessages:
     """Tests for the receive_and_load_messages Prefect task."""
 
+    def _make_batch_sequence(self, *batches: tuple) -> list:
+        """Build side_effect for receive_message_batch ending with empty.
+
+        Each batch should be a (records, raw_messages) 2-tuple.
+        Returns a list of BatchResult objects ending with an empty one.
+        """
+        return [
+            BatchResult(
+                enriched_records=recs,
+                raw_messages=raw,
+                received_count=len(recs),
+            )
+            for recs, raw in batches
+        ] + [BatchResult()]
+
     def test_returns_none_when_subscription_empty(self, connector_config):
-        """Returns None without calling pipeline.run when no messages are available."""
+        """Returns None without calling pipeline.run when first batch is empty."""
         with (
             disable_run_logger(),
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=([], [])),
+            patch(
+                "asb.receive_message_batch",
+                return_value=BatchResult(),
+            ),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
             pipeline = MagicMock()
@@ -662,7 +583,7 @@ class TestReceiveAndLoadMessages:
         pipeline.run.assert_not_called()
 
     def test_runs_pipeline_when_messages_available(self, connector_config):
-        """pipeline.run is called with the dlt source when messages are drained."""
+        """pipeline.run is called with the dlt source when a batch has messages."""
         records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         load_info = MagicMock()
@@ -672,8 +593,11 @@ class TestReceiveAndLoadMessages:
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
-            patch("asb.complete_messages", return_value=(1, 0)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
             pipeline = MagicMock()
@@ -697,8 +621,11 @@ class TestReceiveAndLoadMessages:
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
-            patch("asb.complete_messages", return_value=(1, 0)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
             pipeline = MagicMock()
@@ -724,8 +651,11 @@ class TestReceiveAndLoadMessages:
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
-            patch("asb.complete_messages", return_value=(1, 0)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
             pipeline = MagicMock()
@@ -741,14 +671,17 @@ class TestReceiveAndLoadMessages:
         connector_config.complete_messages_after_load = True
         records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
-        mock_complete = MagicMock(return_value=(1, 0))
+        mock_complete = MagicMock(return_value=CompletionResult(completed=1))
 
         with (
             disable_run_logger(),
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
             patch("asb.complete_messages", mock_complete),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
@@ -770,7 +703,10 @@ class TestReceiveAndLoadMessages:
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
             patch("asb.complete_messages", mock_complete),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
@@ -783,14 +719,14 @@ class TestReceiveAndLoadMessages:
         mock_complete.assert_not_called()
 
     def test_messages_not_completed_when_flag_disabled(self, connector_config, caplog):
-        """complete_messages is NOT called when flag is False; skip log is emitted."""
+        """complete_messages is NOT called per batch when flag is False."""
         import logging
 
         connector_config.complete_messages_after_load = False
         records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         load_info = MagicMock()
-        mock_complete = MagicMock(return_value=(1, 0))
+        mock_complete = MagicMock(return_value=CompletionResult(completed=1))
 
         with (
             caplog.at_level(logging.INFO),
@@ -798,7 +734,10 @@ class TestReceiveAndLoadMessages:
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
             patch("asb.complete_messages", mock_complete),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
@@ -809,7 +748,7 @@ class TestReceiveAndLoadMessages:
 
         mock_complete.assert_not_called()
         assert result == load_info
-        assert any("Skipping message completion" in m for m in caplog.messages)
+        assert any("Skipping completion" in m for m in caplog.messages)
         assert any("DEV" in m for m in caplog.messages)
 
     def test_messages_completed_when_flag_enabled(self, connector_config):
@@ -818,14 +757,17 @@ class TestReceiveAndLoadMessages:
         records = [{"payload": {"event": "coupon_created"}, "_message_id": "m1"}]
         raw = [MagicMock()]
         load_info = MagicMock()
-        mock_complete = MagicMock(return_value=(1, 0))
+        mock_complete = MagicMock(return_value=CompletionResult(completed=1))
 
         with (
             disable_run_logger(),
             patch("asb.Secret.load") as mock_secret,
             patch("asb.ServiceBusClient.from_connection_string"),
             patch("asb.AutoLockRenewer"),
-            patch("asb.drain_messages", return_value=(records, raw)),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence((records, raw)),
+            ),
             patch("asb.complete_messages", mock_complete),
         ):
             mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
@@ -836,3 +778,245 @@ class TestReceiveAndLoadMessages:
 
         mock_complete.assert_called_once()
         assert result == load_info
+
+    def test_invalid_only_batch_does_not_stop_polling(self, connector_config):
+        """When a batch has only invalid JSON, polling continues for valid messages."""
+        connector_config.complete_messages_after_load = True
+        valid_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        valid_raw = [MagicMock()]
+        load_info = MagicMock()
+
+        # Batch 1: all invalid (received_count=1, enriched=[])
+        # Batch 2: valid messages
+        # Batch 3: empty — stops loop
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=[
+                    BatchResult(received_count=1),
+                    BatchResult(
+                        enriched_records=valid_records,
+                        raw_messages=valid_raw,
+                        received_count=1,
+                    ),
+                    BatchResult(),
+                ],
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = load_info
+
+            result = receive_and_load_messages.fn(pipeline, connector_config)
+
+        pipeline.run.assert_called_once()
+        assert result is load_info
+
+    def test_pipeline_run_called_once_per_non_empty_batch(self, connector_config):
+        """pipeline.run is invoked once for each batch, not once for all messages."""
+        connector_config.complete_messages_after_load = True
+        batch1_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        batch2_records = [{"payload": {"idx": 1}, "_message_id": "m2"}]
+        batch1_raw = [MagicMock()]
+        batch2_raw = [MagicMock()]
+        load_info = MagicMock()
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence(
+                    (batch1_records, batch1_raw),
+                    (batch2_records, batch2_raw),
+                ),
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = load_info
+
+            receive_and_load_messages.fn(pipeline, connector_config)
+
+        assert pipeline.run.call_count == 2
+
+    def test_complete_messages_called_once_per_batch(self, connector_config):
+        """complete_messages is invoked once per batch that was successfully loaded."""
+        connector_config.complete_messages_after_load = True
+        batch1_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        batch2_records = [{"payload": {"idx": 1}, "_message_id": "m2"}]
+        batch1_raw = [MagicMock()]
+        batch2_raw = [MagicMock()]
+        mock_complete = MagicMock(return_value=CompletionResult(completed=1))
+        load_info = MagicMock()
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence(
+                    (batch1_records, batch1_raw),
+                    (batch2_records, batch2_raw),
+                ),
+            ),
+            patch("asb.complete_messages", mock_complete),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = load_info
+
+            receive_and_load_messages.fn(pipeline, connector_config)
+
+        assert mock_complete.call_count == 2
+
+    def test_returns_last_load_info_from_multiple_batches(self, connector_config):
+        """Returns the LoadInfo from the final batch, not the first."""
+        connector_config.complete_messages_after_load = True
+        batch1_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        batch2_records = [{"payload": {"idx": 1}, "_message_id": "m2"}]
+        batch1_raw = [MagicMock()]
+        batch2_raw = [MagicMock()]
+        load_info_1 = MagicMock(name="load_info_1")
+        load_info_2 = MagicMock(name="load_info_2")
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence(
+                    (batch1_records, batch1_raw),
+                    (batch2_records, batch2_raw),
+                ),
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.side_effect = [load_info_1, load_info_2]
+
+            result = receive_and_load_messages.fn(pipeline, connector_config)
+
+        assert result is load_info_2
+
+    def test_later_batch_failure_does_not_affect_prior_completed_batches(
+        self,
+        connector_config,
+    ):
+        """Earlier completed batches are unaffected when a later batch load fails."""
+        connector_config.complete_messages_after_load = True
+        batch1_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        batch2_records = [{"payload": {"idx": 1}, "_message_id": "m2"}]
+        batch1_raw = [MagicMock()]
+        batch2_raw = [MagicMock()]
+        mock_complete = MagicMock(return_value=CompletionResult(completed=1))
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence(
+                    (batch1_records, batch1_raw),
+                    (batch2_records, batch2_raw),
+                ),
+            ),
+            patch("asb.complete_messages", mock_complete),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            # First batch succeeds, second batch load fails
+            pipeline.run.side_effect = [MagicMock(), RuntimeError("Load failed")]
+
+            with pytest.raises(RuntimeError, match="Load failed"):
+                receive_and_load_messages.fn(pipeline, connector_config)
+
+        # Batch 1 was completed, batch 2 was not
+        assert mock_complete.call_count == 1
+        from unittest.mock import ANY
+
+        mock_complete.assert_called_once_with(ANY, batch1_raw)
+
+    def test_skips_completion_for_each_batch_when_flag_disabled(
+        self,
+        connector_config,
+    ):
+        """complete_messages never called across multiple batches when flag is off."""
+        connector_config.complete_messages_after_load = False
+        batch1_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        batch2_records = [{"payload": {"idx": 1}, "_message_id": "m2"}]
+        batch1_raw = [MagicMock()]
+        batch2_raw = [MagicMock()]
+        mock_complete = MagicMock(return_value=CompletionResult(completed=1))
+
+        with (
+            disable_run_logger(),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence(
+                    (batch1_records, batch1_raw),
+                    (batch2_records, batch2_raw),
+                ),
+            ),
+            patch("asb.complete_messages", mock_complete),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = MagicMock()
+
+            receive_and_load_messages.fn(pipeline, connector_config)
+
+        mock_complete.assert_not_called()
+
+    def test_logs_cumulative_summary_at_end(self, connector_config, caplog):
+        """A final summary log is emitted after all batches complete."""
+        import logging
+
+        connector_config.complete_messages_after_load = True
+        batch1_records = [{"payload": {"idx": 0}, "_message_id": "m1"}]
+        batch2_records = [{"payload": {"idx": 1}, "_message_id": "m2"}]
+        batch1_raw = [MagicMock()]
+        batch2_raw = [MagicMock()]
+
+        with (
+            caplog.at_level(logging.INFO),
+            patch("asb.get_run_logger", return_value=logging.getLogger("asb")),
+            patch("asb.Secret.load") as mock_secret,
+            patch("asb.ServiceBusClient.from_connection_string"),
+            patch("asb.AutoLockRenewer"),
+            patch(
+                "asb.receive_message_batch",
+                side_effect=self._make_batch_sequence(
+                    (batch1_records, batch1_raw),
+                    (batch2_records, batch2_raw),
+                ),
+            ),
+            patch("asb.complete_messages", return_value=CompletionResult(completed=1)),
+        ):
+            mock_secret.return_value.get.return_value = "Endpoint=sb://mock"
+            pipeline = MagicMock()
+            pipeline.run.return_value = MagicMock()
+
+            receive_and_load_messages.fn(pipeline, connector_config)
+
+        assert any("Processing complete" in m for m in caplog.messages)
+        assert any("2 batch(es)" in m for m in caplog.messages)
+        assert any("2 record(s) loaded" in m for m in caplog.messages)

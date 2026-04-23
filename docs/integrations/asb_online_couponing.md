@@ -29,24 +29,28 @@ Each Service Bus topic is ingested independently on its own schedule, keeping pr
 Azure Service Bus (Incentives-OC-<env>)
         │  PEEK_LOCK + AutoLockRenewer
         ▼
-  drain_messages()
-        │  JSON parse + metadata enrichment
-        │  dead-letter on invalid JSON (PROD only; skipped in DEV/QA)
-        ▼
-    dlt source (JSONL staging, max_table_nesting=0)
-        │  merge on _message_id
-        ▼
-  Snowflake STG_PRD.asb_online_couponing.<table>
-        │
-        ▼
-  complete_messages()  ← PROD only; messages remain on subscription in DEV/QA
+┌─── per-batch loop ────────────────────────────────┐
+│                                                    │
+│  receive_message_batch()                           │
+│         │  JSON parse + metadata enrichment        │
+│         │  dead-letter on invalid JSON (PROD only) │
+│         ▼                                          │
+│     dlt source (JSONL staging, max_table_nesting=0)│
+│         │  merge on _message_id                    │
+│         ▼                                          │
+│  Snowflake STG_PRD.asb_online_couponing.<table>    │
+│         │                                          │
+│         ▼                                          │
+│  complete_messages()  ← PROD only, per batch       │
+│                                                    │
+└─── repeat until subscription empty ───────────────┘
 ```
 
 1. **Receive**: The :simple-prefect: **Prefect** `@task` opens a `ServiceBusClient` in `PEEK_LOCK` mode with an `AutoLockRenewer` to prevent lock expiry during long-running loads.
-2. **Drain**: Messages are pulled in batches (`max_message_count=100`, `max_wait_time=30s`) until the subscription is empty or `max_messages` is reached.
+2. **Receive Batch**: Messages are received in a single batch of up to `max_message_count` messages. This is repeated each cycle rather than draining the entire subscription upfront. The loop terminates when Service Bus returns an empty batch (`received_count == 0`). Batches containing only invalid JSON messages (all dead-lettered/skipped) do not stop the loop — polling continues until a genuinely empty batch is returned.
 3. **Parse & Enrich**: Each message body is parsed as JSON and stored intact under a `payload` column. Service Bus metadata is captured as top-level typed columns alongside `payload`. In `PROD`, messages with invalid JSON bodies are dead-lettered and skipped. In `DEV` and `QA`, invalid messages are logged as a warning and skipped without being dead-lettered, leaving them on the subscription.
-4. **Load**: Enriched records are passed to a dlt pipeline using the `merge` write disposition with `_message_id` as the merge key, providing idempotent upserts. Snowflake loads use `jsonl` staging so the nested `payload` value lands as a structured `VARIANT` object instead of an escaped JSON string.
-5. **Complete** *(PROD only)*: After a successful dlt load, all received messages are permanently completed (removed from the subscription). If the load fails, messages remain locked and are re-delivered on the next run. In `DEV` and `QA`, this step is skipped entirely — messages remain on the subscription for re-use across multiple runs without re-seeding.
+4. **Load**: Enriched records from the current batch are passed to a dlt pipeline using the `merge` write disposition with `_message_id` as the merge key, providing idempotent upserts. Each batch is loaded independently — the pipeline does not accumulate records across batches before loading. Snowflake loads use `jsonl` staging so the nested `payload` value lands as a structured `VARIANT` object instead of an escaped JSON string.
+5. **Complete** *(PROD only)*: After each batch loads successfully, that batch's messages are permanently completed immediately — before the next batch is even received. This per-batch settlement means the lock hold window per message equals the time to load one batch only, not the full subscription drain. If a batch load fails, only that batch's messages remain locked and are re-delivered on the next run; all previously completed batches are already settled. In `DEV` and `QA`, this step is skipped entirely — messages remain on the subscription for re-use across multiple runs without re-seeding.
 
 !!! info "Non-destructive DEV/QA runs"
     In `DEV` and `QA` environments, `complete_messages_after_load` defaults to `False`. Messages are received and loaded to :simple-snowflake: **Snowflake** but are **never** completed or dead-lettered, so the subscription retains all its messages between runs. This eliminates the need to manually re-seed non-production topics for repeated testing. To force completion for a specific non-PROD deployment, add `complete_messages_after_load: true` to its parameters in `prefect.yaml`.
@@ -58,10 +62,21 @@ Azure Service Bus (Incentives-OC-<env>)
 - **Configuration**: `prefect/connectors/asb_online_couponing/config.py`
 - **Deployment**: `prefect/connectors/asb_online_couponing/prefect.yaml`
 
+#### Internal Result Types
+
+`asb.py` defines three dataclasses that carry metrics and results through the processing loop. These are implementation details — they don't appear in configuration or logs directly — but are useful context when reading or extending the module.
+
+| Type | Returned by | Purpose |
+|------|-------------|---------|
+| `BatchResult` | `receive_message_batch()` | Holds enriched records, raw messages, and receive-side metrics (`received_count`, `invalid_json_count`, `dead_lettered_count`) for a single poll cycle. Properties `is_empty` and `has_valid_records` drive loop control; `accepted_count` is used for budget tracking and logging. |
+| `CompletionResult` | `complete_messages()` | Holds `completed` and `failed` counts from a single completion pass. |
+| `ProcessingStats` | internal to `receive_and_load_messages()` | Accumulates totals across all batches (`processed_batches`, `total_loaded`, `total_completed`, `total_failed_completions`) and emits the final summary log line. |
+
 ### Key Features
 
-- ✅ **PEEK_LOCK with AutoLockRenewer** – locks are renewed for up to 5 minutes, preventing expiry during large loads
+- ✅ **PEEK_LOCK with AutoLockRenewer** – locks are renewed per batch; since each batch is completed immediately after loading, the lock hold duration equals the time to load one batch only, eliminating `MessageLockLostError` on large subscription backlogs
 - ✅ **At-least-once delivery** – messages are completed only after a confirmed successful :simple-snowflake: **Snowflake** load (PROD only)
+- ✅ **Per-batch settlement** – messages are completed immediately after each batch loads, so only the current in-flight batch is replayed if a later batch fails
 - ✅ **Non-destructive DEV/QA runs** – messages are never completed or dead-lettered in non-production environments, enabling repeated test runs without re-seeding topics
 - ✅ **Dead-letter queue** – invalid JSON messages are dead-lettered automatically in PROD, never blocking the pipeline
 - ✅ **Merge deduplication** – dlt `merge` write disposition using `_message_id` ensures idempotent re-runs
@@ -145,7 +160,7 @@ Each Azure Service Bus topic maps to a dedicated :simple-snowflake: **Snowflake*
 | `connection_string_block_name` | `str` | *(required)* | :simple-prefect: **Prefect** `Secret` block holding the Service Bus connection string. |
 | `topic_name` | `str` | *(required)* | Azure Service Bus topic name. |
 | `subscription_name` | `str` | `"datahub-peng-dif"` | Topic subscription name. |
-| `max_message_count` | `int` | `100` | Messages per batch receive call. |
+| `max_message_count` | `int` | `100` | Controls both the receive batch size (messages fetched per `receive_message_batch()` call) and the load unit size (records passed to dlt per cycle). Smaller values reduce lock hold duration per batch at the cost of more round-trips. |
 | `max_wait_time` | `int` | `30` | Seconds to wait for messages before returning an empty batch. |
 | `prefetch_count` | `int` | `0` | Number of messages to prefetch. `0` disables prefetching. |
 | `max_lock_renewal_duration` | `int` | `300` | Seconds the `AutoLockRenewer` will keep renewing a message lock. |
@@ -294,9 +309,9 @@ All schedules use the `Europe/Berlin` timezone.
 !!! warning "Message Lock Expiry"
     **Symptom**: `azure.servicebus.exceptions.MessageLockLostError`
 
-    **Cause**: A batch load took longer than `max_lock_renewal_duration` (300 seconds / 5 minutes).
+    **Cause**: Because messages are now completed per batch (immediately after each batch loads), `MessageLockLostError` on `complete_messages()` calls is **not expected in normal operation**. If it still occurs, `max_lock_renewal_duration` is too short for the time required to load a single batch.
 
-    **Resolution**: Increase `max_lock_renewal_duration` in the deployment parameters. Consider reducing `max_message_count` to process smaller batches.
+    **Resolution**: Increase `max_lock_renewal_duration` in the deployment parameters, or reduce `max_message_count` to decrease the load time per batch. Note that unlike the previous drain-then-load approach, the lock only needs to survive one batch load, not the full subscription drain.
 
 !!! warning "Authentication Failures"
     **Symptom**: `azure.servicebus.exceptions.ServiceBusAuthenticationError` or Snowflake connection error at startup.
