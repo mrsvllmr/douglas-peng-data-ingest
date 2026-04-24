@@ -292,8 +292,26 @@ stages:
       - testing_connectors
     displayName: 🚀 Release to Production environment
     jobs:
+      - job: manual_approval
+        displayName: 🙋 Wait for manual approval
+        pool: server
+        timeoutInMinutes: 4320
+        steps:
+          - task: ManualValidation@1
+            timeoutInMinutes: 1440
+            inputs:
+              notifyUsers: '[DataHub]\Platform Engineering'
+              approvers: '[DataHub]\Platform Engineering'
+              instructions: 'Please review the test results and approve to proceed with the production deployment.'
+              onTimeout: reject
+
       - job: prefect_deploy_prod
-        condition: ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+        dependsOn: manual_approval
+        condition: |
+          and(
+            succeeded('manual_approval'),
+            ne(stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'], '{}')
+          )
         container: dif-devops-runner
         strategy:
           matrix: $[ stageDependencies.pre_deployment_tasks.list_connectors.outputs['set_matrix.connectorMatrix'] ]
@@ -332,6 +350,8 @@ stages:
             displayName: ⏫ Deploy all Flows to Prefect PROD environment
 
       - job: publish_mkdocs
+        dependsOn: manual_approval
+        condition: succeeded('manual_approval')
         container: dif-devops-runner
         displayName: 📖 Publish MkDocs content to Google Cloud Storage (PROD)
         steps:
