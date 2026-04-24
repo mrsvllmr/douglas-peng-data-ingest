@@ -340,15 +340,17 @@ stages:
             timeoutInMinutes: 10
             displayName: 🔑 Set credentials for general Prefect Block
 
+  - stage: pytest
+    displayName: 🧪 Run unit and integration tests
+    dependsOn: prepare_and_check
+    jobs:
       - job: pytest
-        dependsOn:
-          - connector_changes
         strategy:
-          matrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+          matrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         variables:
-          connectorMatrix: $[ dependencies.connector_changes.outputs['set_matrix.connectorMatrix'] ]
+          connectorMatrix: $[ stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'] ]
         displayName: 🧪 Run unit/integration tests for connector…
-        condition: ne(dependencies.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
+        condition: ne(stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
         steps:
           - checkout: self
             displayName: ℹ️ Checkout with branch "$(Build.SourceBranchName)"
@@ -432,7 +434,9 @@ stages:
 
   - stage: deploy_connectors
     displayName: ⏫ Deploy Prefect connectors
-    dependsOn: prepare_and_check
+    dependsOn:
+      - prepare_and_check
+      - pytest
     jobs:
       - job: prefect_deploy
         condition: ne(stageDependencies.prepare_and_check.connector_changes.outputs['set_matrix.connectorMatrix'], '{}')
@@ -479,6 +483,7 @@ stages:
     displayName: ⚗️ Validate connector deployments in Prefect
     dependsOn:
       - prepare_and_check
+      - pytest
       - deploy_connectors
     jobs:
       - job: prefect_testing
