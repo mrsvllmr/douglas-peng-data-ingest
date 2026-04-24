@@ -1,4 +1,4 @@
-FROM prefecthq/prefect:3.3.7-python3.11
+FROM prefecthq/prefect:3.6.27-python3.11
 RUN apt-get update
 
 # Copy repo contents

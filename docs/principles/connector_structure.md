@@ -270,7 +270,7 @@ The [deployment definition](orchestration.md) file for the connector. **Must** i
 
     ```yaml
     name: my_new_connector
-    prefect-version: 3.3.7
+    prefect-version: 3.6.27
 
     build:
     - prefect.deployments.steps.run_shell_script:
@@ -288,7 +288,7 @@ The [deployment definition](orchestration.md) file for the connector. **Must** i
 
     - prefect_docker.deployments.steps.build_docker_image:
         id: build_image
-        requires: prefect-docker==0.6.2
+        requires: prefect-docker==0.7.1
         image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-my-connector
         tag: "{{ get-execution-env.stdout }}"
         dockerfile: prefect/connectors/my_new_connector/Dockerfile
@@ -299,7 +299,7 @@ The [deployment definition](orchestration.md) file for the connector. **Must** i
 
     push:
     - prefect_docker.deployments.steps.push_docker_image:
-        requires: prefect-docker==0.6.2
+        requires: prefect-docker==0.7.1
         image_name: "{{ build_image.image_name }}"
         tag: "{{ build_image.tag }}"
         credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"

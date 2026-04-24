@@ -45,7 +45,7 @@ prefect/connectors/
 
 # 2. Project metadata
 name: <Project Name>
-prefect-version: 3.3.7
+prefect-version: 3.6.27
 
 # 3. Build steps
 build:
@@ -365,7 +365,7 @@ build:
   # Build Docker image
   - prefect_docker.deployments.steps.build_docker_image:
       id: build_image
-      requires: prefect-docker==0.6.2
+      requires: prefect-docker==0.7.1
       image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-bigquery-emarsys-dlt
       tag: "{{ get-execution-env.stdout }}"
       dockerfile: prefect/connectors/bigquery_emarsys/Dockerfile
@@ -388,7 +388,7 @@ build:
 ```yaml
 push:
   - prefect_docker.deployments.steps.push_docker_image:
-      requires: prefect-docker==0.6.2
+      requires: prefect-docker==0.7.1
       image_name: "{{ build_image.image_name }}"
       tag: "{{ build_image.tag }}"
       credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"

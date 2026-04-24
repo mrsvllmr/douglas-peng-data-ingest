@@ -16,12 +16,12 @@ dev = [
     "pytest-mock==3.15.1",
     "mkdocs-material==9.5.0",
     "mkdocs-git-revision-date-localized-plugin==1.4.7",
-    "prefect==3.3.7",
-    "prefect-shell==0.3.1",
-    "prefect-snowflake==0.28.5",
-    "prefect-docker==0.6.2",
-    "prefect-sqlalchemy==0.5.2",
-    "prefect-gcp[bigquery]==0.6.6",
+    "prefect==3.6.27",
+    "prefect-shell==0.3.5",
+    "prefect-snowflake==0.28.7",
+    "prefect-docker==0.7.1",
+    "prefect-sqlalchemy==0.6.1",
+    "prefect-gcp[bigquery]==0.6.17",
     "google-cloud-secret-manager>=2.23.1",
     "google-auth>=2.0.0",
     "google-auth-oauthlib>=1.0.0",
@@ -38,12 +38,12 @@ azure-pipelines = [
     "pytest-mock==3.15.1",
     "mkdocs-material==9.5.0",
     "mkdocs-git-revision-date-localized-plugin==1.4.7",
-    "prefect==3.3.7",
-    "prefect-shell==0.3.1",
-    "prefect-snowflake==0.28.5",
-    "prefect-docker==0.6.2",
-    "prefect-sqlalchemy==0.5.2",
-    "prefect-gcp[bigquery]==0.6.6",
+    "prefect==3.6.27",
+    "prefect-shell==0.3.5",
+    "prefect-snowflake==0.28.7",
+    "prefect-docker==0.7.1",
+    "prefect-sqlalchemy==0.6.1",
+    "prefect-gcp[bigquery]==0.6.17",
     "gitpython==3.1.45",
     "commitizen==4.9.1",
     "google-cloud-storage>=2.18.2",
@@ -63,18 +63,18 @@ azure-pipelines = [
 ###############################
 
 message_broker_dlt = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
-    "prefect-gcp[bigquery]==0.6.6",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
+    "prefect-gcp[bigquery]==0.6.17",
     "dlt[snowflake,filesystem]~=1.12.3",
     "gcsfs>=2025.5.1",
     "teams-notifier",
 ]
 adobe_analytics_dlt = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "dlt[snowflake,filesystem]~=1.12.3",
-    "prefect-gcp==0.6.6",
+    "prefect-gcp==0.6.17",
     "pyarrow==21.0.0",
     "pandas==2.2.0",
     "gcsfs>=2025.5.1",
@@ -82,78 +82,78 @@ adobe_analytics_dlt = [
     "teams-notifier",
 ]
 bigquery_emarsys = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "dlt[snowflake]~=1.16.0",
-    "prefect-gcp==0.6.6",
+    "prefect-gcp==0.6.17",
     "sqlalchemy-bigquery[bqstorage]==1.14.0",
     "numpy>=1.26.0",
     "snowflake-connector-python[secure-local-storage]==4.2.0",
     "teams-notifier",
 ]
 tagetik = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "dlt[snowflake]~=1.12.3",
     "ijson>=3.4.0",
     "teams-notifier",
 ]
 zenloop = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "dlt[snowflake]~=1.12.3",
     "teams-notifier",
 ]
 criteo = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "dlt[snowflake]~=1.12.3",
     "teams-notifier",
 ]
 funnel = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "pandas==2.2.0",
     "teams-notifier",
 ]
 adtriba = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "pandas==2.2.0",
     "pyarrow>=17.0.0",
     "teams-notifier",
 ]
 adjust = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "snowflake-connector-python[pandas]==3.17.4",
     "teams-notifier",
 ]
 azure_blob = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "azure-storage-blob~=12.23",
     "pandas==2.2.0",
     "teams-notifier",
 ]
-geocoding = ["prefect==3.3.7", "prefect-snowflake==0.28.5", "teams-notifier"]
+geocoding = ["prefect==3.6.27", "prefect-snowflake==0.28.7", "teams-notifier"]
 epay = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "paramiko>=3.0",
     "dlt[snowflake]~=1.16.0",
     "pyarrow>=17.0.0",
     "teams-notifier",
 ]
 meta_store_sales = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "requests>=2.31.0",
     "teams-notifier",
 ]
 google_ads_store_sales = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "google-ads==29.0.0",
     "pydantic>=2.0.0",
     "snowflake-connector-python[secure-local-storage]==4.2.0",
@@ -161,8 +161,8 @@ google_ads_store_sales = [
     "teams-notifier",
 ]
 asb_online_couponing = [
-    "prefect==3.3.7",
-    "prefect-snowflake==0.28.5",
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
     "dlt[snowflake]==1.23.0",
     "azure-servicebus==7.14.3",
     "pyarrow==21.0.0",

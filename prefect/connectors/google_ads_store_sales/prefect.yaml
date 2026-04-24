@@ -1,5 +1,5 @@
 name: google-ads-store-sales
-prefect-version: 3.3.7
+prefect-version: 3.6.27
 
 build:
   - prefect.deployments.steps.run_shell_script:
@@ -12,7 +12,7 @@ build:
 
   - prefect_docker.deployments.steps.build_docker_image:
       id: build_image
-      requires: prefect-docker==0.6.2
+      requires: prefect-docker==0.7.1
       image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-google-ads-store-sales
       tag: "{{ get-execution-env.stdout }}"
       dockerfile: prefect/connectors/google_ads_store_sales/Dockerfile
@@ -24,7 +24,7 @@ build:
         UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
 push:
   - prefect_docker.deployments.steps.push_docker_image:
-      requires: prefect-docker==0.6.2
+      requires: prefect-docker==0.7.1
       image_name: "{{ build_image.image_name }}"
       tag: "{{ build_image.tag }}"
       credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
