@@ -26,7 +26,7 @@ class TestServiceBusSource:
         )
 
         assert source.subscription_name == "datahub-peng-dif"
-        assert source.max_message_count == 100
+        assert source.max_message_count == 10000
         assert source.max_wait_time == 30
         assert source.prefetch_count == 0
         assert source.max_lock_renewal_duration == 300

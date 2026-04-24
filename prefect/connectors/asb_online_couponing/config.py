@@ -64,7 +64,7 @@ class ServiceBusSource:
         subscription_name: Name of the topic subscription.
             Defaults to "datahub-peng-dif".
         max_message_count: Maximum number of messages to receive per batch call.
-            Defaults to 100.
+            Defaults to 10000.
         max_wait_time: Maximum time in seconds to wait for messages in each receive
             call before returning. Defaults to 30.
         prefetch_count: Number of messages to prefetch into a local buffer.
@@ -78,7 +78,7 @@ class ServiceBusSource:
     connection_string_block_name: str
     topic_name: str
     subscription_name: str = "datahub-peng-dif"
-    max_message_count: int = 100
+    max_message_count: int = 10000
     max_wait_time: int = 30
     prefetch_count: int = 0
     max_lock_renewal_duration: int = 300

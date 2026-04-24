@@ -141,6 +141,7 @@ deployments:
           connection_string_block_name: asb-oc-coupon-personalization-prd
           topic_name: oc-coupon-personalization
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
@@ -163,6 +164,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-coupon-prd
           topic_name: oc-datalake-coupon
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
@@ -185,6 +187,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-promotion-prd
           topic_name: oc-datalake-promotion
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
@@ -207,6 +210,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-transaction-prd
           topic_name: oc-datalake-transaction
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_prd
         refresh_mode: null
@@ -235,6 +239,7 @@ deployments:
           connection_string_block_name: asb-oc-coupon-personalization-stg
           topic_name: oc-coupon-personalization
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
@@ -257,6 +262,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-coupon-stg
           topic_name: oc-datalake-coupon
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
@@ -279,6 +285,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-promotion-stg
           topic_name: oc-datalake-promotion
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
@@ -301,6 +308,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-transaction-stg
           topic_name: oc-datalake-transaction
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_qa
         refresh_mode: null
@@ -332,6 +340,7 @@ deployments:
           connection_string_block_name: asb-oc-datalake-coupon-stg
           topic_name: oc-datalake-coupon
           subscription_name: datahub-peng-dif
+          max_message_count: 10000
         snowflake_config:
           <<: *snowflake_test
         refresh_mode: null
