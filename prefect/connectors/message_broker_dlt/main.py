@@ -23,7 +23,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import dlt
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import MessageBrokerConfig
 from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
 from dlt.sources import DltResource, DltSource
@@ -139,7 +139,8 @@ def load_to_snowflake(
 
 @flow(
     name="copy-message-broker-to-snowflake",
-    on_failure=[create_on_failure_hook("message_broker_dlt")],
+    on_failure=[send_msteams_notification("message_broker_dlt", event="failure")],
+    on_crashed=[send_msteams_notification("message_broker_dlt", event="crash")],
 )
 def copy_message_broker_to_snowflake(
     config: MessageBrokerConfig,

@@ -26,7 +26,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import dlt
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from asb import receive_and_load_messages
 from config import (
     AsbOnlineCouponingConfig,  # noqa: TC002 — dlt evaluates annotations at runtime
@@ -39,7 +39,8 @@ from prefect import flow, get_run_logger
 
 @flow(
     name="copy-asb-online-couponing-to-snowflake",
-    on_failure=[create_on_failure_hook("asb_online_couponing")],
+    on_failure=[send_msteams_notification("asb_online_couponing", event="failure")],
+    on_crashed=[send_msteams_notification("asb_online_couponing", event="crash")],
 )
 def copy_asb_online_couponing_to_snowflake(
     config: AsbOnlineCouponingConfig,

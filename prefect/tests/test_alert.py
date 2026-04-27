@@ -60,12 +60,12 @@ def patch_runtime(mocker: MagicMock):
 
 
 # ---------------------------------------------------------------------------
-# send_flow_failure_alert — happy path
+# send_flow_alert — happy path
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_calls_send_card(
+def test_send_flow_alert_calls_send_card(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
@@ -73,10 +73,11 @@ def test_send_flow_failure_alert_calls_send_card(
     mock_send = mocker.patch("alert.send_card", return_value=_SUCCESS_RESPONSE)
     patch_runtime(deployment_name="my_connector_prod")
 
-    result = alert.send_flow_failure_alert(
+    result = alert.send_flow_alert(
         webhook_url=_WEBHOOK,
         notify_users=_NOTIFY_USERS,
         connector_name="my_connector",
+        event="failure",
     )
 
     assert result == _SUCCESS_RESPONSE
@@ -90,10 +91,13 @@ def test_send_flow_failure_alert_calls_send_card(
     assert variables["environment"] == "PROD"
     assert variables["notify_users"] == _NOTIFY_USERS
     assert "prefect_ui_url" in variables
+    assert variables["alert_title"] == "[DIF] Connector Flow Failed"
+    assert variables["alert_style"] == "attention"
+    assert variables["alert_color"] == "Attention"
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_with_error_details(
+def test_send_flow_alert_with_error_details(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
@@ -101,10 +105,11 @@ def test_send_flow_failure_alert_with_error_details(
     mock_send = mocker.patch("alert.send_card", return_value=_SUCCESS_RESPONSE)
     patch_runtime()
 
-    alert.send_flow_failure_alert(
+    alert.send_flow_alert(
         webhook_url=_WEBHOOK,
         notify_users=_NOTIFY_USERS,
         connector_name="my_connector",
+        event="failure",
         error_details="SnowflakeError: connection timeout after 30s",
     )
 
@@ -113,7 +118,7 @@ def test_send_flow_failure_alert_with_error_details(
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_prefect_ui_url_contains_flow_run_id(
+def test_send_flow_alert_prefect_ui_url_contains_flow_run_id(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
@@ -121,10 +126,11 @@ def test_send_flow_failure_alert_prefect_ui_url_contains_flow_run_id(
     mock_send = mocker.patch("alert.send_card", return_value=_SUCCESS_RESPONSE)
     patch_runtime(flow_run_id="run-xyz-789")
 
-    alert.send_flow_failure_alert(
+    alert.send_flow_alert(
         webhook_url=_WEBHOOK,
         notify_users=[],
         connector_name="my_connector",
+        event="failure",
     )
 
     variables = mock_send.call_args.kwargs["variables"]
@@ -132,12 +138,12 @@ def test_send_flow_failure_alert_prefect_ui_url_contains_flow_run_id(
 
 
 # ---------------------------------------------------------------------------
-# send_flow_failure_alert — error handling
+# send_flow_alert — error handling
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_handles_notifier_error(
+def test_send_flow_alert_handles_notifier_error(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
@@ -147,26 +153,28 @@ def test_send_flow_failure_alert_handles_notifier_error(
     mocker.patch("alert.send_card", side_effect=TeamsNotifierError("webhook failed"))
     patch_runtime()
 
-    result = alert.send_flow_failure_alert(
+    result = alert.send_flow_alert(
         webhook_url=_WEBHOOK,
         notify_users=_NOTIFY_USERS,
         connector_name="my_connector",
+        event="failure",
     )
 
     assert result is None
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_empty_webhook_skips_send(
+def test_send_flow_alert_empty_webhook_skips_send(
     mocker: MagicMock,
 ) -> None:
     """Verify an empty webhook_url is a safe no-op — send_card is never called."""
     mock_send = mocker.patch("alert.send_card")
 
-    result = alert.send_flow_failure_alert(
+    result = alert.send_flow_alert(
         webhook_url="",
         notify_users=_NOTIFY_USERS,
         connector_name="my_connector",
+        event="failure",
     )
 
     assert result is None
@@ -174,12 +182,63 @@ def test_send_flow_failure_alert_empty_webhook_skips_send(
 
 
 # ---------------------------------------------------------------------------
-# send_flow_failure_alert — runtime context fallbacks
+# send_flow_alert — event config
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_without_scheduled_start_time(
+def test_send_flow_alert_failure_event_sets_correct_card_variables(
+    mocker: MagicMock,
+    patch_runtime,
+) -> None:
+    """Verify event='failure' produces failure-specific card variables."""
+    mock_send = mocker.patch("alert.send_card", return_value=_SUCCESS_RESPONSE)
+    patch_runtime(flow_run_name="tricky-tapir")
+
+    alert.send_flow_alert(
+        webhook_url=_WEBHOOK,
+        notify_users=[],
+        connector_name="my_connector",
+        event="failure",
+    )
+
+    variables = mock_send.call_args.kwargs["variables"]
+    assert variables["alert_title"] == "[DIF] Connector Flow Failed"
+    assert variables["alert_style"] == "attention"
+    assert variables["alert_color"] == "Attention"
+    assert "failed" in variables["error_message"]
+
+
+@pytest.mark.unit
+def test_send_flow_alert_crash_event_sets_correct_card_variables(
+    mocker: MagicMock,
+    patch_runtime,
+) -> None:
+    """Verify event='crash' produces crash-specific card variables."""
+    mock_send = mocker.patch("alert.send_card", return_value=_SUCCESS_RESPONSE)
+    patch_runtime(flow_run_name="tricky-tapir")
+
+    alert.send_flow_alert(
+        webhook_url=_WEBHOOK,
+        notify_users=[],
+        connector_name="my_connector",
+        event="crash",
+    )
+
+    variables = mock_send.call_args.kwargs["variables"]
+    assert variables["alert_title"] == "[DIF] Connector Flow Crashed"
+    assert variables["alert_style"] == "warning"
+    assert variables["alert_color"] == "Warning"
+    assert "crashed" in variables["error_message"]
+
+
+# ---------------------------------------------------------------------------
+# send_flow_alert — runtime context fallbacks
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_send_flow_alert_without_scheduled_start_time(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
@@ -189,10 +248,11 @@ def test_send_flow_failure_alert_without_scheduled_start_time(
     # Override to None specifically (the fixture sets a default non-None value)
     mocker.patch("prefect.runtime.flow_run.scheduled_start_time", None)
 
-    result = alert.send_flow_failure_alert(
+    result = alert.send_flow_alert(
         webhook_url=_WEBHOOK,
         notify_users=[],
         connector_name="my_connector",
+        event="failure",
     )
 
     assert result is not None
@@ -202,7 +262,7 @@ def test_send_flow_failure_alert_without_scheduled_start_time(
 
 
 @pytest.mark.unit
-def test_send_flow_failure_alert_empty_notify_users(
+def test_send_flow_alert_empty_notify_users(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
@@ -210,10 +270,11 @@ def test_send_flow_failure_alert_empty_notify_users(
     mock_send = mocker.patch("alert.send_card", return_value=_SUCCESS_RESPONSE)
     patch_runtime()
 
-    alert.send_flow_failure_alert(
+    alert.send_flow_alert(
         webhook_url=_WEBHOOK,
         notify_users=[],
         connector_name="my_connector",
+        event="failure",
     )
 
     variables = mock_send.call_args.kwargs["variables"]
@@ -318,25 +379,25 @@ def test_resolve_teams_params_config_not_a_dict() -> None:
 
 
 # ---------------------------------------------------------------------------
-# create_on_failure_hook
+# send_msteams_notification
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.unit
-def test_create_on_failure_hook_sends_alert(
+def test_send_msteams_notification_sends_alert(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
-    """Verify the factory-created hook calls send_flow_failure_alert correctly."""
+    """Verify the factory-created hook calls send_flow_alert correctly."""
     mock_send = mocker.patch(
-        "alert.send_flow_failure_alert",
+        "alert.send_flow_alert",
         return_value=_SUCCESS_RESPONSE,
     )
     mock_logger = mocker.MagicMock()
     mocker.patch("prefect.logging.loggers.flow_run_logger", return_value=mock_logger)
     patch_runtime()
 
-    hook = alert.create_on_failure_hook("my_connector")
+    hook = alert.send_msteams_notification("my_connector", event="failure")
 
     mock_run = mocker.MagicMock()
     mock_run.parameters = {
@@ -354,23 +415,24 @@ def test_create_on_failure_hook_sends_alert(
         webhook_url=_WEBHOOK,
         notify_users=_NOTIFY_USERS,
         connector_name="my_connector",
+        event="failure",
     )
     mock_logger.info.assert_called_once()
 
 
 @pytest.mark.unit
-def test_create_on_failure_hook_no_webhook_no_crash(
+def test_send_msteams_notification_no_webhook_no_crash(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
     """Verify the hook does not crash when no Teams params are present."""
     mock_send = mocker.patch(
-        "alert.send_flow_failure_alert",
+        "alert.send_flow_alert",
         return_value=None,
     )
     patch_runtime()
 
-    hook = alert.create_on_failure_hook("my_connector")
+    hook = alert.send_msteams_notification("my_connector", event="failure")
 
     mock_run = mocker.MagicMock()
     mock_run.parameters = {"config": {"dataset_name": "foo"}}
@@ -383,22 +445,23 @@ def test_create_on_failure_hook_no_webhook_no_crash(
         webhook_url="",
         notify_users=[],
         connector_name="my_connector",
+        event="failure",
     )
 
 
 @pytest.mark.unit
-def test_create_on_failure_hook_bakes_in_connector_name(
+def test_send_msteams_notification_bakes_in_connector_name(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
     """Verify the factory bakes in the correct connector_name."""
     mock_send = mocker.patch(
-        "alert.send_flow_failure_alert",
+        "alert.send_flow_alert",
         return_value=None,
     )
     patch_runtime()
 
-    hook = alert.create_on_failure_hook("adobe_analytics_dlt")
+    hook = alert.send_msteams_notification("adobe_analytics_dlt", event="failure")
 
     mock_run = mocker.MagicMock()
     mock_run.parameters = {}
@@ -411,19 +474,19 @@ def test_create_on_failure_hook_bakes_in_connector_name(
 
 
 @pytest.mark.unit
-def test_create_on_failure_hook_no_log_when_no_response(
+def test_send_msteams_notification_no_log_when_no_response(
     mocker: MagicMock,
     patch_runtime,
 ) -> None:
-    """Verify the hook does not log when send_flow_failure_alert returns None."""
+    """Verify the hook does not log when send_flow_alert returns None."""
     mocker.patch(
-        "alert.send_flow_failure_alert",
+        "alert.send_flow_alert",
         return_value=None,
     )
     mock_flow_run_logger = mocker.patch("prefect.logging.loggers.flow_run_logger")
     patch_runtime()
 
-    hook = alert.create_on_failure_hook("my_connector")
+    hook = alert.send_msteams_notification("my_connector", event="failure")
 
     mock_run = mocker.MagicMock()
     mock_run.parameters = {}
@@ -433,3 +496,32 @@ def test_create_on_failure_hook_no_log_when_no_response(
     hook(mock_flow, mock_run, mock_state)
 
     mock_flow_run_logger.assert_not_called()
+
+
+@pytest.mark.unit
+def test_send_msteams_notification_passes_crash_event(
+    mocker: MagicMock,
+    patch_runtime,
+) -> None:
+    """Verify the factory bakes in event='crash' when requested."""
+    mock_send = mocker.patch(
+        "alert.send_flow_alert",
+        return_value=None,
+    )
+    patch_runtime()
+
+    hook = alert.send_msteams_notification("my_connector", event="crash")
+
+    mock_run = mocker.MagicMock()
+    mock_run.parameters = {
+        "config": {
+            "teams_webhook_url": _WEBHOOK,
+            "teams_user_mentions": _NOTIFY_USERS,
+        },
+    }
+    mock_flow = mocker.MagicMock()
+    mock_state = mocker.MagicMock()
+
+    hook(mock_flow, mock_run, mock_state)
+
+    assert mock_send.call_args.kwargs["event"] == "crash"

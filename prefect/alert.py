@@ -1,15 +1,20 @@
-"""Generic Teams alert helper for Prefect flow failure notifications.
+"""Generic Teams alert helper for Prefect flow state notifications.
 
 This module is the single source of truth in git and is copied into each
 connector's Docker directory at build time (see Dockerfiles). Connectors import
-it via the bare import: ``from alert import create_on_failure_hook``.
+it via the bare import: ``from alert import send_msteams_notification``.
 
 Example:
-    Wire up as a Prefect ``on_failure`` hook in a connector's ``main.py``::
+    Wire up as Prefect ``on_failure`` and ``on_crashed`` hooks in a connector's
+    ``main.py``::
 
-        from alert import create_on_failure_hook
+        from alert import send_msteams_notification
 
-        @flow(name="my-flow", on_failure=[create_on_failure_hook("my_connector")])
+        @flow(
+            name="my-flow",
+            on_failure=[send_msteams_notification("my_connector", event="failure")],
+            on_crashed=[send_msteams_notification("my_connector", event="crash")],
+        )
         def my_flow(config: MyConfig):
             ...
 
@@ -20,7 +25,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -35,15 +40,29 @@ if TYPE_CHECKING:
     from prefect import Flow
     from prefect.client.schemas.objects import FlowRun, State
 
-_TEMPLATE_PATH = Path(__file__).parent / "templates" / "flow_failure_alert.json"
-
 logger = logging.getLogger(__name__)
+
+TEMPLATE_PATH = Path(__file__).parent / "templates" / "flow_failure_alert.json"
+ALERT_EVENT_CONFIG: dict[str, dict[str, str]] = {
+    "failure": {
+        "title": "[DIF] Connector Flow Failed",
+        "style": "attention",
+        "color": "Attention",
+        "verb": "failed",
+    },
+    "crash": {
+        "title": "[DIF] Connector Flow Crashed",
+        "style": "warning",
+        "color": "Warning",
+        "verb": "crashed",
+    },
+}
 
 
 class TeamsUserMentions(BaseModel):
-    """Define a Teams user mention for failure notifications.
+    """Define a Teams user mention for flow state notifications.
 
-    Represents a user to be mentioned in Teams failure alert messages.
+    Represents a user to be mentioned in Teams alert messages.
 
     Attributes:
         id (str): The user's UPN (User Principal Name) or email address.
@@ -55,18 +74,19 @@ class TeamsUserMentions(BaseModel):
     name: str = Field(..., description="User display name")
 
 
-def send_flow_failure_alert(
+def send_flow_alert(
     *,
     webhook_url: str,
     notify_users: list[dict[str, str]],
     connector_name: str,
+    event: Literal["failure", "crash"] = "failure",
     error_details: str | None = None,
 ) -> dict[str, Any] | None:
-    """Send a Teams Adaptive Card alert when a Prefect flow run fails.
+    """Send a Teams Adaptive Card alert when a Prefect flow run enters a terminal state.
 
     Extracts flow run context from the Prefect runtime and sends an Adaptive
     Card to the configured Teams webhook. Catches and logs ``TeamsNotifierError``
-    without re-raising so that an alert failure never masks the original flow failure.
+    without re-raising so that an alert failure never masks the original flow event.
 
     Args:
         webhook_url: Incoming Webhook URL for the Teams channel. If empty, the
@@ -75,6 +95,8 @@ def send_flow_failure_alert(
             Used for ``@mention`` entries in the Adaptive Card.
         connector_name: Human-readable connector identifier
             (e.g. ``"message_broker_dlt"``).
+        event: Either ``"failure"`` or ``"crash"``. Controls the card title,
+            container style, text colour, and error message verb.
         error_details: Optional extra context to include in the card (e.g. a
             connector-specific error summary from a ``try/except`` block).
 
@@ -124,14 +146,19 @@ def send_flow_failure_alert(
     # Derive environment from deployment name suffix (e.g. "_prod", "_qa", "test_")
     environment = _infer_environment(deployment_name or "")
 
+    event_cfg = ALERT_EVENT_CONFIG[event]
+
     variables: dict[str, Any] = {
+        "alert_title": event_cfg["title"],
+        "alert_style": event_cfg["style"],
+        "alert_color": event_cfg["color"],
         "deployment_name": deployment_name or "unknown",
         "flow_name": flow_name or flow_run_name or "unknown",
         "connector_name": connector_name,
         "environment": environment,
         "start_time": start_time_str,
         "duration": duration,
-        "error_message": f"Flow run '{flow_run_name}' failed.",
+        "error_message": f"Flow run '{flow_run_name}' {event_cfg['verb']}.",
         "error_details": error_details,
         "notify_users": notify_users or [],
         "prefect_ui_url": flow_run_url,
@@ -140,7 +167,7 @@ def send_flow_failure_alert(
     try:
         return send_card(
             webhook_url=webhook_url,
-            template_path=_TEMPLATE_PATH,
+            template_path=TEMPLATE_PATH,
             variables=variables,
         )
     except TeamsNotifierError:
@@ -203,13 +230,21 @@ def _resolve_teams_params(
     return webhook_url, notify_users
 
 
-def create_on_failure_hook(connector_name: str) -> Callable:
-    """Create a Prefect ``on_failure`` hook that sends a Teams alert.
+def send_msteams_notification(
+    connector_name: str,
+    *,
+    event: Literal["failure", "crash"],
+) -> Callable:
+    """Create a Prefect ``on_failure`` or ``on_crashed`` hook that sends a Teams alert.
 
-    Return a closure with *connector_name* baked in so that connectors
-    can wire up failure notifications without boilerplate::
+    Return a closure with *connector_name* and *event* baked in so that connectors
+    can wire up failure and crash notifications without boilerplate::
 
-        @flow(name="my-flow", on_failure=[create_on_failure_hook("my_connector")])
+        @flow(
+            name="my-flow",
+            on_failure=[send_msteams_notification("my_connector", event="failure")],
+            on_crashed=[send_msteams_notification("my_connector", event="crash")],
+        )
         def my_flow(config: MyConfig):
             ...
 
@@ -220,21 +255,25 @@ def create_on_failure_hook(connector_name: str) -> Callable:
     Args:
         connector_name: Human-readable connector identifier
             (e.g. ``"message_broker_dlt"``).
+        event: Either ``"failure"`` or ``"crash"``. Pass ``"failure"`` when
+            registering the ``on_failure`` hook and ``"crash"`` when registering
+            the ``on_crashed`` hook so the Teams card reflects the correct state.
 
     Returns:
-        A Prefect ``on_failure`` hook function.
+        A Prefect ``on_failure`` or ``on_crashed`` hook function.
 
     """
 
-    def on_failure_hook(flow: Flow, run: FlowRun, state: State) -> None:  # noqa: ARG001
+    def hook(flow: Flow, run: FlowRun, state: State) -> None:  # noqa: ARG001
         from prefect.logging.loggers import flow_run_logger
 
         webhook_url, notify_users = _resolve_teams_params(run.parameters)
 
-        response = send_flow_failure_alert(
+        response = send_flow_alert(
             webhook_url=webhook_url,
             notify_users=notify_users,
             connector_name=connector_name,
+            event=event,
         )
 
         if response:
@@ -246,4 +285,4 @@ def create_on_failure_hook(connector_name: str) -> Callable:
                 response["retries"],
             )
 
-    return on_failure_hook
+    return hook

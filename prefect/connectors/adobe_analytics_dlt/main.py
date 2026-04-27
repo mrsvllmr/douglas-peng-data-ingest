@@ -26,7 +26,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import dlt
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import AdobeAnalyticsConfig
 from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
 from dlt.common.schema.typing import TColumnSchema
@@ -326,7 +326,8 @@ def load_to_snowflake(
 
 @flow(
     name="copy-adobe-analytics-datafeeds-to-snowflake",
-    on_failure=[create_on_failure_hook("adobe_analytics_dlt")],
+    on_failure=[send_msteams_notification("adobe_analytics_dlt", event="failure")],
+    on_crashed=[send_msteams_notification("adobe_analytics_dlt", event="crash")],
 )
 def copy_adobe_analytics_datafeeds_to_snowflake(
     config: AdobeAnalyticsConfig,

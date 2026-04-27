@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from prefect_snowflake import SnowflakeConnector
 from snowflake.connector.pandas_tools import write_pandas
 
@@ -18,7 +18,10 @@ from adjust.client import AdjustClient  # noqa: E402
 from adjust.config import Config  # noqa: E402
 
 
-@flow(on_failure=[create_on_failure_hook("adjust")])
+@flow(
+    on_failure=[send_msteams_notification("adjust", event="failure")],
+    on_crashed=[send_msteams_notification("adjust", event="crash")],
+)
 def adjust_to_snowflake(  # noqa: PLR0913, D417
     app_tokens: str,
     dimensions: str,

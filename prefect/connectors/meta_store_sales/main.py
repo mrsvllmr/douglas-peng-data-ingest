@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from api import MetaConversionsAPIClient
 from config import (
     MetaApiConfig,
@@ -363,7 +363,8 @@ def create_run_artifact(
     name="meta-store-sales",
     description="Send offline store sales to Meta Conversions API",
     version="1.0.0",
-    on_failure=[create_on_failure_hook("meta_store_sales")],
+    on_failure=[send_msteams_notification("meta_store_sales", event="failure")],
+    on_crashed=[send_msteams_notification("meta_store_sales", event="crash")],
 )
 def send_store_sales_to_meta(
     config: MetaStoreConfig,

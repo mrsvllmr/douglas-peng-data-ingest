@@ -5,7 +5,7 @@
   "body": [
     {
       "type": "Container",
-      "style": "attention",
+      "style": "{{ alert_style }}",
       "bleed": true,
       "items": [
         {
@@ -19,7 +19,7 @@
                 {
                   "type": "Icon",
                   "name": "ErrorCircle",
-                  "color": "Attention",
+                  "color": "{{ alert_color }}",
                   "size": "Small"
                 }
               ]
@@ -32,10 +32,10 @@
               "items": [
                 {
                   "type": "TextBlock",
-                  "text": "[DIF] Connector Flow Failed",
+                  "text": "{{ alert_title }}",
                   "weight": "Bolder",
                   "size": "Large",
-                  "color": "Attention",
+                  "color": "{{ alert_color }}",
                   "wrap": true
                 }
               ]
@@ -107,8 +107,9 @@
       "text": "{{ error_message | default('No error message available.') }}",
       "wrap": true,
       "spacing": "Small",
-      "color": "Attention"
-    }{% if error_details %},
+      "color": "{{ alert_color }}"
+    }{% if error_details %
+    },
     {
       "type": "TextBlock",
       "text": "**Connector Error Details:**",
@@ -123,13 +124,16 @@
       "fontType": "Monospace",
       "size": "Small",
       "spacing": "Small"
-    }{% endif %}{% if notify_users %},
+    }{% endif %
+    }{% if notify_users %
+    },
     {
       "type": "TextBlock",
       "text": "👤 **Responsible**: {% for user in notify_users %}<at>{{ user.name }}</at>{% if not loop.last %}, {% endif %}{% endfor %}",
       "wrap": true,
       "spacing": "Medium"
-    }{% endif %}
+    }{% endif %
+    }
   ],
   "actions": [
     {
@@ -141,7 +145,8 @@
   "msteams": {
     "width": "Full",
     "entities": [
-      {% for user in notify_users %}
+      {% for user in notify_users %
+      }
       {
         "type": "mention",
         "text": "<at>{{ user.name }}</at>",
@@ -149,8 +154,12 @@
           "id": "{{ user.id }}",
           "name": "{{ user.name }}"
         }
-      }{% if not loop.last %},{% endif %}
-      {% endfor %}
+      }{% if not loop.last %
+      },
+      {% endif %
+      }
+      {% endfor %
+      }
     ]
   }
 }

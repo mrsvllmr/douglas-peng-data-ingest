@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytz
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import Config
 from queries import CRM_CAMPAIGN_QUERY, SEO_COSTS_QUERY
 from senders import CRMCampaignSender, SeoCostsSender
@@ -29,7 +29,10 @@ def send_crm_campaign_data(config: Config) -> None:
     sender.send_data()
 
 
-@flow(on_failure=[create_on_failure_hook("funnel")])
+@flow(
+    on_failure=[send_msteams_notification("funnel", event="failure")],
+    on_crashed=[send_msteams_notification("funnel", event="crash")],
+)
 def snowflake_to_funnel(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
     debug_mode: int = 0,

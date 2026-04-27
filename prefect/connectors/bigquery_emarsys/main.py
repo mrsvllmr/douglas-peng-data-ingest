@@ -7,7 +7,7 @@ from typing import Any
 
 import dlt
 import sqlalchemy as sa
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import (
     BigqueryEmarsysConfig,
 )
@@ -407,7 +407,8 @@ def get_base_table_name(table_name: str) -> str | None:
 @flow(
     name="copy_bigquery_emarsys_to_snowflake",
     log_prints=True,
-    on_failure=[create_on_failure_hook("bigquery_emarsys")],
+    on_failure=[send_msteams_notification("bigquery_emarsys", event="failure")],
+    on_crashed=[send_msteams_notification("bigquery_emarsys", event="crash")],
 )
 def copy_bigquery_emarsys_to_snowflake(
     config: BigqueryEmarsysConfig,

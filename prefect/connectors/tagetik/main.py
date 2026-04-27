@@ -13,7 +13,7 @@ from pathlib import Path
 import dlt
 import ijson
 import requests
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import TagetikAPIConfig, TagetikConfig
 from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
 from urllib3.exceptions import ReadTimeoutError
@@ -249,7 +249,8 @@ def load_single_resource(
 
 @flow(
     name="copy-tagetik-to-snowflake",
-    on_failure=[create_on_failure_hook("tagetik")],
+    on_failure=[send_msteams_notification("tagetik", event="failure")],
+    on_crashed=[send_msteams_notification("tagetik", event="crash")],
 )
 def tagetik_data_pipeline(config: TagetikConfig) -> None:
     """Extract Tagetik data and load to Snowflake.

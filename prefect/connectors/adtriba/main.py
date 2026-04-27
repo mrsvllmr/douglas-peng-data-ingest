@@ -12,7 +12,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytz
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import Config
 from models import S3CredentialsBlock
 from prefect_snowflake.database import SnowflakeConnector
@@ -227,7 +227,8 @@ def setup_flow_parameters(
 
 @flow(
     name="Online Conversion Data Flow",
-    on_failure=[create_on_failure_hook("adtriba")],
+    on_failure=[send_msteams_notification("adtriba", event="failure")],
+    on_crashed=[send_msteams_notification("adtriba", event="crash")],
 )
 def snowflake_to_adtriba_online(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
@@ -268,7 +269,8 @@ def snowflake_to_adtriba_online(  # noqa: PLR0913, D417
 
 @flow(
     name="Offline Conversion Data Flow",
-    on_failure=[create_on_failure_hook("adtriba")],
+    on_failure=[send_msteams_notification("adtriba", event="failure")],
+    on_crashed=[send_msteams_notification("adtriba", event="crash")],
 )
 def snowflake_to_adtriba_offline(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
@@ -307,7 +309,10 @@ def snowflake_to_adtriba_offline(  # noqa: PLR0913, D417
     logger.info("Offline conversion data processing completed successfully")
 
 
-@flow(on_failure=[create_on_failure_hook("adtriba")])
+@flow(
+    on_failure=[send_msteams_notification("adtriba", event="failure")],
+    on_crashed=[send_msteams_notification("adtriba", event="crash")],
+)
 def snowflake_to_adtriba_all(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
     start_date: str | None = None,

@@ -16,6 +16,9 @@ from teams_notifier import TemplateRenderer
 _TEMPLATE_PATH = Path(__file__).parents[1] / "templates" / "flow_failure_alert.json"
 
 _BASE_VARIABLES = {
+    "alert_title": "[DIF] Connector Flow Failed",
+    "alert_style": "attention",
+    "alert_color": "Attention",
     "deployment_name": "my_connector_prod",
     "flow_name": "my-flow",
     "connector_name": "my_connector",
@@ -122,3 +125,39 @@ def test_template_renders_with_special_characters_in_deployment_name() -> None:
     variables = {**_BASE_VARIABLES, "deployment_name": special_name}
     card = renderer.render(_TEMPLATE_PATH, variables)
     assert isinstance(card, dict)
+
+
+@pytest.mark.unit
+def test_template_failure_variant_uses_attention_style_and_color() -> None:
+    """Failure variant renders with attention container style and Attention color."""
+    renderer = TemplateRenderer()
+    variables = {
+        **_BASE_VARIABLES,
+        "alert_title": "[DIF] Connector Flow Failed",
+        "alert_style": "attention",
+        "alert_color": "Attention",
+    }
+    card = renderer.render(_TEMPLATE_PATH, variables)
+    card_str = json.dumps(card)
+    assert "[DIF] Connector Flow Failed" in card_str
+    assert "attention" in card_str
+    assert "Attention" in card_str
+
+
+@pytest.mark.unit
+def test_template_crash_variant_uses_warning_style_and_color() -> None:
+    """Crash variant renders with warning container style and Warning color."""
+    renderer = TemplateRenderer()
+    variables = {
+        **_BASE_VARIABLES,
+        "alert_title": "[DIF] Connector Flow Crashed",
+        "alert_style": "warning",
+        "alert_color": "Warning",
+        "error_message": "Flow run 'my-run' crashed.",
+    }
+    card = renderer.render(_TEMPLATE_PATH, variables)
+    card_str = json.dumps(card)
+    assert "[DIF] Connector Flow Crashed" in card_str
+    assert "warning" in card_str
+    assert "Warning" in card_str
+    assert "crashed" in card_str

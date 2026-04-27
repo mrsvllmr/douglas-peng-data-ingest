@@ -330,23 +330,23 @@ value_metrics = {
 
 ## 🔔 Alerting Strategy
 
-### Teams Failure Alerting
+### Teams Alerting
 
-Every connector **must** send a :material-microsoft-teams: **Microsoft Teams** notification when a flow run fails.  The shared `alert` module (`prefect/alert.py`) provides everything needed — connectors only have to wire up a single factory call.
+Every connector **must** send a :material-microsoft-teams: **Microsoft Teams** notification when a flow run **fails or crashes**.  The shared `alert` module (`prefect/alert.py`) provides everything needed — connectors only have to wire up two hook calls.
 
 ??? tip "How `alert.py` works"
 
     ```mermaid
     sequenceDiagram
         participant Prefect
-        participant Hook as on_failure hook
+        participant Hook as on_failure / on_crashed hook
         participant Alert as alert.py
         participant Teams as Teams Webhook
 
-        Prefect->>Hook: flow run failed (flow, run, state)
+        Prefect->>Hook: flow run failed or crashed (flow, run, state)
         Hook->>Alert: _resolve_teams_params(run.parameters)
         Alert-->>Hook: (webhook_url, notify_users)
-        Hook->>Alert: send_flow_failure_alert(...)
+        Hook->>Alert: send_flow_alert(..., event="failure"|"crash")
         Alert->>Alert: collect Prefect runtime context
         Alert->>Teams: send Adaptive Card via webhook
         Teams-->>Alert: 200 OK
@@ -354,26 +354,34 @@ Every connector **must** send a :material-microsoft-teams: **Microsoft Teams** n
         Hook->>Hook: log result via flow_run_logger
     ```
 
-    1. **`create_on_failure_hook(connector_name)`** — factory that returns a Prefect `on_failure` hook with the connector name baked in.
+    1. **`send_msteams_notification(connector_name, *, event)`** — factory that returns a Prefect `on_failure` or `on_crashed` hook with the connector name and event type baked in.
     2. **`_resolve_teams_params(parameters)`** — extracts `teams_webhook_url` and `teams_user_mentions` from the serialised flow-run parameters.  It checks a nested `config` dict first (single-config-object pattern), then falls back to top-level keys (multi-parameter pattern).
-    3. **`send_flow_failure_alert(...)`** — collects Prefect runtime context (flow run ID, name, deployment, duration, environment), renders a Teams Adaptive Card template, and sends it.  Catches `TeamsNotifierError` internally so an alert failure never masks the original flow failure.
+    3. **`send_flow_alert(...)`** — collects Prefect runtime context (flow run ID, name, deployment, duration, environment), renders a Teams Adaptive Card template, and sends it.  Catches `TeamsNotifierError` internally so an alert failure never masks the original flow event.
 
 #### Wiring up a connector
 
-Add `teams_webhook_url` and `teams_user_mentions` to your connector's config (or as top-level flow parameters), then register the hook:
+Add `teams_webhook_url` and `teams_user_mentions` to your connector's config (or as top-level flow parameters), then register both hooks:
 
 ```python
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 
 @flow(
     name="my-connector-flow",
-    on_failure=[create_on_failure_hook("my_connector")],
+    on_failure=[send_msteams_notification("my_connector", event="failure")],
+    on_crashed=[send_msteams_notification("my_connector", event="crash")],
 )
 def my_connector_flow(config: MyConnectorConfig) -> LoadInfo:
     ...
 ```
 
 No boilerplate wrapper function is needed.  The hook resolves Teams parameters automatically and is a safe no-op when `teams_webhook_url` is empty (useful for local development and tests).
+
+The `event` argument controls the card appearance:
+
+| `event` | Card title | Container style | Use with |
+|---|---|---|---|
+| `"failure"` | `[DIF] Connector Flow Failed` | `attention` (red) | `on_failure` |
+| `"crash"` | `[DIF] Connector Flow Crashed` | `warning` (yellow) | `on_crashed` |
 
 #### Config requirements
 
@@ -419,7 +427,7 @@ When deploying a new [connector](connector_structure.md), ensure:
 
 - [ ] Comprehensive [:simple-prefect: logging](https://docs.prefect.io/latest/develop/logging/) implemented with appropriate levels
 - [ ] Load metrics logged (rows, duration, tables)
-- [ ] Teams failure alert wired via `on_failure=[create_on_failure_hook("<connector_name>")]`
+- [ ] Teams alert wired via `on_failure=[send_msteams_notification("<connector_name>", event="failure")]` and `on_crashed=[send_msteams_notification("<connector_name>", event="crash")]`
 - [ ] [:simple-prefect: Prefect alerts](https://docs.prefect.io/latest/automate/events/automations-triggers/) configured for failures
 - [ ] Health check [:simple-prefect: flow](orchestration.md) implemented
 - [ ] [Schema evolution](https://dlthub.com/docs/general-usage/schema-evolution) tracking in place

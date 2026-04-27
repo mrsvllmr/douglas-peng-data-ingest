@@ -1,6 +1,6 @@
 """Prefect flow orchestrating the geocoding pipeline."""
 
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import get_snowflake_connection
 from data_load import load_addresses
 from data_save import save_geocoding_results
@@ -42,7 +42,10 @@ def resolve_environment(environment: str) -> dict:
     raise ValueError(msg)
 
 
-@flow(on_failure=[create_on_failure_hook("geocoding")])
+@flow(
+    on_failure=[send_msteams_notification("geocoding", event="failure")],
+    on_crashed=[send_msteams_notification("geocoding", event="crash")],
+)
 def geocoding_pipeline(  # noqa: D417
     environment: str,
     custom_env_info: dict | None = None,

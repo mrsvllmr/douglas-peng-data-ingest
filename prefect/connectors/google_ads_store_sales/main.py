@@ -31,7 +31,7 @@ Example:
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from api import (
     add_transactions_to_offline_user_data_job,
     create_google_ads_client,
@@ -302,7 +302,8 @@ def create_upload_artifact(state: FlowRunState) -> None:
 
 @flow(
     name="Google Ads Store Sales Upload",
-    on_failure=[create_on_failure_hook("google_ads_store_sales")],
+    on_failure=[send_msteams_notification("google_ads_store_sales", event="failure")],
+    on_crashed=[send_msteams_notification("google_ads_store_sales", event="crash")],
 )
 def google_ads_store_sales_flow(  # noqa: PLR0913, D417
     source_config: SnowflakeSourceConfig,

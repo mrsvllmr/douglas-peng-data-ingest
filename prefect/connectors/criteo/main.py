@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 import dlt
 import dlt.pipeline
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import CriteoAPIClient, SnowflakeConfig
 
 from prefect import flow, task
@@ -764,7 +764,11 @@ def get_line_item_ids(
     return line_item_ids
 
 
-@flow(name="load_data_to_snowflake", on_failure=[create_on_failure_hook("criteo")])
+@flow(
+    name="load_data_to_snowflake",
+    on_failure=[send_msteams_notification("criteo", event="failure")],
+    on_crashed=[send_msteams_notification("criteo", event="crash")],
+)
 def load_data_to_snowflake(  # noqa: PLR0913, D417
     client_id: str,
     tables: dict,

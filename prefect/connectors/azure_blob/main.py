@@ -1,13 +1,16 @@
 """Main function to upload from Snowflake to Azure Blob Storage."""
 
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import Config
 from uploader import AzureBlobFileUploader
 
 from prefect import flow, task
 
 
-@flow(on_failure=[create_on_failure_hook("azure_blob")])
+@flow(
+    on_failure=[send_msteams_notification("azure_blob", event="failure")],
+    on_crashed=[send_msteams_notification("azure_blob", event="crash")],
+)
 def snowflake_to_azure_blob(  # noqa: PLR0913, D417
     prefect_snowflake_block: str,
     source_database: str,

@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 import requests
-from alert import create_on_failure_hook
+from alert import send_msteams_notification
 from config import SnowflakeConfig, ZenloopConfig
 from dlt.pipeline.pipeline import Pipeline
 from prefect_snowflake import SnowflakeConnector
@@ -279,7 +279,8 @@ def load_data_to_snowflake(
 
 @flow(
     name="load_zenloop_data_to_snowflake",
-    on_failure=[create_on_failure_hook("zenloop")],
+    on_failure=[send_msteams_notification("zenloop", event="failure")],
+    on_crashed=[send_msteams_notification("zenloop", event="crash")],
 )
 def load_zenloop_data_to_snowflake(  # noqa: PLR0913, D417
     zenloop_surveys: dict,
