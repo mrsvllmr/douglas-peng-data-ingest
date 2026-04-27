@@ -94,6 +94,8 @@ definitions:
       target_environment: S1
       threshold: 1
       debug_mode: False
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     solr_order_metrics_prod_parameters: &solr_order_metrics_prod_parameters
       prefect_snowflake_block: snowflake-solr-metrics-connector-prd
       source_database: DATA_SUPPLY_PRD
@@ -112,6 +114,8 @@ definitions:
       file_path: productMetrics
       target_environment: P1
       debug_mode: False
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     type_ahead_qa_parameters: &type_ahead_qa_parameters
       prefect_snowflake_block: snowflake-solr-metrics-connector-qa
       source_database: DATA_SUPPLY_QA
@@ -131,6 +135,8 @@ definitions:
       target_environment: S1
       threshold: 1
       debug_mode: False
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
     type_ahead_prod_parameters: &type_ahead_prod_parameters
       prefect_snowflake_block: snowflake-solr-metrics-connector-prd
       source_database: DATA_SUPPLY_PRD
@@ -149,7 +155,8 @@ definitions:
       file_path: typeahead
       target_environment: P1
       debug_mode: False
-
+      teams_webhook_url: *teams_webhook_url
+      teams_user_mentions: *default_teams_user_mentions
   schedules:
     typeahead_qa_schedules: &typeahead_qa_schedules
       - cron: "30 13 * * *"
@@ -179,8 +186,6 @@ deployments:
       source_table: SEARCH__SOLR_PROPERTY_SALES
       threshold: 300000
       file_name: variants.csv
-      teams_webhook_url: *teams_webhook_url
-      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "30 9 * * *"
         timezone: "Europe/Berlin"
@@ -195,8 +200,6 @@ deployments:
       source_table: SEARCH__SOLR_PROPERTY_SALES_MASTER
       threshold: 200000
       file_name: masters.csv
-      teams_webhook_url: *teams_webhook_url
-      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "35 9 * * *"
         timezone: "Europe/Berlin"
@@ -546,8 +549,6 @@ deployments:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES
       file_name: variants.csv
-      teams_webhook_url: *teams_webhook_url
-      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "30 10 * * *"
         timezone: "Europe/Berlin"
@@ -561,8 +562,6 @@ deployments:
       <<: *solr_order_metrics_qa_parameters
       source_table: SEARCH__SOLR_PROPERTY_SALES_MASTER
       file_name: masters.csv
-      teams_webhook_url: *teams_webhook_url
-      teams_user_mentions: *default_teams_user_mentions
     schedules:
       - cron: "35 10 * * *"
         timezone: "Europe/Berlin"
