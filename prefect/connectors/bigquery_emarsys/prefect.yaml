@@ -1480,6 +1480,8 @@ deployments:
               table_name: email_sends
             - <<: *bigquery_table_defaults_prod
               table_name: engagement_events
+              cursor_field: partitiontime
+              is_high_cardinality_cursor: true
             - <<: *bigquery_table_defaults_prod
               table_name: external_events
             - <<: *bigquery_table_defaults_prod
@@ -2919,6 +2921,8 @@ deployments:
               table_name: email_sends
             - <<: *bigquery_table_defaults_qa
               table_name: engagement_events
+              cursor_field: partitiontime
+              is_high_cardinality_cursor: true
             - <<: *bigquery_table_defaults_qa
               table_name: external_events
             - <<: *bigquery_table_defaults_qa
