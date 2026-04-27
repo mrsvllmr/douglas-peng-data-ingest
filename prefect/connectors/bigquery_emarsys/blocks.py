@@ -40,6 +40,7 @@ emarsys_countries = [
     "ES",
     "LT",
     "HU",
+    "RO",
 ]
 
 

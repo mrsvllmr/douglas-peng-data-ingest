@@ -1450,6 +1450,110 @@ deployments:
         teams_user_mentions: *default_teams_user_mentions
     schedules: *bigquery_emarsys_prod_schedules
 
+  - name: copy_bigquery_ro_emarsys_prod
+    <<: *standard_config
+    description: 🇷🇴 Romania (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: bigquery_emarsys_ro
+        dataset_name: bigquery_emarsys_ro
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodro
+          tables:
+            - <<: *bigquery_table_defaults_prod
+              table_name: customer_id_mappings
+              cursor_field: createdAt
+            - <<: *bigquery_table_defaults_prod
+              table_name: client_snapshots
+              is_high_cardinality_cursor: true
+            - <<: *bigquery_table_defaults_prod
+              table_name: client_updates
+            - <<: *bigquery_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *bigquery_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *bigquery_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *bigquery_table_defaults_prod
+              table_name: email_sends
+            - <<: *bigquery_table_defaults_prod
+              table_name: engagement_events
+            - <<: *bigquery_table_defaults_prod
+              table_name: external_events
+            - <<: *bigquery_table_defaults_prod
+              table_name: inapp_audience_changes
+            - <<: *bigquery_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *bigquery_table_defaults_prod
+              table_name: inapp_clicks
+            - <<: *bigquery_table_defaults_prod
+              table_name: inapp_views
+            - <<: *bigquery_table_defaults_prod
+              table_name: inbox_campaigns
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_prod
+              table_name: inbox_campaigns_v2
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *bigquery_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *bigquery_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *bigquery_table_defaults_prod
+              table_name: push_campaigns
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_prod
+              table_name: push_campaigns_v2
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_prod
+              table_name: push_custom_events
+            - <<: *bigquery_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *bigquery_table_defaults_prod
+              table_name: push_opens
+            - <<: *bigquery_table_defaults_prod
+              table_name: push_sends
+            - <<: *bigquery_table_defaults_prod
+              table_name: revenue_attribution
+              cursor_field: partitiontime
+              is_high_cardinality_cursor: true
+            - <<: *bigquery_table_defaults_prod
+              table_name: si_contacts
+              cursor_field: load_date
+            - <<: *bigquery_table_defaults_prod
+              table_name: si_purchases
+              cursor_field: load_date
+            - <<: *bigquery_table_defaults_prod
+              table_name: wallet_campaigns
+            - <<: *bigquery_table_defaults_prod
+              table_name: wallet_passes
+            - <<: *bigquery_table_defaults_prod
+              table_name: web_push_campaigns
+            - <<: *bigquery_table_defaults_prod
+              table_name: web_push_campaigns_v2
+            - <<: *bigquery_table_defaults_prod
+              table_name: web_push_clicks
+            - <<: *bigquery_table_defaults_prod
+              table_name: web_push_custom_events
+            - <<: *bigquery_table_defaults_prod
+              table_name: web_push_not_sends
+            - <<: *bigquery_table_defaults_prod
+              table_name: web_push_sends
+          bigquery_source_block: bigquery-emarsys-ro-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-ro-connector-prd
+        refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *bigquery_emarsys_prod_schedules
+
   #########################################
   #                                       #
   #     QUALITY ASSURANCE Deployments     #
@@ -2780,6 +2884,110 @@ deployments:
             data_type: freeze
         snowflake_config:
           snowflake_destination_block: snowflake-emarsys-pl-connector-dev
+        refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *bigquery_emarsys_qa_schedules
+
+  - name: copy_bigquery_ro_emarsys_qa
+    <<: *standard_config
+    description: 🇷🇴 Romania (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/bigquery_emarsys/main.py:copy_bigquery_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: bigquery_emarsys_ro
+        dataset_name: bigquery_emarsys_ro
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodro
+          tables:
+            - <<: *bigquery_table_defaults_qa
+              table_name: customer_id_mappings
+              cursor_field: createdAt
+            - <<: *bigquery_table_defaults_qa
+              table_name: client_snapshots
+              is_high_cardinality_cursor: true
+            - <<: *bigquery_table_defaults_qa
+              table_name: client_updates
+            - <<: *bigquery_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *bigquery_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *bigquery_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *bigquery_table_defaults_qa
+              table_name: email_sends
+            - <<: *bigquery_table_defaults_qa
+              table_name: engagement_events
+            - <<: *bigquery_table_defaults_qa
+              table_name: external_events
+            - <<: *bigquery_table_defaults_qa
+              table_name: inapp_audience_changes
+            - <<: *bigquery_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *bigquery_table_defaults_qa
+              table_name: inapp_clicks
+            - <<: *bigquery_table_defaults_qa
+              table_name: inapp_views
+            - <<: *bigquery_table_defaults_qa
+              table_name: inbox_campaigns
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_qa
+              table_name: inbox_campaigns_v2
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *bigquery_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *bigquery_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *bigquery_table_defaults_qa
+              table_name: push_campaigns
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_qa
+              table_name: push_campaigns_v2
+              table_backend: sqlalchemy
+            - <<: *bigquery_table_defaults_qa
+              table_name: push_custom_events
+            - <<: *bigquery_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *bigquery_table_defaults_qa
+              table_name: push_opens
+            - <<: *bigquery_table_defaults_qa
+              table_name: push_sends
+            - <<: *bigquery_table_defaults_qa
+              table_name: revenue_attribution
+              cursor_field: partitiontime
+              is_high_cardinality_cursor: true
+            - <<: *bigquery_table_defaults_qa
+              table_name: si_contacts
+              cursor_field: load_date
+            - <<: *bigquery_table_defaults_qa
+              table_name: si_purchases
+              cursor_field: load_date
+            - <<: *bigquery_table_defaults_qa
+              table_name: wallet_campaigns
+            - <<: *bigquery_table_defaults_qa
+              table_name: wallet_passes
+            - <<: *bigquery_table_defaults_qa
+              table_name: web_push_campaigns
+            - <<: *bigquery_table_defaults_qa
+              table_name: web_push_campaigns_v2
+            - <<: *bigquery_table_defaults_qa
+              table_name: web_push_clicks
+            - <<: *bigquery_table_defaults_qa
+              table_name: web_push_custom_events
+            - <<: *bigquery_table_defaults_qa
+              table_name: web_push_not_sends
+            - <<: *bigquery_table_defaults_qa
+              table_name: web_push_sends
+          bigquery_source_block: bigquery-emarsys-ro-connector-qa
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-ro-connector-qa
         refresh_mode: null
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions

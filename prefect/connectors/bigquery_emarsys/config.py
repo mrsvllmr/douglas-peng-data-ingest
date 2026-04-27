@@ -42,6 +42,7 @@ class ProjectIDTenantMapping:
             "sap-od-emadglprodlt": "788160127",
             "sap-od-emadglprodnl": "790373361",
             "sap-od-emadglprodhu": "788699232",
+            "sap-od-emadglprodro": "1179499317",
         },
     )
 
@@ -82,10 +83,12 @@ class BigQueryTable:
         "inapp_clicks",
         "inapp_views",
         "inbox_campaigns",
+        "inbox_campaigns_v2",
         "inbox_not_sends",
         "inbox_sends",
         "inbox_tag_changes",
         "push_campaigns",
+        "push_campaigns_v2",
         "push_not_sends",
         "push_opens",
         "push_sends",
@@ -104,6 +107,7 @@ class BigQueryTable:
         "wallet_campaigns",
         "wallet_passes",
         "web_push_campaigns",
+        "web_push_campaigns_v2",
         "web_push_clicks",
         "web_push_custom_events",
         "web_push_not_sends",
