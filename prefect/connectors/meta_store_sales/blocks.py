@@ -74,6 +74,18 @@ meta_credentials_be = MetaCredentialsBlock(
     access_token=SecretStr(os.environ.get("META_ACCESS_TOKEN_BE", "")),
 )
 
+# Meta credentials per country - Hungary
+meta_credentials_hu = MetaCredentialsBlock(
+    dataset_id=os.environ.get("META_DATASET_ID_HU", ""),
+    access_token=SecretStr(os.environ.get("META_ACCESS_TOKEN_HU", "")),
+)
+
+# Meta credentials per country - Lithuania
+meta_credentials_lt = MetaCredentialsBlock(
+    dataset_id=os.environ.get("META_DATASET_ID_LT", ""),
+    access_token=SecretStr(os.environ.get("META_ACCESS_TOKEN_LT", "")),
+)
+
 # Register blocks for prod environment only
 if all(
     uri not in PREFECT_API_URL.value()
@@ -102,3 +114,5 @@ meta_credentials_ch.save(name="meta-credentials-ch", overwrite=True)
 meta_credentials_at.save(name="meta-credentials-at", overwrite=True)
 meta_credentials_nl.save(name="meta-credentials-nl", overwrite=True)
 meta_credentials_be.save(name="meta-credentials-be", overwrite=True)
+meta_credentials_hu.save(name="meta-credentials-hu", overwrite=True)
+meta_credentials_lt.save(name="meta-credentials-lt", overwrite=True)

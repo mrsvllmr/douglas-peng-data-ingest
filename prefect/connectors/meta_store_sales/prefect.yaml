@@ -58,6 +58,8 @@ definitions:
         name: "Jan-Niklas Muehlenbrock"
       - id: "d.hinnenkamp@ext.douglas.eu"
         name: "Dennis Hinnenkamp"
+      - id: "a.pala@douglas.de"
+        name: "Annkathrin Pala"
 
   configuration:
     base_config: &base_config
@@ -77,12 +79,12 @@ definitions:
     meta_store_sales_prod_schedule: &meta_store_sales_prod_schedule
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
     meta_store_sales_qa_schedule: &meta_store_sales_qa_schedule
       - cron: "0 8 * * *"
         timezone: "Europe/Berlin"
-        active: false
+        active: true
 
   snowflake_params:
     source_prod: &source_prod
@@ -145,7 +147,7 @@ deployments:
           credentials_block_name: "meta-credentials-de"
         snowflake_source: *source_prod
         snowflake_state: *state_prod
-        start_date: "2026-01-01"
+        start_date: "2026-04-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -159,7 +161,7 @@ deployments:
           credentials_block_name: "meta-credentials-at"
         snowflake_source: *source_prod
         snowflake_state: *state_prod
-        start_date: "2026-01-01"
+        start_date: "2026-04-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -173,7 +175,7 @@ deployments:
           credentials_block_name: "meta-credentials-nl"
         snowflake_source: *source_prod
         snowflake_state: *state_prod
-        start_date: "2026-01-01"
+        start_date: "2026-04-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -187,7 +189,7 @@ deployments:
           credentials_block_name: "meta-credentials-ch"
         snowflake_source: *source_prod
         snowflake_state: *state_prod
-        start_date: "2026-01-01"
+        start_date: "2026-04-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -201,7 +203,35 @@ deployments:
           credentials_block_name: "meta-credentials-be"
         snowflake_source: *source_prod
         snowflake_state: *state_prod
-        start_date: "2026-01-01"
+        start_date: "2026-04-01"
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+
+  - name: meta_store_sales_lt_prod
+    <<: *prod_base
+    description: 🇱🇹 | Lithuania | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "LT"
+        meta_api:
+          credentials_block_name: "meta-credentials-lt"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-04-01"
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+
+  - name: meta_store_sales_hu_prod
+    <<: *prod_base
+    description: 🇭🇺 | Hungary | Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "HU"
+        meta_api:
+          credentials_block_name: "meta-credentials-hu"
+        snowflake_source: *source_prod
+        snowflake_state: *state_prod
+        start_date: "2026-04-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -219,10 +249,10 @@ deployments:
         country: "DE"
         meta_api:
           credentials_block_name: "meta-credentials-de"
-          test_event_code: "TEST12345"
+          test_event_code: "PREFECT_QA_DE"
         snowflake_source: *source_qa
         snowflake_state: *state_qa
-        start_date: "2026-02-01"
+        start_date: "2026-03-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -234,10 +264,10 @@ deployments:
         country: "AT"
         meta_api:
           credentials_block_name: "meta-credentials-at"
-          test_event_code: "TEST12345"
+          test_event_code: "PREFECT_QA_AT"
         snowflake_source: *source_qa
         snowflake_state: *state_qa
-        start_date: "2026-02-01"
+        start_date: "2026-03-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -249,10 +279,10 @@ deployments:
         country: "NL"
         meta_api:
           credentials_block_name: "meta-credentials-nl"
-          test_event_code: "TEST12345"
+          test_event_code: "PREFECT_QA_NL"
         snowflake_source: *source_qa
         snowflake_state: *state_qa
-        start_date: "2026-02-01"
+        start_date: "2026-03-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -264,10 +294,10 @@ deployments:
         country: "CH"
         meta_api:
           credentials_block_name: "meta-credentials-ch"
-          test_event_code: "TEST12345"
+          test_event_code: "PREFECT_QA_CH"
         snowflake_source: *source_qa
         snowflake_state: *state_qa
-        start_date: "2026-02-01"
+        start_date: "2026-03-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -279,10 +309,40 @@ deployments:
         country: "BE"
         meta_api:
           credentials_block_name: "meta-credentials-be"
-          test_event_code: "TEST12345"
+          test_event_code: "PREFECT_QA_BE"
         snowflake_source: *source_qa
         snowflake_state: *state_qa
-        start_date: "2026-02-01"
+        start_date: "2026-03-01"
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+
+  - name: meta_store_sales_lt_qa
+    <<: *qa_base
+    description: 🇱🇹 | Lithuania | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "LT"
+        meta_api:
+          credentials_block_name: "meta-credentials-lt"
+          test_event_code: "PREFECT_QA_LT"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-03-01"
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+
+  - name: meta_store_sales_hu_qa
+    <<: *qa_base
+    description: 🇭🇺 | Hungary | QA - Send offline store sales to Meta Conversions API
+    parameters:
+      config:
+        country: "HU"
+        meta_api:
+          credentials_block_name: "meta-credentials-hu"
+          test_event_code: "PREFECT_QA_HU"
+        snowflake_source: *source_qa
+        snowflake_state: *state_qa
+        start_date: "2026-03-01"
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions
 
@@ -300,9 +360,7 @@ deployments:
         country: "DE"
         meta_api:
           credentials_block_name: "meta-credentials-de"
-          test_event_code: "TEST12345"
+          test_event_code: "PREFECT_TST_DE"
         snowflake_source: *source_qa
         snowflake_state: *state_qa
-        start_date: "2026-02-01"
-        teams_webhook_url: *teams_webhook_url
-        teams_user_mentions: *default_teams_user_mentions
+        start_date: "2026-03-01"
