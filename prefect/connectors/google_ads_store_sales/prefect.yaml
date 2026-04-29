@@ -57,6 +57,8 @@ definitions:
         name: "Jan-Niklas Muehlenbrock"
       - id: "d.hinnenkamp@ext.douglas.eu"
         name: "Dennis Hinnenkamp"
+      - id: "b.senge@douglas.de"
+        name: "Björn Senge"
 
   configuration:
     base_config: &base_config
@@ -75,7 +77,7 @@ definitions:
       schema_name: "ADSALES"
       table_name: "DM_DATA_SUPPLY__ADSALES_GOOGLE_DATA"
       cursor_field: "CONVERSION_TIME"
-      start_date: "2026-02-01T00:00:00Z"
+      start_date: "2026-04-28T00:00:00Z"
 
     # Common Google Ads config fields
     google_ads_config_defaults: &google_ads_config_defaults
@@ -127,7 +129,7 @@ definitions:
     schedule_prod: &schedule_prod
       - cron: "0 12 * * *"
         timezone: Europe/Berlin
-        active: false
+        active: true
 
     # Country configurations
     country_de: &country_de
@@ -142,11 +144,12 @@ definitions:
       account_name: Douglas NL MCC
       conversion_action_id: "1068572600"
 
-    country_be: &country_be
-      country_code: BE
-      client_id: "1683968668"
-      account_name: Douglas BE MCC
-      conversion_action_id: "2345678901"
+    # ! Conversion Action ID for BE does not exist yet.
+    # country_be: &country_be
+    #   country_code: BE
+    #   client_id: "1683968668"
+    #   account_name: Douglas BE MCC
+    #   conversion_action_id: "2345678901"
 
     country_ch: &country_ch
       country_code: CH
@@ -220,25 +223,31 @@ deployments:
         <<: *country_nl
       teams_webhook_url: *teams_webhook_url
       teams_user_mentions: *default_teams_user_mentions
-    schedules: *schedule_qa
+    schedules:
+      - cron: "0 12 * * *"
+        timezone: Europe/Berlin
+        active: false
 
-  - name: google_ads_store_sales_be_qa
-    <<: *standard_config
-    description: 🇧🇪 Belgium (QA) | Store Sales to Google Ads API
-    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
-    parameters:
-      env: QA
-      source_config:
-        <<: *source_config_dev
-      state_config:
-        <<: *state_config_dev
-      google_ads_config:
-        <<: *google_ads_config_qa
-      country_config:
-        <<: *country_be
-      teams_webhook_url: *teams_webhook_url
-      teams_user_mentions: *default_teams_user_mentions
-    schedules: *schedule_qa
+  # - name: google_ads_store_sales_be_qa
+  #   <<: *standard_config
+  #   description: 🇧🇪 Belgium (QA) | Store Sales to Google Ads API
+  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+  #   parameters:
+  #     env: QA
+  #     source_config:
+  #       <<: *source_config_dev
+  #     state_config:
+  #       <<: *state_config_dev
+  #     google_ads_config:
+  #       <<: *google_ads_config_qa
+  #     country_config:
+  #       <<: *country_be
+  #     teams_webhook_url: *teams_webhook_url
+  #     teams_user_mentions: *default_teams_user_mentions
+  #   schedules:
+  #     - cron: "0 12 * * *"
+  #       timezone: Europe/Berlin
+  #       active: false
 
   - name: google_ads_store_sales_ch_qa
     <<: *standard_config
@@ -314,7 +323,10 @@ deployments:
         <<: *country_nl
       teams_webhook_url: *teams_webhook_url
       teams_user_mentions: *default_teams_user_mentions
-    schedules: *schedule_prod
+    schedules:
+      - cron: "0 12 * * *"
+        timezone: Europe/Berlin
+        active: false
 
   # - name: google_ads_store_sales_be_prod
   #   <<: *standard_config
@@ -330,36 +342,39 @@ deployments:
   #       <<: *google_ads_config_prod
   #     country_config:
   #       <<: *country_be
-  #   schedules: *schedule_prod
+  #   schedules:
+  #     - cron: "0 12 * * *"
+  #       timezone: Europe/Berlin
+  #       active: false
 
-  # - name: google_ads_store_sales_ch_prod
-  #   <<: *standard_config
-  #   description: 🇨🇭 Switzerland (PROD) | Store Sales to Google Ads API
-  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
-  #   parameters:
-  #     env: PROD
-  #     source_config:
-  #       <<: *source_config_prod
-  #     state_config:
-  #       <<: *state_config_prod
-  #     google_ads_config:
-  #       <<: *google_ads_config_prod
-  #     country_config:
-  #       <<: *country_ch
-  #   schedules: *schedule_prod
+  - name: google_ads_store_sales_ch_prod
+    <<: *standard_config
+    description: 🇨🇭 Switzerland (PROD) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: PROD
+      source_config:
+        <<: *source_config_prod
+      state_config:
+        <<: *state_config_prod
+      google_ads_config:
+        <<: *google_ads_config_prod
+      country_config:
+        <<: *country_ch
+    schedules: *schedule_prod
 
-  # - name: google_ads_store_sales_at_prod
-  #   <<: *standard_config
-  #   description: 🇦🇹 Austria (PROD) | Store Sales to Google Ads API
-  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
-  #   parameters:
-  #     env: PROD
-  #     source_config:
-  #       <<: *source_config_prod
-  #     state_config:
-  #       <<: *state_config_prod
-  #     google_ads_config:
-  #       <<: *google_ads_config_prod
-  #     country_config:
-  #       <<: *country_at
-  #   schedules: *schedule_prod
+  - name: google_ads_store_sales_at_prod
+    <<: *standard_config
+    description: 🇦🇹 Austria (PROD) | Store Sales to Google Ads API
+    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+    parameters:
+      env: PROD
+      source_config:
+        <<: *source_config_prod
+      state_config:
+        <<: *state_config_prod
+      google_ads_config:
+        <<: *google_ads_config_prod
+      country_config:
+        <<: *country_at
+    schedules: *schedule_prod
