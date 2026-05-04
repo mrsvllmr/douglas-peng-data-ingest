@@ -118,6 +118,7 @@ definitions:
 
     google_ads_config_prod: &google_ads_config_prod
       <<: *google_ads_config_defaults
+      job_status_check_interval: 15
       validate_only: false
 
     # Schedule configurations
