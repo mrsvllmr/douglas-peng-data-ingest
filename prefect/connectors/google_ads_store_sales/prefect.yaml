@@ -104,7 +104,7 @@ definitions:
 
     source_config_prod: &source_config_prod
       <<: *source_config_defaults
-      snowflake_block_name: snowflake-google-ads-store-sales-connector-prod
+      snowflake_block_name: snowflake-google-ads-store-sales-connector-prd
       database: DATA_SUPPLY_PRD
 
     # Google Ads config for each environment
