@@ -130,7 +130,6 @@ class CountryConfig(BaseModel):
     Attributes:
         country_code: ISO 3166-1 alpha-2 country code (e.g., DE, NL).
         client_id: Google Ads client ID for this country.
-        enabled: Whether to process transactions for this country.
         account_name: Human-readable account name for this country.
         conversion_action_id: Google Ads conversion action ID for store sales.
 
@@ -162,6 +161,9 @@ class GoogleAdsConfig(BaseModel):
         enable_partial_failure: Enable partial failure for upload requests.
         enable_warnings: Enable warnings for upload requests.
         validate_only: Dry-run mode flag (no actual uploads when True).
+        job_status_check_timeout: Max time to poll job status before timing out
+            (minutes).
+        job_status_check_interval: Interval between job status checks (minutes).
 
     """
 
