@@ -12,7 +12,7 @@ entire ETL process.
 import hashlib
 import time
 from collections.abc import Generator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import dlt
 import dlt.pipeline
@@ -59,25 +59,63 @@ def add_hash_keys_to_records(records: list, merge_key: list) -> None:
 
 
 def generate_date_windows(
-    window_size: int = 30,
     start_date: str | None = None,
     end_date: str | None = None,
+    window_size: int | None = None,
     *,
     full_refresh: bool = False,
 ) -> list[tuple[str, str]]:
-    """Generate date ranges for report queries."""
-    today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)  # noqa: DTZ005
+    """Generate date ranges for report queries in fixed-size windows.
+
+    Creates a list of non-overlapping date windows from start_date to end_date,
+    each spanning window_size days. Used to partition large date ranges into
+    manageable chunks for API report generation.
+
+    Args:
+        window_size: Number of days per window. Defaults to 30 for full_refresh
+                    mode, 5 for incremental mode.
+        start_date: Start date in 'YYYY-MM-DD' format. If None, determined by
+                   full_refresh mode (3 years ago or window_size days ago).
+        end_date: End date in 'YYYY-MM-DD' format. If None, defaults to yesterday.
+        full_refresh: When True, sets start_date to 3 years ago and window_size
+                     to 30 days unless explicitly provided.
+
+    Returns:
+        List of (start_date, end_date) tuples in 'YYYY-MM-DD' format.
+
+    Examples:
+        >>> generate_date_windows(window_size=7, start_date="2025-01-01",
+        end_date="2025-01-15")[('2025-01-01', '2025-01-07'),('2025-01-08',
+        '2025-01-14'), ('2025-01-15', '2025-01-15')]
+
+    """
+    today = datetime.now(tz=UTC).replace(
+        hour=0, minute=0, second=0, microsecond=0,
+    )
 
     # Determine start and end dates
-    if not start_date:
-        if full_refresh:
-            start_date = today.replace(year=today.year - 3)
-        else:
-            start_date = today - timedelta(days=window_size)
+    if full_refresh:
+        start_date = today.replace(year=today.year - 3)
+        window_size = window_size or 30
     else:
-        start_date = datetime.strptime(start_date, "%Y-%m-%d")  # noqa: DTZ007
+        window_size = window_size or 5
+        if not start_date:
+            start_date = today - timedelta(days=window_size)
+        else:
+            start_date = datetime.strptime(start_date, "%Y-%m-%d").replace(
+                tzinfo=UTC,
+            )
 
-    end_date = today if not end_date else datetime.strptime(end_date, "%Y-%m-%d")  # noqa: DTZ007
+    if start_date and isinstance(start_date, str):
+        start_date = datetime.strptime(start_date, "%Y-%m-%d").replace(
+            tzinfo=UTC,
+        )
+
+    end_date = (
+        (today - timedelta(days=1))
+        if not end_date
+        else datetime.strptime(end_date, "%Y-%m-%d").replace(tzinfo=UTC)
+    )
 
     # Create windows
     date_windows = []
@@ -164,85 +202,6 @@ def check_report_status(
             )
             time.sleep(current_wait if not integration_test else 1)
     return results
-
-
-def filter_line_items_by_date_range(
-    line_items: list,
-    start_date_str: str,
-    end_date_str: str,
-    *,
-    integration_test: bool = False,
-) -> list:
-    """Filter line items based on a specified date range.
-
-    This function filters a list of line items to include only those whose date ranges
-    overlap with the specified date range. The start date is adjusted backward by
-    two weeks to include items that might have started earlier but are still relevant.
-    The function extends the start date by 2 weeks backward for filtering.
-
-    Args:
-        line_items (list): A list of line item data where each item is expected to
-                          have at least 4 elements, with the 3rd element (index 2)
-                          being the start date and the 4th element (index 3) being
-                          the end date (or None if ongoing).
-        start_date_str (str): The start date of the filtering range in format
-                             'YYYY-MM-DD'.
-        end_date_str (str): The end date of the filtering range in format
-                           'YYYY-MM-DD'.
-        integration_test (bool): If True, limits the output to 10 items for testing.
-
-    Returns:
-        list: A list of line item IDs (from index 0 of each item) that fall within
-             the date range.
-
-    """
-    start_date = datetime.strptime(start_date_str, "%Y-%m-%d").replace(
-        tzinfo=timezone.utc,  # noqa: UP017
-    )
-    end_date = datetime.strptime(end_date_str, "%Y-%m-%d").replace(
-        tzinfo=timezone.utc,  # noqa: UP017
-    )
-
-    start_date = start_date - timedelta(weeks=2)
-
-    filtered_items = []
-    logger = get_run_logger()
-
-    for item in line_items:
-        if len(item) < 4 or not item[2]:  # noqa: PLR2004
-            continue
-
-        item_start_str = item[2]
-        item_end_str = (
-            item[3] if item[3] else datetime.now(tz=timezone.utc).strftime("%Y-%m-%d")  # noqa: UP017
-        )
-
-        try:
-            item_start = datetime.strptime(
-                item_start_str,
-                "%Y-%m-%d",
-            ).replace(tzinfo=timezone.utc)  # noqa: UP017
-            item_end = datetime.strptime(
-                item_end_str,
-                "%Y-%m-%d",
-            ).replace(tzinfo=timezone.utc)  # noqa: UP017
-
-            if item_start <= end_date and item_end >= start_date:
-                filtered_items.append(item[0])
-        except ValueError as e:
-            logger.warning("Error parsing date for item %s: %s", item[0], str(e))
-
-    if integration_test:
-        filtered_items = filtered_items[:10]
-        logger.info("Integration test mode: Limiting to 10 line items for date range")
-
-    logger.info(
-        "Filtered line items from %s to %s: %s",
-        start_date_str,
-        end_date_str,
-        len(filtered_items),
-    )
-    return filtered_items
 
 
 @task(name="get_account_ids")
@@ -736,13 +695,13 @@ def get_line_item_ids(
         integration_test: When True, limits to first two accounts for testing.
 
     Returns:
-        list: List of tuples containing line item data (ID, status, startDate, endDate).
+        list[str]: List of line item ID strings.
 
     """
     logger = get_run_logger()
     line_item_ids = []
     if integration_test and account_ids:
-        account_ids = account_ids[:2]
+        account_ids = account_ids[:1]
         logger.info(
             "Integration test mode: Using only first two account: %s",
             account_ids,
@@ -752,14 +711,10 @@ def get_line_item_ids(
         line_item_url = f"accounts/{account_id}/line-items"
         line_item_data = api_client.get_paginated_results(endpoint=line_item_url)
         for line_item in line_item_data:
-            line_item_ids.append(  # noqa: PERF401
-                (
-                    str(line_item.get("id")),
-                    line_item.get("attributes").get("status"),
-                    line_item.get("attributes").get("startDate"),
-                    line_item.get("attributes").get("endDate"),
-                ),
-            )
+            line_item_ids.append(str(line_item.get("id")))  # noqa: PERF401
+
+    if integration_test:
+        line_item_ids = line_item_ids[:30]
 
     return line_item_ids
 
@@ -780,6 +735,7 @@ def load_data_to_snowflake(  # noqa: PLR0913, D417
     timezone_for_report: str | None,
     start_date: str | None = None,
     end_date: str | None = None,
+    window_size: int | None = None,
     teams_webhook_url: str = "",  # noqa: ARG001
     teams_user_mentions: list[dict[str, str]] | None = None,  # noqa: ARG001
 ) -> None:
@@ -811,6 +767,8 @@ def load_data_to_snowflake(  # noqa: PLR0913, D417
         timezone_for_report: Timezone string for report generation
         start_date: Optional start date for data extraction in 'YYYY-MM-DD' format
         end_date: Optional end date for data extraction in 'YYYY-MM-DD' format
+        window_size: Number of days per date window for report generation. Defaults to
+            30 for full refresh or 5 for incremental loads if not specified
 
     Returns:
         None
@@ -876,6 +834,7 @@ def load_data_to_snowflake(  # noqa: PLR0913, D417
         full_refresh=full_refresh,
         start_date=start_date,
         end_date=end_date,
+        window_size=window_size,
     )
 
     # For testing, only use the most recent window
@@ -899,22 +858,6 @@ def load_data_to_snowflake(  # noqa: PLR0913, D417
         for date in date_window:
             start_date, end_date = date[0], date[1]
 
-            # Filter line items to those active in this date range
-            filtered_line_item_ids = filter_line_items_by_date_range(
-                line_items=all_line_item_ids,
-                start_date_str=start_date,
-                end_date_str=end_date,
-                integration_test=integration_test,
-            )
-
-            # Skip if no line items are found for this date range
-            if not filtered_line_item_ids:
-                logger.info(
-                    "No line items found for date range %s, skipping this window",
-                    date,
-                )
-                continue
-
             # Determine write disposition - for full refresh, first window uses replace
             write_disposition = "merge"
             if full_refresh and not first_window_processed:
@@ -932,7 +875,7 @@ def load_data_to_snowflake(  # noqa: PLR0913, D417
             load_info = pipeline.run(
                 data=get_full_report(
                     report_ids_list=None,
-                    line_item_ids=filtered_line_item_ids,
+                    line_item_ids=all_line_item_ids,
                     api_client=api_client,
                     start_date=start_date,
                     end_date=end_date,
