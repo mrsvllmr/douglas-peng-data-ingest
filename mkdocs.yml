@@ -33,6 +33,7 @@ nav:
         - Integrations:
                   - Adobe Analytics: integrations/adobe_analytics.md
                   - ASB Online Couponing: integrations/asb_online_couponing.md
+                  - SAP Emarsys: integrations/sap_emarsys.md
                   - Meta Store Sales: integrations/meta_store_sales.md
                   - Google Ads Store Sales: integrations/google_ads_store_sales.md
         - Other Concepts:

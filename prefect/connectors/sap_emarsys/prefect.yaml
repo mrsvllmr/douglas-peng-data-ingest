@@ -1,0 +1,2856 @@
+#################################
+#                               #
+#        BigQuery Emarsys       #
+#        (powered by dlt)       #
+#                               #
+#################################
+
+name: sap_emarsys
+prefect-version: 3.6.27
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.7.1
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-sap-emarsys-dlt
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/sap_emarsys/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: sap_emarsys
+        CONNECTOR_NAME: sap_emarsys
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.7.1
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt
+
+definitions:
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkamp@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: L
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+          volume: "{{ get-dlt-dir.stdout }}"
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  parameters:
+    emarsys_table_defaults_qa: &emarsys_table_defaults_qa
+      initial_value: "2026-01-01T00:00:00Z"
+      write_disposition: merge
+      cursor_field: partitiontime
+    emarsys_table_defaults_prod: &emarsys_table_defaults_prod
+      initial_value: "2024-01-01T00:00:00Z"
+      write_disposition: merge
+      cursor_field: partitiontime
+    emarsys_table_defaults_integration_test: &emarsys_table_defaults_integration_test
+      initial_value: "2026-01-20T00:00:00Z"
+      end_value: "2026-01-22T00:00:00Z"
+      write_disposition: merge
+      cursor_field: partitiontime
+    dlt_performance_defaults: &dlt_performance_defaults
+      load_workers: 20
+      buffer_max_items: 5000
+      use_vectorized_scanner: true
+      parquet_chunksize: 1000
+
+  schedules:
+    emarsys_qa_schedules: &emarsys_qa_schedules
+      - cron: "0 10 * * *"
+        timezone: "Europe/Berlin"
+        active: false
+    emarsys_prod_schedules: &emarsys_prod_schedules
+      - cron: "45 0 * * *"
+        timezone: "Europe/Berlin"
+        active: true
+
+deployments:
+  # ! Deployments have to be named with suffix _qa or _prod or
+  # ! prefixed with test_ to pass validation!
+
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: copy_emarsys_de_prod
+    <<: *standard_config
+    description: 🇩🇪 Germany (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_de
+        dataset_name: sap_emarsys_de
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodde
+          gcs_export_bucket: client_bucket_sap-od-emadglprodde
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+              initial_value: "2025-04-01T00:00:00Z"
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-de-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-de-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_at_prod
+    <<: *standard_config
+    description: 🇦🇹 Austria (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_at
+        dataset_name: sap_emarsys_at
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodat
+          gcs_export_bucket: client_bucket_sap-od-emadglprodat
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: session_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: session_purchases
+            - <<: *emarsys_table_defaults_prod
+              table_name: session_views
+            # - <<: *emarsys_table_defaults_prod
+            #   table_name: sessions
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-at-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-at-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_fr_prod
+    <<: *standard_config
+    description: 🇫🇷 France (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_fr
+        dataset_name: sap_emarsys_fr
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodfr
+          gcs_export_bucket: client_bucket_sap-od-emadglprodfr
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_passes
+          bigquery_source_block: sap-emarsys-fr-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-fr-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_it_prod
+    <<: *standard_config
+    description: 🇮🇹 Italy (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_it
+        dataset_name: sap_emarsys_it
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodit
+          gcs_export_bucket: client_bucket_sap-od-emadglprodit
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-it-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-it-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_nl_prod
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_nl
+        dataset_name: sap_emarsys_nl
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodnl
+          gcs_export_bucket: client_bucket_sap-od-emadglprodnl
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-nl-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-nl-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_ch_prod
+    <<: *standard_config
+    description: 🇨🇭 Switzerland (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_ch
+        dataset_name: sap_emarsys_ch
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodch
+          gcs_export_bucket: client_bucket_sap-od-emadglprodch
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-ch-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-ch-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_be_prod
+    <<: *standard_config
+    description: 🇧🇪 Belgium (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_be
+        dataset_name: sap_emarsys_be
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodbe
+          gcs_export_bucket: client_bucket_sap-od-emadglprodbe
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-be-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-be-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_cz_prod
+    <<: *standard_config
+    description: 🇨🇿 Czech (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_cz
+        dataset_name: sap_emarsys_cz
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodcz
+          gcs_export_bucket: client_bucket_sap-od-emadglprodcz
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-cz-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-cz-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_sk_prod
+    <<: *standard_config
+    description: 🇸🇰 Slovakia (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_sk
+        dataset_name: sap_emarsys_sk
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodsk
+          gcs_export_bucket: client_bucket_sap-od-emadglprodsk
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-sk-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-sk-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_es_prod
+    <<: *standard_config
+    description: 🇪🇸 Spain (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_es
+        dataset_name: sap_emarsys_es
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodes
+          gcs_export_bucket: client_bucket_sap-od-emadglprodes
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: si_contacts
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: si_purchases
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-es-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-es-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_lt_prod
+    <<: *standard_config
+    description: 🇱🇹 Lithuania (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_lt
+        dataset_name: sap_emarsys_lt
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodlt
+          gcs_export_bucket: client_bucket_sap-od-emadglprodlt
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-lt-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-lt-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_hu_prod
+    <<: *standard_config
+    description: 🇭🇺 Hungary (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_hu
+        dataset_name: sap_emarsys_hu
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodhu
+          gcs_export_bucket: client_bucket_sap-od-emadglprodhu
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-hu-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-hu-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_pl_prod
+    <<: *standard_config
+    description: 🇵🇱 Poland (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_pl
+        dataset_name: sap_emarsys_pl
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodpl
+          gcs_export_bucket: client_bucket_sap-od-emadglprodpl
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_prod
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_prod
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              initial_value: "2025-04-01T00:00:00Z"
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_prod
+              table_name: sms_sends
+          bigquery_source_block: sap-emarsys-pl-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-pl-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  - name: copy_emarsys_ro_prod
+    <<: *standard_config
+    description: 🇷🇴 Romania (PRD) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_ro
+        dataset_name: sap_emarsys_ro
+        env: PROD
+        bigquery_config:
+          project_id: sap-od-emadglprodro
+          gcs_export_bucket: client_bucket_sap-od-emadglprodro
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_prod
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_prod
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: engagement_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: external_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_custom_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_prod
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_prod
+              table_name: si_contacts
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: si_purchases
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_campaigns_v2
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_prod
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-ro-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-ro-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_prod_schedules
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: copy_emarsys_de_qa
+    <<: *standard_config
+    description: 🇩🇪 Germany (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_de
+        dataset_name: sap_emarsys_de
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodde
+          gcs_export_bucket: client_bucket_sap-od-emadglprodde
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-de-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-de-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_at_qa
+    <<: *standard_config
+    description: 🇦🇹 Austria (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_at
+        dataset_name: sap_emarsys_at
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodat
+          gcs_export_bucket: client_bucket_sap-od-emadglprodat
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: session_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: session_purchases
+            - <<: *emarsys_table_defaults_qa
+              table_name: session_views
+            # - <<: *emarsys_table_defaults_qa
+            #   table_name: sessions
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-at-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-at-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_fr_qa
+    <<: *standard_config
+    description: 🇫🇷 France (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_fr
+        dataset_name: sap_emarsys_fr
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodfr
+          gcs_export_bucket: client_bucket_sap-od-emadglprodfr
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_passes
+          bigquery_source_block: sap-emarsys-fr-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-fr-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_it_qa
+    <<: *standard_config
+    description: 🇮🇹 Italy (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_it
+        dataset_name: sap_emarsys_it
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodit
+          gcs_export_bucket: client_bucket_sap-od-emadglprodit
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-it-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-it-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_nl_qa
+    <<: *standard_config
+    description: 🇳🇱 Netherlands (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_nl
+        dataset_name: sap_emarsys_nl
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodnl
+          gcs_export_bucket: client_bucket_sap-od-emadglprodnl
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-nl-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-nl-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_ch_qa
+    <<: *standard_config
+    description: 🇨🇭 Switzerland (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_ch
+        dataset_name: sap_emarsys_ch
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodch
+          gcs_export_bucket: client_bucket_sap-od-emadglprodch
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-ch-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-ch-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_be_qa
+    <<: *standard_config
+    description: 🇧🇪 Belgium (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_be
+        dataset_name: sap_emarsys_be
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodbe
+          gcs_export_bucket: client_bucket_sap-od-emadglprodbe
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+
+          bigquery_source_block: sap-emarsys-be-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-be-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_cz_qa
+    <<: *standard_config
+    description: 🇨🇿 Czech (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_cz
+        dataset_name: sap_emarsys_cz
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodcz
+          gcs_export_bucket: client_bucket_sap-od-emadglprodcz
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-cz-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-cz-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_sk_qa
+    <<: *standard_config
+    description: 🇸🇰 Slovakia (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_sk
+        dataset_name: sap_emarsys_sk
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodsk
+          gcs_export_bucket: client_bucket_sap-od-emadglprodsk
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_unsubscribes
+          bigquery_source_block: sap-emarsys-sk-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-sk-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_es_qa
+    <<: *standard_config
+    description: 🇪🇸 Spain (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_es
+        dataset_name: sap_emarsys_es
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodes
+          gcs_export_bucket: client_bucket_sap-od-emadglprodes
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: si_contacts
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: si_purchases
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-es-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-es-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_lt_qa
+    <<: *standard_config
+    description: 🇱🇹 Lithuania (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_lt
+        dataset_name: sap_emarsys_lt
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodlt
+          gcs_export_bucket: client_bucket_sap-od-emadglprodlt
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-lt-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-lt-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_hu_qa
+    <<: *standard_config
+    description: 🇭🇺 Hungary (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_hu
+        dataset_name: sap_emarsys_hu
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodhu
+          gcs_export_bucket: client_bucket_sap-od-emadglprodhu
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-hu-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-hu-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_pl_qa
+    <<: *standard_config
+    description: 🇵🇱 Poland (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_pl
+        dataset_name: sap_emarsys_pl
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodpl
+          gcs_export_bucket: client_bucket_sap-od-emadglprodpl
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: Direct_Mail_Sends
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_qa
+              table_name: automation_programs
+            - <<: *emarsys_table_defaults_qa
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_bounces
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_cancels
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_complaints
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_unsubscribes
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_send_reports
+            - <<: *emarsys_table_defaults_qa
+              table_name: sms_sends
+          bigquery_source_block: sap-emarsys-pl-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-pl-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  - name: copy_emarsys_ro_qa
+    <<: *standard_config
+    description: 🇷🇴 Romania (QA) | Copy Emarsys tables from Google BigQuery into Snowflake
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_ro
+        dataset_name: sap_emarsys_ro
+        env: QA
+        bigquery_config:
+          project_id: sap-od-emadglprodro
+          gcs_export_bucket: client_bucket_sap-od-emadglprodro
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_qa
+              table_name: customer_id_mappings
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_snapshots
+            - <<: *emarsys_table_defaults_qa
+              table_name: client_updates
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaign_categories
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: email_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: engagement_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: external_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_audience_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: inapp_views
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: inbox_tag_changes
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_custom_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_opens
+            - <<: *emarsys_table_defaults_qa
+              table_name: push_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_qa
+              table_name: si_contacts
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: si_purchases
+              cursor_field: load_date
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: wallet_passes
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_campaigns
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_campaigns_v2
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_clicks
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_custom_events
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_not_sends
+            - <<: *emarsys_table_defaults_qa
+              table_name: web_push_sends
+          bigquery_source_block: sap-emarsys-ro-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-ro-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *emarsys_qa_schedules
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_sap_emarsys
+    <<: *standard_config
+    description: Integration test deployment of SAP Emarsys data extraction
+    entrypoint: prefect/connectors/sap_emarsys/main.py:copy_sap_emarsys_to_snowflake
+    parameters:
+      config:
+        pipeline_name: sap_emarsys_de
+        dataset_name: sap_emarsys_de
+        env: DEV
+        bigquery_config:
+          project_id: sap-od-emadglprodde
+          gcs_export_bucket: client_bucket_sap-od-emadglprodde
+          bigquery_location: EU
+          tables:
+            - <<: *emarsys_table_defaults_integration_test
+              table_name: Direct_Mail_Campaigns_Optilyz
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_integration_test
+              table_name: Direct_Mail_Not_Send
+              cursor_field: loaded_at
+            - <<: *emarsys_table_defaults_integration_test
+              table_name: revenue_attribution
+            - <<: *emarsys_table_defaults_integration_test
+              table_name: push_campaigns
+            - <<: *emarsys_table_defaults_integration_test
+              table_name: automation_node_executions
+            - <<: *emarsys_table_defaults_integration_test
+              table_name: contact_list_mapping
+              cursor_value_format: date
+              cursor_field: contact_list_execution_date
+          bigquery_source_block: sap-emarsys-de-connector-prd
+          schema_contract:
+            tables: evolve
+            columns: freeze
+            data_type: freeze
+        snowflake_config:
+          snowflake_destination_block: snowflake-emarsys-de-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        dev_mode: true
+        integration_test_mode: true
+
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
