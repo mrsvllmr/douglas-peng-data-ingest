@@ -58,6 +58,8 @@ definitions:
     default_teams_user_mentions: &default_teams_user_mentions
       - id: "l.schueller@douglas.de"
         name: "Lisa Schüller"
+      - id: "s.roetner@douglas.de"
+        name: "Stefan Rötner"
 
   configuration:
     base_config: &base_config
@@ -213,7 +215,7 @@ deployments:
       <<: *type_ahead_prod_parameters
       file_name: suggest_index_de_DE_dgl.csv
       query_filter: "where language = 'de_DE_dgl'"
-      threshold: 110000
+      threshold: 95000
     schedules: *typeahead_prod_schedules
 
   - name: copy_typeahead_ch_de_to_p1_prod
@@ -279,7 +281,7 @@ deployments:
       <<: *type_ahead_prod_parameters
       file_name: suggest_index_nl_NL_dgl.csv
       query_filter: "where language = 'nl_NL_dgl'"
-      threshold: 70000
+      threshold: 60000
     schedules: *typeahead_prod_schedules
 
   - name: copy_typeahead_be_nl_to_p1_prod
@@ -533,6 +535,17 @@ deployments:
       file_name: suggest_index_hu_HU_dgl.csv
       query_filter: "where language = 'hu_HU_dgl'"
       threshold: 15000
+    schedules: *typeahead_prod_schedules
+
+  - name: copy_typeahead_ro_ro_to_s1_prod
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country RO language ro
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_prod_parameters
+      file_name: suggest_index_ro_RO_dgl.csv
+      query_filter: "where language = 'ro_RO_dgl'"
+      threshold: 10000
     schedules: *typeahead_prod_schedules
 
   #########################################
@@ -715,6 +728,16 @@ deployments:
       <<: *type_ahead_qa_parameters
       file_name: suggest_index_hu_HU_dgl.csv
       query_filter: "where language = 'hu_HU_dgl'"
+    schedules: *typeahead_qa_schedules
+
+  - name: copy_typeahead_ro_ro_to_s1_qa
+    <<: *standard_config
+    description: Copy Typeahead data from Snowflake to Blobstorage for country RO language ro
+    entrypoint: prefect/connectors/azure_blob/main.py:snowflake_to_azure_blob
+    parameters:
+      <<: *type_ahead_qa_parameters
+      file_name: suggest_index_ro_RO_dgl.csv
+      query_filter: "where language = 'ro_RO_dgl'"
     schedules: *typeahead_qa_schedules
 
   #########################################
