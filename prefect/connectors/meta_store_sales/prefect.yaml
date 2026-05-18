@@ -77,12 +77,12 @@ definitions:
 
   schedules:
     meta_store_sales_prod_schedule: &meta_store_sales_prod_schedule
-      - cron: "0 6 * * *"
+      - cron: "0 10 * * *"
         timezone: "Europe/Berlin"
         active: true
 
     meta_store_sales_qa_schedule: &meta_store_sales_qa_schedule
-      - cron: "0 8 * * *"
+      - cron: "0 10 * * *"
         timezone: "Europe/Berlin"
         active: true
 
