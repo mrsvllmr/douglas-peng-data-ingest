@@ -224,10 +224,7 @@ deployments:
         <<: *country_nl
       teams_webhook_url: *teams_webhook_url
       teams_user_mentions: *default_teams_user_mentions
-    schedules:
-      - cron: "0 12 * * *"
-        timezone: Europe/Berlin
-        active: false
+    schedules: *schedule_qa
 
   # - name: google_ads_store_sales_be_qa
   #   <<: *standard_config
@@ -324,10 +321,7 @@ deployments:
         <<: *country_nl
       teams_webhook_url: *teams_webhook_url
       teams_user_mentions: *default_teams_user_mentions
-    schedules:
-      - cron: "0 12 * * *"
-        timezone: Europe/Berlin
-        active: false
+    schedules: *schedule_prod
 
   # - name: google_ads_store_sales_be_prod
   #   <<: *standard_config
