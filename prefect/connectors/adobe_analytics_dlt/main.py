@@ -326,6 +326,8 @@ def load_to_snowflake(
 
 @flow(
     name="copy-adobe-analytics-datafeeds-to-snowflake",
+    retries=1,
+    retry_delay_seconds=300,
     on_failure=[send_msteams_notification("adobe_analytics_dlt", event="failure")],
     on_crashed=[send_msteams_notification("adobe_analytics_dlt", event="crash")],
 )
