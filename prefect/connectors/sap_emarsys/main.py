@@ -142,7 +142,6 @@ def process_table(
 
 @flow(
     name="copy_sap_emarsys_to_snowflake",
-    flow_run_name="{config.pipeline_name}-{config.env}",
     log_prints=True,
     on_failure=[send_msteams_notification("sap_emarsys", event="failure")],
     on_crashed=[send_msteams_notification("sap_emarsys", event="crash")],
