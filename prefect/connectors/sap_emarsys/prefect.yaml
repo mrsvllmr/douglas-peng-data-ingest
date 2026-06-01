@@ -149,6 +149,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -241,6 +242,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -352,6 +354,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -454,6 +457,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -546,6 +550,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -639,6 +644,7 @@ deployments:
 
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: contact_list_mapping
               cursor_value_format: date
@@ -718,6 +724,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -801,6 +808,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -893,6 +901,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_prod
@@ -1299,6 +1308,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_prod
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_prod
               table_name: contact_list_mapping
               cursor_value_format: date
@@ -1499,6 +1509,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -1590,6 +1601,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -1700,6 +1712,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -1801,6 +1814,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -1892,6 +1906,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -1983,6 +1998,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: contact_list_mapping
               cursor_value_format: date
@@ -2061,6 +2077,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -2143,6 +2160,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -2234,6 +2252,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: client_snapshots
             - <<: *emarsys_table_defaults_qa
@@ -2639,6 +2658,7 @@ deployments:
               table_name: automation_node_executions
             - <<: *emarsys_table_defaults_qa
               table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_qa
               table_name: contact_list_mapping
               cursor_value_format: date
@@ -2829,8 +2849,8 @@ deployments:
               table_name: Direct_Mail_Campaigns_Optilyz
               cursor_field: loaded_at
             - <<: *emarsys_table_defaults_integration_test
-              table_name: Direct_Mail_Not_Send
-              cursor_field: loaded_at
+              table_name: automation_programs
+              cursor_field: null
             - <<: *emarsys_table_defaults_integration_test
               table_name: revenue_attribution
             - <<: *emarsys_table_defaults_integration_test
