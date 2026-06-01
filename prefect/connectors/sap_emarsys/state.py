@@ -8,6 +8,8 @@ if TYPE_CHECKING:
     import dlt
     from config import BigQueryExportTable
 
+from utils import _is_missing_table_error
+
 from prefect import get_run_logger
 
 
@@ -125,8 +127,19 @@ def save_cursor_value_for_export(
     query = f"SELECT MAX({table.cursor_field}) FROM {table.table_name}"  # noqa: S608
     logger.info("Executing cursor query for table %s: %s", table.table_name, query)
 
-    with pipeline.sql_client() as client:
-        result = client.execute_sql(query)
+    try:
+        with pipeline.sql_client() as client:
+            result = client.execute_sql(query)
+    except Exception as error:
+        if _is_missing_table_error(error):
+            logger.warning(
+                "Skipping cursor persistence for table %s because it does not exist "
+                "yet in destination: %s",
+                table.table_name,
+                error,
+            )
+            return
+        raise
 
     latest_cursor = None
     if result and result[0]:

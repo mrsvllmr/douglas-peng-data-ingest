@@ -12,7 +12,11 @@ from prefect.logging import disable_run_logger
 
 from .conftest import load_connector_module
 
-state_module = load_connector_module("sap_emarsys_state", "state.py")
+state_module = load_connector_module(
+    "sap_emarsys_state",
+    "state.py",
+    prerequisite_modules=(("utils", "utils.py"),),
+)
 
 get_cursor_value_for_export = state_module.get_cursor_value_for_export
 save_cursor_value_for_export = state_module.save_cursor_value_for_export
@@ -213,3 +217,45 @@ def test_save_cursor_value_for_export_skips_persistence_when_end_value_is_set() 
 
     pipeline.sql_client.assert_not_called()
     pipeline.managed_state.assert_not_called()
+
+
+def test_save_cursor_value_for_export_warns_when_table_does_not_exist() -> None:
+    pipeline = MagicMock()
+    pipeline.state = {}
+
+    client_context = pipeline.sql_client.return_value
+    client = client_context.__enter__.return_value
+    client.execute_sql.side_effect = RuntimeError(
+        "SQL compilation error: Object 'CLIENT_SNAPSHOTS' "
+        "does not exist or not authorized.",
+    )
+
+    table = SimpleNamespace(
+        table_name="client_snapshots",
+        cursor_field="partitiontime",
+    )
+
+    logger = MagicMock()
+
+    with disable_run_logger(), pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(state_module, "get_run_logger", lambda: logger)
+        save_cursor_value_for_export(pipeline, table)
+
+    logger.warning.assert_called_once()
+    pipeline.managed_state.assert_not_called()
+
+
+def test_save_cursor_value_for_export_reraises_non_missing_table_errors() -> None:
+    pipeline = MagicMock()
+
+    client_context = pipeline.sql_client.return_value
+    client = client_context.__enter__.return_value
+    client.execute_sql.side_effect = RuntimeError("permission denied")
+
+    table = SimpleNamespace(
+        table_name="client_snapshots",
+        cursor_field="partitiontime",
+    )
+
+    with disable_run_logger(), pytest.raises(RuntimeError, match="permission denied"):
+        save_cursor_value_for_export(pipeline, table)

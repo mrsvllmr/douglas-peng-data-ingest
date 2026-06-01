@@ -88,3 +88,9 @@ def append_row_hash_to_record_batch(batch: pa.RecordBatch) -> pa.RecordBatch:
         type=pa.string(),
     )
     return batch.append_column("_row_hash", row_hashes)
+
+
+def _is_missing_table_error(error: Exception) -> bool:
+    """Return whether an exception message indicates a missing table."""
+    error_message = str(error).lower()
+    return "does not exist" in error_message or "not exist" in error_message

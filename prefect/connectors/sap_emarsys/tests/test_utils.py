@@ -19,6 +19,7 @@ utils_module = load_connector_module("sap_emarsys_utils", "utils.py")
 
 cleanup_pipeline = utils_module.cleanup_pipeline
 compute_row_hash = utils_module.compute_row_hash
+is_missing_table_error = utils_module._is_missing_table_error
 
 pytestmark = pytest.mark.unit
 
@@ -159,3 +160,17 @@ def test_compute_row_hash_accepts_mapping_input() -> None:
     mapping_record = MappingProxyType(record)
 
     assert compute_row_hash(mapping_record) == compute_row_hash(record)
+
+
+@pytest.mark.parametrize(
+    ("error_message", "expected_result"),
+    [
+        ("SQL compilation error: table does not exist", True),
+        ("Object does not exist or not authorized.", True),
+        ("permission denied", False),
+    ],
+)
+def test_is_missing_table_error(error_message: str, expected_result: object) -> None:
+    error = RuntimeError(error_message)
+
+    assert is_missing_table_error(error) is expected_result
