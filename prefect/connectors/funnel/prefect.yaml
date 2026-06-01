@@ -68,7 +68,11 @@ definitions:
       <<: *base_config
 
   schedules:
-    snfl_funnel_schedules: &snfl_funnel_schedules
+    snfl_funnel_schedules_qa: &snfl_funnel_schedules_qa
+      - cron: 0 1 * * 3
+        timezone: Europe/Berlin
+        active: false
+    snfl_funnel_schedules_prod: &snfl_funnel_schedules_prod
       - cron: 0 1 * * 3
         timezone: Europe/Berlin
         active: true
@@ -92,7 +96,7 @@ deployments:
       debug_mode: 0
       teams_webhook_url: *teams_webhook_url
       teams_user_mentions: *default_teams_user_mentions
-    schedules: *snfl_funnel_schedules
+    schedules: *snfl_funnel_schedules_prod
 
   #########################################
   #                                       #
@@ -109,7 +113,7 @@ deployments:
       debug_mode: 1
       teams_webhook_url: *teams_webhook_url
       teams_user_mentions: *default_teams_user_mentions
-    schedules: *snfl_funnel_schedules
+    schedules: *snfl_funnel_schedules_qa
 
   #########################################
   #                                       #

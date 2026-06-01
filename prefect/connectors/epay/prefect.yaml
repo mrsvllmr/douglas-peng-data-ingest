@@ -91,7 +91,7 @@ definitions:
     epay_qa_schedules: &epay_qa_schedules
       - cron: "0 6 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
 deployments:
   # ! Deployments have to be named with suffix _qa or _prod or

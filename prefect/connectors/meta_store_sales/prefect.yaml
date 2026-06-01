@@ -84,7 +84,7 @@ definitions:
     meta_store_sales_qa_schedule: &meta_store_sales_qa_schedule
       - cron: "0 10 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
 
   snowflake_params:
     source_prod: &source_prod

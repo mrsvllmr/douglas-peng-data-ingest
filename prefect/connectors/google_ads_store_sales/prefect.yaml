@@ -125,7 +125,7 @@ definitions:
     schedule_qa: &schedule_qa
       - cron: "0 12 * * *"
         timezone: Europe/Berlin
-        active: true
+        active: false
 
     schedule_prod: &schedule_prod
       - cron: "0 12 * * *"

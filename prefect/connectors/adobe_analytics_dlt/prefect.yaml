@@ -121,7 +121,7 @@ definitions:
     adobe_analytics_dlt_qa_schedules: &adobe_analytics_dlt_qa_schedules
       - cron: "0 9 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
     adobe_analytics_dlt_prod_schedules: &adobe_analytics_dlt_prod_schedules
       - cron: "0 1 * * *"
         timezone: "Europe/Berlin"

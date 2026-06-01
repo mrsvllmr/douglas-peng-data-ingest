@@ -163,7 +163,7 @@ definitions:
     typeahead_qa_schedules: &typeahead_qa_schedules
       - cron: "30 13 * * *"
         timezone: "Europe/Berlin"
-        active: true
+        active: false
     typeahead_prod_schedules: &typeahead_prod_schedules
       - cron: "0 7 * * *"
         timezone: "Europe/Berlin"
