@@ -97,7 +97,8 @@ definitions:
       cursor_field: partitiontime
     dlt_performance_defaults: &dlt_performance_defaults
       load_workers: 20
-      buffer_max_items: 5000
+      buffer_max_items: 50000
+      file_max_bytes: 128000000  # 128 MB
       use_vectorized_scanner: true
       parquet_chunksize: 1000
 
