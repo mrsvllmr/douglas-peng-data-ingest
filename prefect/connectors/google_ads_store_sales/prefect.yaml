@@ -130,7 +130,7 @@ definitions:
     schedule_prod: &schedule_prod
       - cron: "0 12 * * *"
         timezone: Europe/Berlin
-        active: true
+        active: false
 
     # Country configurations
     country_de: &country_de
@@ -169,22 +169,22 @@ deployments:
   # DEV ENVIRONMENT - Validation/Testing (validate_only=true, max_rows=3)
   # ============================================================================
 
-  - name: test_google_ads_store_sales_nl_dev
-    <<: *standard_config
-    description: 🇳🇱 Netherlands (DEV) | Store Sales to Google Ads API (test)
-    entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
-    parameters:
-      env: DEV
-      source_config:
-        <<: *source_config_dev
-      state_config:
-        <<: *state_config_dev
-      google_ads_config:
-        <<: *google_ads_config_dev
-      country_config:
-        <<: *country_nl
-      teams_webhook_url: *teams_webhook_url
-      teams_user_mentions: *default_teams_user_mentions
+  # - name: test_google_ads_store_sales_nl_dev
+  #   <<: *standard_config
+  #   description: 🇳🇱 Netherlands (DEV) | Store Sales to Google Ads API (test)
+  #   entrypoint: prefect/connectors/google_ads_store_sales/main.py:google_ads_store_sales_flow
+  #   parameters:
+  #     env: DEV
+  #     source_config:
+  #       <<: *source_config_dev
+  #     state_config:
+  #       <<: *state_config_dev
+  #     google_ads_config:
+  #       <<: *google_ads_config_dev
+  #     country_config:
+  #       <<: *country_nl
+  #     teams_webhook_url: *teams_webhook_url
+  #     teams_user_mentions: *default_teams_user_mentions
 
   # ============================================================================
   # QA ENVIRONMENT - Staging (validate_only=true, full data)
