@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import dlt
 import pyarrow as pa
+import pyarrow.compute as pc
 from dlt.sources.filesystem import filesystem, read_parquet
 from utils import append_row_hash_to_record_batch, build_run_id, compute_row_hash
 
@@ -14,6 +15,8 @@ from prefect import get_run_logger, task
 from prefect.cache_policies import NO_CACHE
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from config import BigqueryEmarsysConfig, BigQueryExportTable
     from dlt.extract import DltResource
     from google.cloud.bigquery import Client as BigQueryClient
@@ -99,6 +102,52 @@ def _add_row_hash(
     return {**batch, "_row_hash": compute_row_hash(batch)}
 
 
+def _extract_max_cursor_candidate(
+    item: pa.RecordBatch | dict[str, object],
+    cursor_field: str,
+) -> object | None:
+    """Return the maximum cursor value candidate from a batch or row."""
+    if isinstance(item, pa.RecordBatch):
+        batch: pa.RecordBatch = item
+        field_index = batch.schema.get_field_index(cursor_field)
+        if field_index < 0:
+            return None
+        max_scalar = pc.max(batch.column(field_index))
+        return None if max_scalar is None else max_scalar.as_py()
+
+    return item.get(cursor_field)
+
+
+def _save_last_export_cursor_in_state(
+    table: BigQueryExportTable,
+) -> Callable[[pa.RecordBatch | dict[str, object]], pa.RecordBatch | dict[str, object]]:
+    """Create a mapper that persists max cursor value in dlt resource state."""
+    cursor_field = getattr(table, "cursor_field", None)
+
+    def _persist_cursor_state(
+        item: pa.RecordBatch | dict[str, object],
+    ) -> pa.RecordBatch | dict[str, object]:
+        if not cursor_field:
+            return item
+
+        candidate = _extract_max_cursor_candidate(item, cursor_field)
+        if candidate is None:
+            return item
+
+        candidate_text = table.format_cursor_value(candidate)
+        if candidate_text is None:
+            return item
+
+        state = dlt.current.resource_state()
+        current_text = state.get("last_export_cursor")
+        if current_text is None or candidate_text > str(current_text):
+            state["last_export_cursor"] = candidate_text
+
+        return item
+
+    return _persist_cursor_state
+
+
 @dlt.source
 def gcs_parquet_source(
     config: BigqueryEmarsysConfig,
@@ -161,6 +210,15 @@ def gcs_parquet_source(
     resource = (
         parquet_files | read_parquet(**config.dlt_performance.read_parquet_kwargs)
     ).with_name(table.table_name)
+
+    if getattr(table, "cursor_field", None):
+        resource = resource.add_map(_save_last_export_cursor_in_state(table))
+        logger.info(
+            "Enabled custom resource_state cursor persistence "
+            "for table %s on field %s.",
+            table.table_name,
+            table.cursor_field,
+        )
 
     match table.write_disposition:
         case "merge":

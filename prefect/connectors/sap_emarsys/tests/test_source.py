@@ -91,6 +91,7 @@ def _make_table(
     *,
     write_disposition: str = "append",
     primary_key: str | list[str] | None = None,
+    cursor_field: str | None = None,
 ) -> object:
     return SimpleNamespace(
         table_name="client_snapshots",
@@ -98,6 +99,7 @@ def _make_table(
         file_glob="*.snappy.parquet",
         write_disposition=write_disposition,
         primary_key=primary_key,
+        cursor_field=cursor_field,
         integration_test_file_limit=10,
     )
 
@@ -380,6 +382,40 @@ def test_gcs_parquet_source_does_not_apply_file_limit_in_normal_mode(
         gcs_parquet_source.__wrapped__(config, table, "20260505_004500", None)
 
     assert captured["resource"].add_limit_calls == []
+
+
+def test_gcs_parquet_source_persists_last_export_cursor_in_resource_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config = _make_config(integration_test_mode=False)
+    table = _make_table(write_disposition="append", cursor_field="partitiontime")
+    table.format_cursor_value = lambda x: str(x)
+
+    captured, _, _ = _patch_source_dependencies(monkeypatch)
+    resource_state: dict[str, str] = {}
+    monkeypatch.setattr(
+        source_module.dlt.current,
+        "resource_state",
+        lambda: resource_state,
+    )
+
+    with disable_run_logger():
+        gcs_parquet_source.__wrapped__(config, table, "20260505_004500", None)
+
+    cursor_mapper = captured["resource"].add_map_calls[0]
+
+    first_row = {"partitiontime": "2026-05-05 00:00:00", "id": 1}
+    second_row = {"partitiontime": "2026-05-06 00:00:00", "id": 2}
+    oldest_row = {"partitiontime": "2026-05-04 00:00:00", "id": 0}
+
+    assert cursor_mapper(first_row) == first_row
+    assert resource_state["last_export_cursor"] == "2026-05-05 00:00:00"
+
+    assert cursor_mapper(second_row) == second_row
+    assert resource_state["last_export_cursor"] == "2026-05-06 00:00:00"
+
+    assert cursor_mapper(oldest_row) == oldest_row
+    assert resource_state["last_export_cursor"] == "2026-05-06 00:00:00"
 
 
 def test_export_table_to_gcs_builds_correct_query(

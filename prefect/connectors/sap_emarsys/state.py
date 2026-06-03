@@ -8,8 +8,6 @@ if TYPE_CHECKING:
     import dlt
     from config import BigQueryExportTable
 
-from utils import _is_missing_table_error
-
 from prefect import get_run_logger
 
 
@@ -91,74 +89,3 @@ def get_cursor_value_for_export(
         fallback_cursor,
     )
     return fallback_cursor
-
-
-def save_cursor_value_for_export(
-    pipeline: dlt.Pipeline,
-    table: BigQueryExportTable,
-    source_name: str = "gcs_parquet_source",
-) -> None:
-    """Store latest table cursor in managed pipeline state.
-
-    Args:
-        pipeline: dlt pipeline used for state updates.
-        table: Table configuration containing cursor metadata.
-        source_name: dlt source name used as key in pipeline state.
-
-    """
-    logger = get_run_logger()
-
-    if not table.cursor_field:
-        logger.info(
-            "Skipping cursor persistence for table %s because cursor_field is empty.",
-            table.table_name,
-        )
-        return
-
-    if getattr(table, "end_value", None) is not None:
-        # end_value runs are stateless backfills; persisting a new cursor would
-        # mutate steady-state incremental progress for regular runs.
-        logger.info(
-            "Skipping cursor persistence for table %s because end_value is set.",
-            table.table_name,
-        )
-        return
-
-    query = f"SELECT MAX({table.cursor_field}) FROM {table.table_name}"  # noqa: S608
-    logger.info("Executing cursor query for table %s: %s", table.table_name, query)
-
-    try:
-        with pipeline.sql_client() as client:
-            result = client.execute_sql(query)
-    except Exception as error:
-        if _is_missing_table_error(error):
-            logger.warning(
-                "Skipping cursor persistence for table %s because it does not exist "
-                "yet in destination: %s",
-                table.table_name,
-                error,
-            )
-            return
-        raise
-
-    latest_cursor = None
-    if result and result[0]:
-        latest_cursor = result[0][0]
-
-    if latest_cursor is None:
-        logger.info("No cursor value returned for table %s.", table.table_name)
-        return
-
-    cursor_to_store = str(latest_cursor)
-    with pipeline.managed_state() as state:
-        # Ensure nested source/resource keys exist before writing the cursor value.
-        state.setdefault("sources", {}).setdefault(source_name, {}).setdefault(
-            "resources",
-            {},
-        ).setdefault(table.table_name, {})["last_export_cursor"] = cursor_to_store
-
-    logger.info(
-        "Stored last_export_cursor for table %s: %s",
-        table.table_name,
-        cursor_to_store,
-    )

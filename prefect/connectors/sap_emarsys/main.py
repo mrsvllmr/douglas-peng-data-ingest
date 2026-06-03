@@ -10,7 +10,7 @@ from alert import send_msteams_notification
 from dlt import Pipeline
 from dlt.common.pipeline import LoadInfo, get_dlt_pipelines_dir
 from source import export_table_to_gcs, gcs_parquet_source
-from state import get_cursor_value_for_export, save_cursor_value_for_export
+from state import get_cursor_value_for_export
 from utils import cleanup_pipeline
 
 from prefect import flow, get_run_logger, task
@@ -126,12 +126,6 @@ def process_table(
     gcs_credentials = config.bigquery_config.get_credentials()
     source = gcs_parquet_source(config, table, run_id, gcs_credentials)
     load_info = load_to_snowflake(pipeline, source, config)
-
-    logger.info(
-        "Storing post-load cursor for table %s.",
-        table.table_name,
-    )
-    save_cursor_value_for_export(pipeline, table)
 
     if config.integration_test_mode:
         logger.info("Integration test mode enabled. Cleaning up pipeline schema.")

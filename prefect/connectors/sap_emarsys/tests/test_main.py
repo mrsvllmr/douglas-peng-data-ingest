@@ -32,8 +32,13 @@ def _make_table(
     table_name: str = "client_snapshots",
     *,
     end_date: object | None = None,
+    cursor_field: str | None = "partitiontime",
 ) -> SimpleNamespace:
-    table = SimpleNamespace(table_name=table_name, end_date=end_date)
+    table = SimpleNamespace(
+        table_name=table_name,
+        end_date=end_date,
+        cursor_field=cursor_field,
+    )
     table.build_export_query = MagicMock(return_value="EXPORT SQL")
     return table
 
@@ -86,7 +91,6 @@ def _patch_process_table_dependencies(
     get_cursor_mock = MagicMock(return_value=cursor_value)
     export_mock = MagicMock(return_value=run_id)
     load_mock = MagicMock(return_value=expected_load_info)
-    store_cursor_mock = MagicMock()
     source_mock = MagicMock(return_value=source)
     cleanup_mock = MagicMock()
     bq_client = MagicMock(name="bigquery-client")
@@ -103,7 +107,6 @@ def _patch_process_table_dependencies(
     monkeypatch.setattr(main_module, "export_table_to_gcs", export_mock)
     monkeypatch.setattr(main_module, "gcs_parquet_source", source_mock)
     monkeypatch.setattr(main_module, "load_to_snowflake", load_mock)
-    monkeypatch.setattr(main_module, "save_cursor_value_for_export", store_cursor_mock)
     monkeypatch.setattr(main_module, "cleanup_pipeline", cleanup_mock)
 
     return SimpleNamespace(
@@ -115,7 +118,6 @@ def _patch_process_table_dependencies(
         get_cursor_mock=get_cursor_mock,
         export_mock=export_mock,
         load_mock=load_mock,
-        store_cursor_mock=store_cursor_mock,
         source_mock=source_mock,
         cleanup_mock=cleanup_mock,
         bq_client=bq_client,
@@ -168,7 +170,8 @@ def test_process_table_stores_cursor_after_load(
     with disable_run_logger():
         main_module.process_table.fn(config, table)
 
-    patched.store_cursor_mock.assert_called_once_with(patched.pipeline, table)
+    patched.pipeline.sql_client.assert_not_called()
+    patched.pipeline.managed_state.assert_not_called()
 
 
 def test_process_table_passes_run_id_to_source(
