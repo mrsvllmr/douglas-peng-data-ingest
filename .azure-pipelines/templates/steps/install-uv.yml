@@ -1,0 +1,36 @@
+parameters:
+  - name: uvVersion
+    type: string
+  - name: uvSha256
+    type: string
+
+steps:
+  - script: |
+      UV_VERSION="${{ parameters.uvVersion }}"
+      BINARY_NAME="uv-x86_64-unknown-linux-gnu.tar.gz"
+      BINARY_URL="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${BINARY_NAME}"
+      EXPECTED_SHA256="${{ parameters.uvSha256 }}"
+      BINARY_FILE="/tmp/${BINARY_NAME}"
+
+      echo "Downloading uv ${UV_VERSION} binary..."
+      curl -LsSf "$BINARY_URL" -o "$BINARY_FILE" --proto '=https' --tlsv1.2
+
+      echo "Verifying checksum..."
+      ACTUAL_SHA256=$(sha256sum "$BINARY_FILE" | awk '{print $1}')
+
+      if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+        echo "❌ Checksum mismatch!"
+        echo "Expected: $EXPECTED_SHA256"
+        echo "Actual:   $ACTUAL_SHA256"
+        exit 1
+      fi
+
+      echo "✅ Checksum verified: $ACTUAL_SHA256"
+      echo "✅ Installing uv..."
+      tar -xzf "$BINARY_FILE" -C /tmp
+      mkdir -p "$HOME/.local/bin"
+      mv "/tmp/uv-x86_64-unknown-linux-gnu/uv" "$HOME/.local/bin/uv"
+      mv "/tmp/uv-x86_64-unknown-linux-gnu/uvx" "$HOME/.local/bin/uvx"
+
+      echo "##vso[task.prependpath]$HOME/.local/bin"
+    displayName: ⚙️ Install uv ${{ parameters.uvVersion }}

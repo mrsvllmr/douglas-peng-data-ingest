@@ -174,11 +174,10 @@ stages:
               version: 6.x
             displayName: ⚙️ Install .NET Core SDK (for PublishCodeCoverageResults@2 task)
 
-          - script: |
-              pip install uv==0.11.7
-              UV_BIN_PATH="$(python -m site --user-base)/bin"
-              echo "##vso[task.prependpath]$UV_BIN_PATH"
-            displayName: ⚙️ Install uv package manager
+          - template: templates/steps/install-uv.yml
+            parameters:
+              uvVersion: $(uvVersion)
+              uvSha256: $(uvSha256)
 
           - script: |
               echo "##vso[task.setvariable variable=uv-cache-path;]$(uv cache dir)"
