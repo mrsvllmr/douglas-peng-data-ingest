@@ -218,6 +218,29 @@ deployments:
         teams_user_mentions: *default_teams_user_mentions
     schedules: *asb_oc_prod_schedules
 
+  - name: asb_inc_standard_tiers_prod
+    <<: *standard_config
+    description: >
+      Ingest inc-standard-tiers messages from Azure Service Bus
+      (Incentives-INC-standard-prod) into Snowflake.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: inc_standard_tiers
+        env: PROD
+        service_bus_config:
+          connection_string_block_name: asb-inc-standard-tiers-prd
+          topic_name: tiers
+          subscription_name: datahub-peng-dif
+          max_message_count: 10000
+        snowflake_config:
+          <<: *snowflake_prd
+        refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *asb_oc_prod_schedules
+
   #########################################
   #                                       #
   #     QUALITY ASSURANCE Deployments     #
@@ -311,6 +334,29 @@ deployments:
           max_message_count: 10000
         snowflake_config:
           <<: *snowflake_qa
+        refresh_mode: null
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: *asb_oc_qa_schedules
+
+  - name: asb_inc_standard_tiers_qa
+    <<: *standard_config
+    description: >
+      Ingest inc-standard-tiers messages from Azure Service Bus
+      (Incentives-INC-standard-preprod) into Snowflake.
+    entrypoint: prefect/connectors/asb_online_couponing/main.py:copy_asb_online_couponing_to_snowflake
+    parameters:
+      config:
+        dataset_name: asb_online_couponing
+        table_name: inc_standard_tiers
+        env: QA
+        service_bus_config:
+          connection_string_block_name: asb-inc-standard-tiers-stg
+          topic_name: tiers
+          subscription_name: datahub-peng-dif
+          max_message_count: 10000
+        snowflake_config:
+          <<: *snowflake_prd
         refresh_mode: null
         teams_webhook_url: *teams_webhook_url
         teams_user_mentions: *default_teams_user_mentions

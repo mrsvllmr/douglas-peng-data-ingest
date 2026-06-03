@@ -89,6 +89,10 @@ DEV_STG_ASB_CONNECTIONS: dict[str, str] = {
         "ASB_OC_DATALAKE_TRANSACTION_STG",
         "",
     ),
+    "asb-inc-standard-tiers-stg": os.environ.get(
+        "ASB_INC_STANDARD_TIERS_STG",
+        "",
+    ),
 }
 
 PRD_ASB_CONNECTIONS: dict[str, str] = {
@@ -103,6 +107,10 @@ PRD_ASB_CONNECTIONS: dict[str, str] = {
     ),
     "asb-oc-datalake-transaction-prd": os.environ.get(
         "ASB_OC_DATALAKE_TRANSACTION_PRD",
+        "",
+    ),
+    "asb-inc-standard-tiers-prd": os.environ.get(
+        "ASB_INC_STANDARD_TIERS_PRD",
         "",
     ),
 }
