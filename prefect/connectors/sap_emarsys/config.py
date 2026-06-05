@@ -15,11 +15,13 @@ from prefect import get_run_logger
 
 if TYPE_CHECKING:
     from alert import TeamsUserMentions
+    from dlt.common.pipeline import TRefreshMode
     from dlt.common.schema.typing import TSchemaContract
     from google.cloud.bigquery import Client as BigQueryClient
 else:
     TeamsUserMentions = Any
     TSchemaContract = Any
+    TRefreshMode = Any
 
 EMARSYS_CUSTOM_TABLES: list[str] = [
     "automation_programs",
@@ -157,6 +159,22 @@ class BigQueryExportTable(BaseModel):
     primary_key: str | list[str] | None = None
     cursor_value_format: Literal["datetime", "date"] = "datetime"
     integration_test_file_limit: int = 10
+    files_per_page: int = Field(
+        default=100,
+        description=(
+            "Number of GCS files yielded per page by the dlt filesystem resource. "
+            "Larger files need a lower value to keep each split loading iteration "
+            "within a manageable data volume."
+        ),
+    )
+    split_loading_max_items: int = Field(
+        default=10,
+        description=(
+            "Maximum number of pages (filesystem yields) processed by each "
+            "pipeline.run() call when split_incremental_loading is enabled. "
+            "Actual files per iteration ≈ files_per_page x split_loading_max_items."
+        ),
+    )
     emarsys_tenant_id: str | None = None
     project_id: str | None = None
     dataset_schema: str = ""
@@ -392,7 +410,7 @@ class BigqueryEmarsysConfig(BaseModel):
     env: Literal["DEV", "QA", "PROD"]
     bigquery_config: BigQueryExportSource
     snowflake_config: SnowflakeDestination
-    refresh_mode: Literal["drop_data", "drop_resources", "drop_sources"] | None
+    refresh_mode: TRefreshMode | None = None
     dev_mode: bool = False
     integration_test_mode: bool = False
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "ERROR"
@@ -400,6 +418,16 @@ class BigqueryEmarsysConfig(BaseModel):
         default_factory=DltPerformanceConfig,
     )
     delete_completed_jobs: bool = True
+    split_incremental_loading: bool = Field(
+        default=False,
+        description=(
+            "When True, files are processed in batches. Each pipeline.run() call "
+            "processes at most split_loading_max_items pages of files (each page "
+            "contains files_per_page files) and the loop repeats until no new files "
+            "remain. Both fields are configured per-table on BigQueryExportTable. "
+            "Defaults to False (single pipeline.run() per table)."
+        ),
+    )
     teams_webhook_url: str = Field(
         default="",
         description=(

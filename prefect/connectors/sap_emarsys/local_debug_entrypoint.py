@@ -1,6 +1,5 @@
 """Entrypoint for the SAP Emarsys to Snowflake data copy process."""
 
-# ruff: noqa: ERA001
 
 import datetime as dt
 
@@ -20,12 +19,13 @@ def build_local_debug_config() -> BigqueryEmarsysConfig:
         # Top-level flow orchestration config
         pipeline_name="sap_emarsys_at",
         dataset_name="sap_emarsys_at",
-        env="QA",
-        refresh_mode=None,  # or None, "drop_data", "drop_sources"
+        env="DEV",
+        refresh_mode="drop_resources",  # or None, "drop_data", "drop_sources"
         dev_mode=False,
         integration_test_mode=False,
         log_level="INFO",  # DEBUG, INFO, WARNING, ERROR, CRITICAL
         delete_completed_jobs=True,
+        split_incremental_loading=True,
         teams_webhook_url="",  # Set to Teams webhook URL if alerts needed
         teams_user_mentions=[],  # List of user mentions for Teams alerts
         # BigQuery source config
@@ -41,12 +41,14 @@ def build_local_debug_config() -> BigqueryEmarsysConfig:
             },
             tables=[
                 BigQueryExportTable(
-                    table_name="automation_node_executions",
+                    table_name="client_snapshots",
                     write_disposition="merge",  # "append", "merge", or "replace"
                     cursor_field="partitiontime",  # None for full export
+                    files_per_page=10,
+                    split_loading_max_items=1,
                     initial_value=dt.datetime(
                         2026,
-                        6,
+                        1,
                         1,
                         0,
                         0,

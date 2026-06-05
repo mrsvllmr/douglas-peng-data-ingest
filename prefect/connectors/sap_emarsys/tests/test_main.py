@@ -48,6 +48,7 @@ def _make_config(
     tables: list[SimpleNamespace] | None = None,
     refresh_mode: str | None = None,
     integration_test_mode: bool = False,
+    split_incremental_loading: bool = False,
 ) -> SimpleNamespace:
     configured_tables = tables or [_make_table()]
     return SimpleNamespace(
@@ -57,6 +58,7 @@ def _make_config(
         dev_mode=True,
         refresh_mode=refresh_mode,
         integration_test_mode=integration_test_mode,
+        split_incremental_loading=split_incremental_loading,
         bigquery_config=SimpleNamespace(
             project_id="sap-od-emadglprodde",
             bigquery_source_block="sap-emarsys-dev",
@@ -322,3 +324,81 @@ def test_flow_logs_summary(
         main_module.copy_sap_emarsys_to_snowflake.fn(config)
 
     assert any("Flow summary" in message for message in caplog.messages)
+
+
+def test_load_to_snowflake_no_split_loading_runs_once() -> None:
+    """When split loading is disabled, pipeline.run() is called exactly once."""
+    config = _make_config(refresh_mode=None, split_incremental_loading=False)
+    pipeline = MagicMock()
+    source = object()
+
+    with disable_run_logger():
+        result = main_module.load_to_snowflake.fn(pipeline, source, config)
+
+    assert result == pipeline.run.return_value
+    pipeline.run.assert_called_once_with(
+        data=source,
+        schema_contract="evolve",
+        loader_file_format="parquet",
+    )
+
+
+def test_load_to_snowflake_split_loading_loops_until_empty() -> None:
+    """Split loading loops pipeline.run() until is_empty=True."""
+    pipeline = MagicMock()
+    source = object()
+    pipeline.run.side_effect = [
+        SimpleNamespace(is_empty=False),
+        SimpleNamespace(is_empty=False),
+        SimpleNamespace(is_empty=True),
+    ]
+    config = _make_config(split_incremental_loading=True)
+
+    with disable_run_logger():
+        result = main_module.load_to_snowflake.fn(pipeline, source, config)
+
+    assert result.is_empty is True
+    assert pipeline.run.call_count == 3
+    for call_kwargs in pipeline.run.call_args_list:
+        assert call_kwargs.kwargs["data"] is source
+        assert call_kwargs.kwargs["schema_contract"] == "evolve"
+        assert call_kwargs.kwargs["loader_file_format"] == "parquet"
+
+
+def test_load_to_snowflake_split_loading_applies_refresh_only_on_first_iteration() -> (
+    None
+):
+    """refresh_mode is only included in the first pipeline.run() kwargs."""
+    pipeline = MagicMock()
+    source = object()
+    pipeline.run.side_effect = [
+        SimpleNamespace(is_empty=False),
+        SimpleNamespace(is_empty=True),
+    ]
+    config = _make_config(
+        split_incremental_loading=True,
+        refresh_mode="drop_data",
+    )
+
+    with disable_run_logger():
+        main_module.load_to_snowflake.fn(pipeline, source, config)
+
+    assert pipeline.run.call_count == 2
+    first_call_kwargs = pipeline.run.call_args_list[0].kwargs
+    second_call_kwargs = pipeline.run.call_args_list[1].kwargs
+    assert first_call_kwargs.get("refresh") == "drop_data"
+    assert second_call_kwargs.get("refresh") is None
+
+
+def test_load_to_snowflake_split_loading_stops_immediately_when_empty() -> None:
+    """When the first run returns is_empty=True, the loop does not iterate again."""
+    pipeline = MagicMock()
+    source = object()
+    pipeline.run.return_value = SimpleNamespace(is_empty=True)
+    config = _make_config(split_incremental_loading=True)
+
+    with disable_run_logger():
+        result = main_module.load_to_snowflake.fn(pipeline, source, config)
+
+    pipeline.run.assert_called_once()
+    assert result.is_empty is True

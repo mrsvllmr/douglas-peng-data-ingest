@@ -42,6 +42,11 @@ def load_to_snowflake(
 ) -> LoadInfo:
     """Load exported parquet files into Snowflake via dlt pipeline.
 
+    Supports optional split incremental loading, which runs multiple pipeline
+    executions in a loop until no new GCS files remain. Each iteration processes
+    at most ``table.split_loading_max_items`` pages of files (configured on the
+    source via ``add_limit`` before the read_parquet pipe).
+
     Args:
         pipeline: dlt pipeline used to load data.
         source: dlt source to run.
@@ -51,19 +56,49 @@ def load_to_snowflake(
         LoadInfo: dlt load metadata.
 
     """
-    if config.refresh_mode:
+    logger = get_run_logger()
+
+    if not config.split_incremental_loading:
+        if config.refresh_mode:
+            return pipeline.run(
+                data=source,
+                refresh=config.refresh_mode,
+                schema_contract=config.bigquery_config.schema_contract,
+                loader_file_format="parquet",
+            )
         return pipeline.run(
             data=source,
             schema_contract=config.bigquery_config.schema_contract,
             loader_file_format="parquet",
-            refresh=config.refresh_mode,
         )
 
-    return pipeline.run(
-        data=source,
-        schema_contract=config.bigquery_config.schema_contract,
-        loader_file_format="parquet",
-    )
+    # Split incremental loading: loop pipeline.run() until no new files remain.
+    # The filesystem resource has add_limit(max_items=table.split_loading_max_items)
+    # applied (before the read_parquet pipe) so each call processes at most
+    # split_loading_max_items pages. Files are returned in ascending modification_date
+    # order, so each call picks up where the previous one left off.
+    logger.info("Split incremental loading enabled for source.")
+
+    load_info: LoadInfo
+    iteration = 0
+
+    while True:
+        iteration += 1
+        load_info = pipeline.run(
+            data=source,
+            refresh=config.refresh_mode if iteration == 1 else None,
+            schema_contract=config.bigquery_config.schema_contract,
+            loader_file_format="parquet",
+        )
+        logger.info(
+            "Split load iteration %d complete: is_empty=%s",
+            iteration,
+            load_info.is_empty,
+        )
+        if load_info.is_empty:
+            break
+
+    return load_info
 
 
 @task(

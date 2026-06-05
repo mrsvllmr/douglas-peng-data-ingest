@@ -186,13 +186,14 @@ def gcs_parquet_source(
         bucket_url=bucket_url_with_run_id,
         file_glob=file_glob,
         credentials=gcs_credentials,
+        files_per_page=table.files_per_page,
     )
 
     parquet_files = parquet_files.apply_hints(
-        incremental=dlt.sources.incremental("modification_date"),
+        incremental=dlt.sources.incremental("modification_date", row_order="asc"),
     )
     logger.info(
-        "Applied incremental safety net on modification_date for table %s.",
+        "Applied incremental safety net on modification_date (asc) for table %s.",
         table.table_name,
     )
 
@@ -204,6 +205,18 @@ def gcs_parquet_source(
             "Integration test mode: limiting filesystem resource to %d files "
             "for table %s.",
             table.integration_test_file_limit,
+            table.table_name,
+        )
+
+    if config.split_incremental_loading:
+        parquet_files = parquet_files.add_limit(
+            max_items=table.split_loading_max_items,
+        )
+        logger.info(
+            "Applied split loading limit of %d pages (files_per_page=%d) to "
+            "filesystem resource for table %s.",
+            table.split_loading_max_items,
+            table.files_per_page,
             table.table_name,
         )
 

@@ -94,6 +94,7 @@ All tables in a deployment run sequentially. If a table fails, the error is logg
 - ✅ **Dynamic run names** – the flow run is named `{pipeline_name}-{env}` (e.g. `sap_emarsys_de-PROD`) and each per-table task run is named `process-{table_name}`, providing precise traceability in the :simple-prefect: **Prefect** UI
 - ✅ **Task-level retries** – `export_table_to_gcs` retries up to 3 times (10 s backoff); `load_to_snowflake` retries up to 2 times (5 s backoff)
 - ✅ **Teams failure alerts** – flow-level `on_failure` and `on_crashed` hooks send MS Teams notifications with user mentions
+- ✅ **Split incremental loading** – when enabled, `pipeline.run()` is called in a loop so very large GCS exports are processed in item-bounded batches rather than a single long-running call; the batch size is configurable per table via `split_loading_max_items` and `files_per_page`, and files are always processed in ascending `modification_date` order (see [Split Incremental Loading](#split-incremental-loading))
 
 ## Design Decisions
 
@@ -165,6 +166,29 @@ The resource-level `_add_row_hash` dispatcher in `source.py` selects the correct
 
 The `contact_list_mapping` table uses a date-only cursor field (`contact_list_execution_date`) rather than a datetime. The connector detects this table by name and formats the cursor value as `YYYY-MM-DD` in both the BigQuery `WHERE` clause and state storage, while all other tables use `YYYY-MM-DD HH:MM:SS`.
 
+### Split Incremental Loading
+
+By default `load_to_snowflake` makes a single `pipeline.run()` call per table. For tables with very large GCS exports this can result in a single Prefect task loading an impractically large amount of data in one go, with no intermediate checkpointing.
+
+When `split_incremental_loading: true`, the connector switches to a batch loop:
+
+1. **Files sorted by `modification_date` ascending** – the dlt filesystem resource is configured with `row_order="asc"` so the oldest files are always processed first. This is essential for the loop to make forward progress through the export — without an explicit order, dlt may return files in arbitrary order and the incremental cursor would not advance monotonically.
+2. **Batch size controlled by `files_per_page` × `split_loading_max_items`** – both are configured per `BigQueryExportTable`:
+   - `files_per_page` (default `100`) — the number of GCS files yielded in each page by the `filesystem` resource. Tables that export a few large Parquet files should use a smaller value (e.g. `5–10`) so each page contains a manageable data volume.
+   - `split_loading_max_items` (default `10`) — the maximum number of pages processed per `pipeline.run()` call, applied via `add_limit(max_items=split_loading_max_items)` on the top-level `filesystem` resource **before** the `read_parquet` transformer pipe. Each call therefore loads at most `files_per_page × split_loading_max_items` files.
+3. **Loop until empty** – after each call, `load_info.is_empty` is checked. When no new files remain, the loop exits and `load_to_snowflake` returns the last `LoadInfo`.
+4. **State is persisted between iterations** – the `modification_date` incremental cursor is updated by dlt after each `pipeline.run()` call. On the next iteration the filesystem resource skips already-processed files and picks up from where it left off.
+5. **`refresh_mode` applied only on the first iteration** – when both `split_incremental_loading` and `refresh_mode` are set, the destination reset is included in the first `pipeline.run()` call only.
+
+!!! note "Why `add_limit` must go on the top-level resource"
+    dlt prints a warning and ignores `add_limit` when applied to a transformer (the `read_parquet` step). The limit must be set on the `filesystem` resource *before* the `| read_parquet(...)` pipe — which is exactly where the connector applies it inside `gcs_parquet_source`.
+
+!!! note "Split loading is disabled by default"
+    `split_incremental_loading` defaults to `false`. Standard daily runs export a modest number of files per country and do not require batching. Enable it selectively for initial backfills, large historical re-loads, or tables whose single-run data volume strains memory or timeouts.
+
+!!! note "`modification_date` ordering is always applied"
+    The filesystem resource always uses `row_order="asc"` on the `modification_date` incremental. This ensures correct split loading behaviour when enabled, and also guarantees deterministic file ordering for regular (non-split) runs.
+
 ## Configuration
 
 ### Top-Level: `BigqueryEmarsysConfig`
@@ -182,6 +206,7 @@ The `contact_list_mapping` table uses a date-only cursor field (`contact_list_ex
 | `dlt_performance` | `DltPerformanceConfig` | See below | Worker counts, buffer sizes, and Parquet chunk settings |
 | `log_level` | `str` | `"INFO"` | dlt runtime log level |
 | `delete_completed_jobs` | `bool` | `true` | Remove completed dlt load job files from the staging area after a successful run |
+| `split_incremental_loading` | `bool` | `false` | When `true`, `pipeline.run()` is called in a loop until no new GCS files remain. Batch size per iteration is `files_per_page × split_loading_max_items` (both configured per table). See [Split Incremental Loading](#split-incremental-loading). |
 | `teams_webhook_url` | `str` | `""` | MS Teams Incoming Webhook URL for failure alerts |
 | `teams_user_mentions` | `list` | `[]` | Users to mention in failure alerts |
 
@@ -208,6 +233,8 @@ The `contact_list_mapping` table uses a date-only cursor field (`contact_list_ex
 | `cursor_value_format` | `"datetime"` \| `"date"` | Datetime (default) or date-only cursor formatting |
 | `primary_key` | `str \| list[str] \| null` | Natural primary key for merge. `null` → `_row_hash` is used |
 | `file_extension` | `str` | Extension for exported Parquet files. Default `".snappy.parquet"`. Used in both `EXPORT DATA` URI and filesystem glob. |
+| `files_per_page` | `int` | Number of GCS files yielded per page by the `filesystem` resource. Default `100`. Tables with large files should use a smaller value (e.g. `5–10`) to bound per-iteration data volume. |
+| `split_loading_max_items` | `int` | Maximum pages processed per `pipeline.run()` call when `split_incremental_loading` is enabled. Default `10`. Files per iteration ≈ `files_per_page × split_loading_max_items`. |
 
 ### Snowflake Destination: `SnowflakeDestination`
 

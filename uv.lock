@@ -2325,7 +2325,7 @@ wheels = [
 
 [[package]]
 name = "peng-data-ingest-framework"
-version = "3.5.0b2"
+version = "3.6.0b2"
 source = { virtual = "." }
 
 [package.dev-dependencies]

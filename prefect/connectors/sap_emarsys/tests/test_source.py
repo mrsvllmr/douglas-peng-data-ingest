@@ -35,11 +35,13 @@ class FakeResource:
         bucket_url: str,
         file_glob: str,
         credentials: object,
+        files_per_page: int = 100,
     ) -> None:
         """Initialize a fake resource with captured filesystem parameters."""
         self.bucket_url = bucket_url
         self.file_glob = file_glob
         self.credentials = credentials
+        self.files_per_page = files_per_page
         self.pipe_target: object | None = None
         self.with_name_calls: list[str] = []
         self.apply_hints_calls: list[dict[str, object]] = []
@@ -66,9 +68,14 @@ class FakeResource:
         self.add_map_calls.append(mapper)
         return self
 
-    def add_limit(self, *, max_items: int) -> FakeResource:
+    def add_limit(
+        self,
+        *,
+        max_items: int | None = None,
+        max_time: float | None = None,
+    ) -> FakeResource:
         """Capture add_limit calls used for integration-test file guardrails."""
-        self.add_limit_calls.append({"max_items": max_items})
+        self.add_limit_calls.append({"max_items": max_items, "max_time": max_time})
         return self
 
 
@@ -78,12 +85,14 @@ def _make_config(
     chunksize: int = 1000,
     env: str = "DEV",
     integration_test_mode: bool = False,
+    split_incremental_loading: bool = False,
 ) -> object:
     return SimpleNamespace(
         bigquery_config=SimpleNamespace(gcs_export_bucket=bucket),
         dlt_performance=SimpleNamespace(read_parquet_kwargs={"chunksize": chunksize}),
         env=env,
         integration_test_mode=integration_test_mode,
+        split_incremental_loading=split_incremental_loading,
     )
 
 
@@ -92,6 +101,8 @@ def _make_table(
     write_disposition: str = "append",
     primary_key: str | list[str] | None = None,
     cursor_field: str | None = None,
+    files_per_page: int = 100,
+    split_loading_max_items: int = 10,
 ) -> object:
     return SimpleNamespace(
         table_name="client_snapshots",
@@ -101,6 +112,8 @@ def _make_table(
         primary_key=primary_key,
         cursor_field=cursor_field,
         integration_test_file_limit=10,
+        files_per_page=files_per_page,
+        split_loading_max_items=split_loading_max_items,
     )
 
 
@@ -135,11 +148,13 @@ def _patch_source_dependencies(
         bucket_url: str,
         file_glob: str,
         credentials: object,
+        files_per_page: int = 100,
     ) -> FakeResource:
         resource = FakeResource(
             bucket_url=bucket_url,
             file_glob=file_glob,
             credentials=credentials,
+            files_per_page=files_per_page,
         )
         captured["resource"] = resource
         return resource
@@ -197,7 +212,7 @@ def test_gcs_parquet_source_creates_filesystem_resource(
     assert resource.apply_hints_calls[0] == {
         "incremental": "incremental-safety-net",
     }
-    incremental_mock.assert_called_once_with("modification_date")
+    incremental_mock.assert_called_once_with("modification_date", row_order="asc")
 
 
 def test_gcs_parquet_source_uses_run_id_path(
@@ -367,6 +382,7 @@ def test_gcs_parquet_source_applies_fixed_file_limit_in_integration_test_mode(
     assert len(captured["resource"].add_limit_calls) == 1
     assert captured["resource"].add_limit_calls[0] == {
         "max_items": table.integration_test_file_limit,
+        "max_time": None,
     }
 
 
@@ -442,6 +458,59 @@ def test_export_table_to_gcs_builds_correct_query(
         cursor_value="2026-05-01 00:00:00",
         env="DEV",
     )
+
+
+def test_gcs_parquet_source_passes_table_files_per_page_to_filesystem(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """files_per_page from table config is forwarded to filesystem()."""
+    config = _make_config()
+    table = _make_table(write_disposition="append", files_per_page=25)
+
+    captured, _, _ = _patch_source_dependencies(monkeypatch)
+
+    with disable_run_logger():
+        gcs_parquet_source.__wrapped__(config, table, "20260505_004500", None)
+
+    assert captured["resource"].files_per_page == 25
+
+
+def test_gcs_parquet_source_applies_split_loading_max_items_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Add_limit with max_items from table config is applied.
+
+    add_limit(max_items=split_loading_max_items) is applied to the filesystem
+    resource when split_incremental_loading is enabled.
+    """
+    config = _make_config(split_incremental_loading=True)
+    table = _make_table(write_disposition="append", split_loading_max_items=5)
+
+    captured, _, _ = _patch_source_dependencies(monkeypatch)
+
+    with disable_run_logger():
+        gcs_parquet_source.__wrapped__(config, table, "20260505_004500", None)
+
+    assert len(captured["resource"].add_limit_calls) == 1
+    assert captured["resource"].add_limit_calls[0] == {
+        "max_items": 5,
+        "max_time": None,
+    }
+
+
+def test_gcs_parquet_source_no_split_limit_when_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """add_limit is NOT called when split_incremental_loading is False."""
+    config = _make_config(split_incremental_loading=False)
+    table = _make_table(write_disposition="append")
+
+    captured, _, _ = _patch_source_dependencies(monkeypatch)
+
+    with disable_run_logger():
+        gcs_parquet_source.__wrapped__(config, table, "20260505_004500", None)
+
+    assert captured["resource"].add_limit_calls == []
 
 
 def test_export_table_to_gcs_waits_for_completion(
