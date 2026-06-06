@@ -101,10 +101,18 @@ sap_emarsys = [
     "snowflake-connector-python[secure-local-storage]==4.2.0",
     "teams-notifier",
 ]
+mongodb_giftcard_archive = [
+    "prefect==3.6.27",
+    "prefect-snowflake==0.28.7",
+    "dlt[snowflake]==1.26.0",
+    "pymongo>=4.0",
+    "teams-notifier",
+    "pymongoarrow>=1.14.0",
+]
 tagetik = [
     "prefect==3.6.27",
     "prefect-snowflake==0.28.7",
-    "dlt[snowflake]~=1.12.3",
+    "dlt[snowflake]==1.26.0",
     "ijson>=3.4.0",
     "teams-notifier",
 ]
@@ -203,6 +211,7 @@ conflicts = [
         { group = "meta_store_sales" },
         { group = "asb_online_couponing" },
         { group = "sap_emarsys" },
+        { group = "mongodb_giftcard_archive" },
     ],
 ]
 [[tool.uv.index]]
@@ -280,7 +289,9 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
     "ARG002",  # Unused method argument (fixtures used for side effects)
     "ARG003",  # Unused class method argument (e.g. deserialize methods in fakes)
     "SLF001",  # Private member access (tests legitimately test private helpers)
+    "PGH003",  # Use specific rule codes when ignoring type issues
 ]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

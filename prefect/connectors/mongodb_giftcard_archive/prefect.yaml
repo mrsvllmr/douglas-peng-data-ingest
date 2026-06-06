@@ -1,0 +1,191 @@
+#########################################
+#                                       #
+#    MongoDB Gift Card Archive          #
+#         (powered by dlt)              #
+#                                       #
+#########################################
+
+name: mongodb_giftcard_archive
+prefect-version: 3.6.27
+
+build:
+  - prefect.deployments.steps.run_shell_script:
+      id: get-execution-env
+      script: |
+        chmod +x prefect/get_env.py
+        python prefect/get_env.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect.deployments.steps.run_shell_script:
+      id: get-dlt-dir
+      script: |
+        python prefect/get_dlt_dir.py
+      stream_output: true
+      expand_env_vars: true
+
+  - prefect_docker.deployments.steps.build_docker_image:
+      id: build_image
+      requires: prefect-docker==0.7.1
+      image_name: europe-west4-docker.pkg.dev/prj-dgl-c-assets/containers/datahub-peng-dif-mongodb-giftcard-archive
+      tag: "{{ get-execution-env.stdout }}"
+      dockerfile: prefect/connectors/mongodb_giftcard_archive/Dockerfile
+      platform: linux/amd64
+      buildargs:
+        DEPENDENCY_GROUP: mongodb_giftcard_archive
+        CONNECTOR_NAME: mongodb_giftcard_archive
+        UV_INDEX_DOUGLAS_ADO_USERNAME: "{{ $UV_INDEX_DOUGLAS_ADO_USERNAME }}"
+        UV_INDEX_DOUGLAS_ADO_PASSWORD: "{{ $UV_INDEX_DOUGLAS_ADO_PASSWORD }}"
+
+push:
+  - prefect_docker.deployments.steps.push_docker_image:
+      requires: prefect-docker==0.7.1
+      image_name: "{{ build_image.image_name }}"
+      tag: "{{ build_image.tag }}"
+      credentials: "{{ prefect.blocks.docker-registry-credentials.google-artifact-registry }}"
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /opt
+
+definitions:
+  concurrency_limits:
+    cancel_concurrent_runs: &cancel_concurrent_runs
+      limit: 1
+      collision_strategy: "CANCEL_NEW"
+
+  notification:
+    teams_webhook_url: &teams_webhook_url "{{ $TEAMS_WEBHOOK_URL }}"
+    default_teams_user_mentions: &default_teams_user_mentions
+      - id: "f.pape@douglas.de"
+        name: "Florian Pape"
+      - id: "m.vollmer@douglas.de"
+        name: "Marius Vollmer"
+      - id: "j.muehlenbrock@ext.douglas.eu"
+        name: "Jan-Niklas Muehlenbrock"
+      - id: "d.hinnenkamp@ext.douglas.eu"
+        name: "Dennis Hinnenkamp"
+
+  configuration:
+    base_config: &base_config
+      version: "{{ get-execution-env.stdout }}"
+      concurrency_limit: *cancel_concurrent_runs
+      work_pool:
+        name: XL
+        job_variables:
+          image: "{{ build_image.image_name }}:{{ build_image.tag }}"
+          volume: "{{ get-dlt-dir.stdout }}"
+      tags:
+        - "{{ $EXECUTION_ENV }}"
+
+    standard_config: &standard_config
+      <<: *base_config
+
+  parameters:
+    mongodb_table_defaults_prod: &mongodb_table_defaults_prod
+      write_disposition: replace
+
+    mongodb_table_defaults_qa: &mongodb_table_defaults_qa
+      write_disposition: replace
+
+    dlt_performance_defaults: &dlt_performance_defaults
+      chunk_size: 10000
+      parallel: false
+      data_item_format: object
+      load_workers: 20
+      buffer_max_items: 50000
+      file_max_bytes: 128000000
+
+deployments:
+  # ! Deployments have to be named with suffix _qa or _prod or
+  # ! prefixed with test_ to pass validation!
+
+  #########################################
+  #                                       #
+  #     INTEGRATION TEST Deployments      #
+  #                                       #
+  #########################################
+
+  - name: test_mongodb_giftcard_archive
+    <<: *standard_config
+    description: MongoDB Gift Card Archive | Integration test run (DEV)
+    entrypoint: prefect/connectors/mongodb_giftcard_archive/main.py:copy_mongodb_giftcard_archive_to_snowflake
+    parameters:
+      config:
+        pipeline_name: mongodb_giftcard_archive
+        dataset_name: mongodb_giftcard_archive
+        env: DEV
+        dev_mode: true
+        integration_test_mode: true
+        mongo_config:
+          mongodb_credentials_block: mongodb-giftcard-archive-credentials-prd
+          database: CRM_CAS_GiftCardArchive
+          collections:
+            - collection_name: Card
+              <<: *mongodb_table_defaults_prod
+              limit: 1000
+        snowflake_config:
+          snowflake_destination_block: snowflake-giftcard-archive-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: []
+
+  #########################################
+  #                                       #
+  #     QUALITY ASSURANCE Deployments     #
+  #                                       #
+  #########################################
+
+  - name: mongodb_giftcard_archive_qa
+    <<: *standard_config
+    description: MongoDB Gift Card Archive | Historical sync (QA)
+    entrypoint: prefect/connectors/mongodb_giftcard_archive/main.py:copy_mongodb_giftcard_archive_to_snowflake
+    parameters:
+      config:
+        pipeline_name: mongodb_giftcard_archive
+        dataset_name: mongodb_giftcard_archive
+        env: QA
+        mongo_config:
+          mongodb_credentials_block: mongodb-giftcard-archive-credentials-prd
+          database: CRM_CAS_GiftCardArchive
+          collections:
+            - collection_name: Card
+              <<: *mongodb_table_defaults_qa
+        snowflake_config:
+          snowflake_destination_block: snowflake-giftcard-archive-connector-dev
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: []
+
+  #########################################
+  #                                       #
+  #        PRODUCTION Deployments         #
+  #                                       #
+  #########################################
+
+  - name: mongodb_giftcard_archive_prod
+    <<: *standard_config
+    description: MongoDB Gift Card Archive | Historical sync (PROD)
+    entrypoint: prefect/connectors/mongodb_giftcard_archive/main.py:copy_mongodb_giftcard_archive_to_snowflake
+    parameters:
+      config:
+        pipeline_name: mongodb_giftcard_archive
+        dataset_name: mongodb_giftcard_archive
+        env: PROD
+        mongo_config:
+          mongodb_credentials_block: mongodb-giftcard-archive-credentials-prd
+          database: CRM_CAS_GiftCardArchive
+          collections:
+            - collection_name: Card
+              <<: *mongodb_table_defaults_prod
+        snowflake_config:
+          snowflake_destination_block: snowflake-giftcard-archive-connector-prd
+        refresh_mode: null
+        dlt_performance: *dlt_performance_defaults
+        teams_webhook_url: *teams_webhook_url
+        teams_user_mentions: *default_teams_user_mentions
+    schedules: []
