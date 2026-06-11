@@ -280,6 +280,8 @@ def get_campaign_budget(  # noqa: C901, PLR0912
         campaign_type = campaign.get("attributes", {}).get("type")
         budget = campaign.get("attributes", {}).get("budget", 0)
         budget_remaining = campaign.get("attributes", {}).get("budgetRemaining", 0)
+        start_date = campaign.get("attributes", {}).get("startDate")
+        end_date = campaign.get("attributes", {}).get("endDate")
 
         # For preferred campaigns, sum up budgets from all line items
         if campaign_type == "preferred":
@@ -314,6 +316,8 @@ def get_campaign_budget(  # noqa: C901, PLR0912
                 "budget_remaining": float(
                     budget_remaining if budget_remaining is not None else 0,
                 ),
+                "start_date": start_date,
+                "end_date": end_date,
             },
         )
 
