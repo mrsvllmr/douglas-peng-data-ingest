@@ -106,10 +106,6 @@ def send_flow_alert(
         an error occurred.
 
     """
-    prefect_ui_base_url = (
-        get_current_settings().api.url or "https://prefect.svc.dglecom.net"
-    )
-
     if not webhook_url:
         logger.debug(
             "teams_webhook_url is empty — skipping Teams alert for %s",
@@ -117,54 +113,58 @@ def send_flow_alert(
         )
         return None
 
-    flow_run_id = prefect.runtime.flow_run.id
-    flow_run_name = prefect.runtime.flow_run.name
-    flow_name = prefect.runtime.flow_run.flow_name
-    deployment_name = prefect.runtime.deployment.name
-    scheduled_start_time = prefect.runtime.flow_run.scheduled_start_time
-
-    now = datetime.now(tz=UTC)
-    if scheduled_start_time:
-        elapsed = now - scheduled_start_time
-        total_seconds = int(elapsed.total_seconds())
-        hours, remainder = divmod(total_seconds, 3600)
-        minutes, seconds = divmod(remainder, 60)
-        duration = (
-            f"{hours}h {minutes}m {seconds}s" if hours else f"{minutes}m {seconds}s"
-        )
-        start_time_str = scheduled_start_time.strftime("%Y-%m-%d %H:%M:%S UTC")
-    else:
-        duration = "N/A"
-        start_time_str = "N/A"
-
-    flow_run_url = (
-        f"{prefect_ui_base_url.removesuffix('/api')}/runs/flow-run/{flow_run_id}"
-        if flow_run_id
-        else prefect_ui_base_url
-    )
-
-    # Derive environment from deployment name suffix (e.g. "_prod", "_qa", "test_")
-    environment = _infer_environment(deployment_name or "")
-
-    event_cfg = ALERT_EVENT_CONFIG[event]
-
-    variables: dict[str, Any] = {
-        "alert_title": event_cfg["title"],
-        "alert_style": event_cfg["style"],
-        "alert_color": event_cfg["color"],
-        "deployment_name": deployment_name or "unknown",
-        "flow_name": flow_name or flow_run_name or "unknown",
-        "connector_name": connector_name,
-        "environment": environment,
-        "start_time": start_time_str,
-        "duration": duration,
-        "error_message": f"Flow run '{flow_run_name}' {event_cfg['verb']}.",
-        "error_details": error_details,
-        "notify_users": notify_users or [],
-        "prefect_ui_url": flow_run_url,
-    }
-
     try:
+        prefect_ui_base_url = (
+            get_current_settings().api.url or "https://prefect.svc.dglecom.net"
+        )
+
+        flow_run_id = prefect.runtime.flow_run.id
+        flow_run_name = prefect.runtime.flow_run.name
+        flow_name = prefect.runtime.flow_run.flow_name
+        deployment_name = prefect.runtime.deployment.name
+        scheduled_start_time = prefect.runtime.flow_run.scheduled_start_time
+
+        now = datetime.now(tz=UTC)
+        if scheduled_start_time:
+            elapsed = now - scheduled_start_time
+            total_seconds = int(elapsed.total_seconds())
+            hours, remainder = divmod(total_seconds, 3600)
+            minutes, seconds = divmod(remainder, 60)
+            duration = (
+                f"{hours}h {minutes}m {seconds}s" if hours else f"{minutes}m {seconds}s"
+            )
+            start_time_str = scheduled_start_time.strftime("%Y-%m-%d %H:%M:%S UTC")
+        else:
+            duration = "N/A"
+            start_time_str = "N/A"
+
+        flow_run_url = (
+            f"{prefect_ui_base_url.removesuffix('/api')}/runs/flow-run/{flow_run_id}"
+            if flow_run_id
+            else prefect_ui_base_url
+        )
+
+        # Derive environment from deployment name suffix
+        environment = _infer_environment(deployment_name or "")
+
+        event_cfg = ALERT_EVENT_CONFIG[event]
+
+        variables: dict[str, Any] = {
+            "alert_title": event_cfg["title"],
+            "alert_style": event_cfg["style"],
+            "alert_color": event_cfg["color"],
+            "deployment_name": deployment_name or "unknown",
+            "flow_name": flow_name or flow_run_name or "unknown",
+            "connector_name": connector_name,
+            "environment": environment,
+            "start_time": start_time_str,
+            "duration": duration,
+            "error_message": f"Flow run '{flow_run_name}' {event_cfg['verb']}.",
+            "error_details": error_details,
+            "notify_users": notify_users or [],
+            "prefect_ui_url": flow_run_url,
+        }
+
         return send_card(
             webhook_url=webhook_url,
             template_path=TEMPLATE_PATH,
@@ -172,9 +172,14 @@ def send_flow_alert(
         )
     except TeamsNotifierError:
         logger.exception(
-            "Failed to send Teams alert for connector '%s' (flow run: %s)",
+            "Failed to send Teams alert for connector '%s'",
             connector_name,
-            flow_run_name,
+        )
+        return None
+    except Exception:
+        logger.exception(
+            "Unexpected error while building Teams alert for connector '%s'",
+            connector_name,
         )
         return None
 
@@ -265,24 +270,37 @@ def send_msteams_notification(
     """
 
     def hook(flow: Flow, run: FlowRun, state: State) -> None:  # noqa: ARG001
-        from prefect.logging.loggers import flow_run_logger
+        try:
+            from prefect.logging.loggers import flow_run_logger
 
-        webhook_url, notify_users = _resolve_teams_params(run.parameters)
+            webhook_url, notify_users = _resolve_teams_params(run.parameters)
 
-        response = send_flow_alert(
-            webhook_url=webhook_url,
-            notify_users=notify_users,
-            connector_name=connector_name,
-            event=event,
-        )
+            response = send_flow_alert(
+                webhook_url=webhook_url,
+                notify_users=notify_users,
+                connector_name=connector_name,
+                event=event,
+            )
 
-        if response:
-            hook_logger = flow_run_logger(run, flow)
-            hook_logger.info(
-                "Teams Adaptive Card sent: success=%s, status_code=%s, retries=%s.",
-                response["success"],
-                response["status_code"],
-                response["retries"],
+            if response:
+                hook_logger = flow_run_logger(run, flow)
+                hook_logger.info(
+                    "Teams Adaptive Card sent: success=%s, status_code=%s, retries=%s.",
+                    response["success"],
+                    response["status_code"],
+                    response["retries"],
+                )
+            else:
+                logger.warning(
+                    "Teams alert not sent for connector '%s' "
+                    "(webhook_url resolved to '%s')",
+                    connector_name,
+                    webhook_url if webhook_url else "<empty>",
+                )
+        except Exception:
+            logger.exception(
+                "Unhandled error in Teams alert hook for connector '%s'",
+                connector_name,
             )
 
     return hook

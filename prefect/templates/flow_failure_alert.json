@@ -108,8 +108,7 @@
       "wrap": true,
       "spacing": "Small",
       "color": "{{ alert_color }}"
-    }{% if error_details %
-    },
+    }{% if error_details %},
     {
       "type": "TextBlock",
       "text": "**Connector Error Details:**",
@@ -124,16 +123,13 @@
       "fontType": "Monospace",
       "size": "Small",
       "spacing": "Small"
-    }{% endif %
-    }{% if notify_users %
-    },
+    }{% endif %}{% if notify_users %},
     {
       "type": "TextBlock",
       "text": "👤 **Responsible**: {% for user in notify_users %}<at>{{ user.name }}</at>{% if not loop.last %}, {% endif %}{% endfor %}",
       "wrap": true,
       "spacing": "Medium"
-    }{% endif %
-    }
+    }{% endif %}
   ],
   "actions": [
     {
@@ -145,8 +141,7 @@
   "msteams": {
     "width": "Full",
     "entities": [
-      {% for user in notify_users %
-      }
+      {% for user in notify_users %}
       {
         "type": "mention",
         "text": "<at>{{ user.name }}</at>",
@@ -154,12 +149,8 @@
           "id": "{{ user.id }}",
           "name": "{{ user.name }}"
         }
-      }{% if not loop.last %
-      },
-      {% endif %
-      }
-      {% endfor %
-      }
+      }{% if not loop.last %},{% endif %}
+      {% endfor %}
     ]
   }
 }
